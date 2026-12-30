@@ -51,9 +51,9 @@ function readPgn(text) {
     let s = src.replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/;[^\n]*/g, ' '), prev;
     do { prev = s; s = s.replace(/\([^()]*\)/g, ' '); } while (s !== prev);
     const list = s.replace(/\$\d+/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').replace(/(1-0|0-1|1\/2-1\/2|\*)/g, ' ').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O').split(/\s+/).filter(Boolean);
-    for (const m of list) { try { ch.move(m.replace(/[!?]+$/, '')); } catch (e) { throw Error(`"${m}" 수를 읽을 수 없어요. 그 앞까지의 기보를 확인해 주세요.`); } }
+    for (const m of list) { try { ch.move(m.replace(/[!?]+$/, '')); } catch (e) { throw Error(`"${m}" 수를 읽을 수 없습니다. 그 앞까지의 기보를 확인해 주세요.`); } }
   }
-  const h = ch.history({ verbose: true }); if (!h.length) throw Error('수를 찾지 못했어요. 기보 형식을 확인해 주세요.');
+  const h = ch.history({ verbose: true }); if (!h.length) throw Error('수를 찾지 못했습니다. 기보 형식을 확인해 주세요.');
   const heads = ch.getHeaders ? ch.getHeaders() : {};
   const plies = h.map((m, i) => {
     const a = new Chess(m.after), foe = m.color === 'w' ? 'b' : 'w', chk = a.isCheck(), nx = h[i + 1];
