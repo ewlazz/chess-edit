@@ -6,25 +6,26 @@ const SAMPLES = ['1. d4 e6 2. Nf3 f5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6 Bxf6 6. e4 fx
   '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0',
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. Re1 O-O 6. c3 Qe7 7. d4 exd4 8. e5 Ng4 9. cxd4 Nxd4 10. Nxd4 Qh4 11. Nf3 Qxf2+ 12. Kh1 Qg1+ 13. Nxg1 Nf2# 0-1'];
 const RUSH = 5, LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
-const fresh = pgn => ({ v: 4, work: null, seam: 0, slow: 0, dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: .25 });
+const fresh = pgn => ({ v: 4, work: null, seam: 0, slow: 0, marks: 'none', dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: .25 });
 let st = fresh(SAMPLES[0]), game, sc, sel = 0, tab = 'act', T = 0, playing = false, looping = false, dirty = true, past = [], tag = '', tagT = 0, base = null, stopAt = 1e9, touched = false, pps = 50;
 const moveNo = p => (floor(p.i / 2) + 1) + (p.color === 'w' ? '. ' : '… ') + p.san, sec = t => floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'), M = i => (st.moves[i] = st.moves[i] || {});
 
 function build() {
-  sc = buildScene(game, { ...st, drop: st.drop ?? song.info.drops[0] ?? 0, kicks: song.info.kicks }); T = min(T, sc.end); dirty = true;
-  $('sum').textContent = `${st.range[1] - st.range[0] + 1}수 · ${sc.end.toFixed(1)}초`;
+  sc = buildScene(game, { ...st, drop: st.drop ?? song.info.drops[0] ?? 0, kicks: song.info.kicks, grades: gradesNow() }); T = min(T, sc.end); dirty = true;
+  $('sum').textContent = sumText();
 }
+const sumText = () => `${st.range[1] - st.range[0] + 1}수 · ${sc.end.toFixed(1)}초${gradeNote ? ' · ' + gradeNote : ''}`;
 function commit(k) {                                                 // remember the state before a change, joining quick repeats
   const now = Date.now(); if (!(k && k === tag && now - tagT < 900)) { past.push(base); if (past.length > 60) past.shift(); } tag = k || ''; tagT = now;
 }
 function change(fn, k) { commit(k); fn(); done(); }
-function done() { made = null; const wk = workNow(); if (wk && wk.fresh && st.work === wk.id) wk.fresh = false; const t = song.id && tracks.find(t => t.id === song.id); if (t && t.bpm !== st.bpm) { t.bpm = st.bpm; keepTrack(t).catch(() => { }); } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); if (!wk) { noteWork().fresh = true; } else noteWork(); draw(); if (was) play(); }
+function done() { made = null; if (st.marks !== 'none' && evals.pgn === st.pgn && !grading && missing().length) setTimeout(gradeGame); const wk = workNow(); if (wk && wk.fresh && st.work === wk.id) wk.fresh = false; const t = song.id && tracks.find(t => t.id === song.id); if (t && t.bpm !== st.bpm) { t.bpm = st.bpm; keepTrack(t).catch(() => { }); } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); if (!wk) { noteWork().fresh = true; } else noteWork(); draw(); if (was) play(); }
 async function undo() {
   if (!past.length) return; const to = past.at(-1), id = JSON.parse(to).songId || null, me = ++turn; let s = null; if (id && id !== song.id) { s = await fetchSong(id).catch(() => null); if (me !== turn || job || past.at(-1) !== to) return; } if (playing) pause(); $('songM').textContent = '';
-  st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); }
+  st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); gradeGame(); }
 function openPgn(text, keep) {
   const g = readPgn(text); if (keep) { game = g; return; } const s = fresh(text.trim()), again = st.pgn === s.pgn && st.work; if (!again) tidyWorks(); game = g;
-  st = { ...st, work: again || newId(), seam: 1, slow: 1, pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; st.rush = RUSH; assign(true); autoTime();
+  st = { ...st, work: again || newId(), seam: 1, slow: 1, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; assign(true); autoTime();
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card) ?? st.range[0]; T = 0;
 }
 const laterDrops = x => song.info.drops.map(d => d - sc.songAt).filter(d => d > sc.align.h + 8 * sc.beat && x.beats + (d - x.h) / sc.beat >= (x.lead != null ? 2 : x.rise ? x.rise / sc.beat + 1.5 : .5) && abs(d - x.h) <= 8.1 * sc.beat).sort((a, b) => abs(a - x.h) - abs(b - x.h));
@@ -43,7 +44,7 @@ function autoTime() {
   L.forEach(x => { if (more[x.k]) { M(x.m.i).beats = x.beats + more[x.k]; M(x.m.i).auto = 1; } });
 }
 const retime = () => { if (Object.values(st.moves).some(m => m.auto)) autoTime(); };
-function assign(all) { const c = suggestCards(game, ...st.range); if (all) Object.values(st.moves).forEach(m => delete m.card); for (let i = st.range[0]; i <= st.range[1]; i++) if (c[i] && (all || !st.moves[i]?.card)) M(i).card = c[i]; }
+function assign(all) { const c = suggestCards(game, ...st.range, evals.pgn === st.pgn && !missing().length ? gradesOf(game, evals.E) : null); if (all) Object.values(st.moves).forEach(m => delete m.card); for (let i = st.range[0]; i <= st.range[1]; i++) if (c[i] && (all || !st.moves[i]?.card)) M(i).card = c[i]; }
 
 /* playback */
 function play(from) {
@@ -72,7 +73,7 @@ function drawPgn() {
   if (document.activeElement !== $('pgn')) $('pgn').value = st.pgn; const o = (id, v) => { $(id).replaceChildren(...game.plies.map(p => el('option', { value: p.i, textContent: moveNo(p) }))); $(id).value = v; }; o('from', st.range[0]); o('to', st.range[1]);
   const top = tracks.length > 1 && rank()[0].t; $('best').hidden = !top; if (top) { const on = song.id === top.id; $('bestN').textContent = top.n; $('bestN').disabled = on; $('bestL').textContent = on ? '추천 노래 (사용 중)' : '추천 노래'; $('bestN').onclick = () => pickSong(top); }
   $('list').replaceChildren(...game.plies.flatMap(p => {
-    const on = p.i >= st.range[0] && p.i <= st.range[1], c = on && st.moves[p.i]?.card, b = el('button', { textContent: p.san, ariaLabel: moveNo(p), className: on ? 'in' : '', onclick: () => { if (on) pick(p.i, true); else change(() => { p.i < st.range[0] ? st.range[0] = p.i : st.range[1] = p.i; assign(); }); } });
+    const on = p.i >= st.range[0] && p.i <= st.range[1], c = on && st.moves[p.i]?.card, mk1 = sc.S.grades?.[p.i], b = el('button', { textContent: p.san + (mk1 && /[!?]/.test(mk1) ? ' ' + mk1 : ''), ariaLabel: moveNo(p), className: on ? 'in' : '', title: MARK[sc.S.grades?.[p.i]] || '', onclick: () => { if (on) pick(p.i, true); else change(() => { p.i < st.range[0] ? st.range[0] = p.i : st.range[1] = p.i; assign(); }); } });
     if (c && c !== 'move') { b.append(el('i', { className: c })); b.title = CARD[c].n; } if (on && p.i === sel) b.setAttribute('aria-current', true); return p.color === 'w' ? [el('span', { textContent: floor(p.i / 2) + 1 + '.' }), b] : [b];
   }));
 }
@@ -104,10 +105,12 @@ function drawAct() {
   if (sel < st.range[0] || sel > st.range[1]) sel = st.range[0]; const x = sc.L.find(x => x.m.i === sel), p = x.m, o = st.moves[sel] || {}, box = $('t-act'), i = sel, set = (k, v, t) => change(() => { if (v === undefined) delete M(i)[k]; else M(i)[k] = v; if (k === 'beats') delete M(i).auto; }, t && t + i);
   const can = { move: 1, launch: p.type !== 'k', promo: !!p.promo, fork: !!p.fork, pin: !!p.pin, double: p.check && !p.mate && p.src.length > 1, smother: p.mate && !!p.walls?.length && p.type === 'n' && p.src.length === 1, blunder: !p.mate && p.color === sc.foe && i < st.range[1], grab: !p.mate && ['q', 'r'].includes(p.captured), flee: p.check && !p.mate && p.closed.length > 0, ring: p.check && !p.mate && p.closed.length > 2, mate: p.mate, reveal: p.mate && revealed(p).length > 0 }, press = (b, v) => (b.setAttribute('aria-pressed', v), b);
   const go = (k, t, d, off) => { const b = el('button', { className: 'ic', ariaLabel: t, title: t, disabled: off, onclick: () => pick(i + d, true) }); b.append(icon(k)); return b; };
+  const mk2 = sc.S.grades?.[i], bst = mk2 && mk2 !== 'book' ? bestText(i) : '';
   const kids = [el('div', { className: 'mh' }, el('h2', { textContent: moveNo(p) }), go('prev', '이전 수', -1, i <= st.range[0]), go('next', '다음 수', 1, i >= st.range[1]))];
   kids.push(el('div', { className: 'pills' }, ...Object.entries(CARD).filter(([k]) => can[k]).map(([k, c]) => press(el('button', { title: c.d, onclick: () => { change(() => { M(i).card = k; delete M(i).rise; delete M(i).height; delete M(i).slow; if (k !== 'flee') delete M(i).tries; delete M(i).beats; delete M(i).auto; }); seek(loopA(sc.L.find(q => q.m.i === i))); } }, ...(k === 'move' ? [] : [el('i', { className: k })]), c.n), x.card === k))));
+  if (st.marks !== 'none') kids.push(line('수 평가', el('b', { className: 'num', textContent: mk2 ? [MARK[mk2], evalText(i), bst && `최선 ${bst}`].filter(Boolean).join(' · ') : gradeNote || (evals.E[i]?.[3] === 1 ? '둘 수 있는 유일한 수' : '') })));
   const first = i === st.range[0], op = sc.op, low = max(air(x.card) ? (riseOf(p, o)) + 1.5 : .5, first && op.any ? Math.ceil(openMin(op, x.card, riseOf(p, o)) * 2) / 2 : 0);
-  if (first && i > 0) kids.push(stepper('빠르게 지나갈 수', op.n, v => v ? v + '수' : '없음', 1, v => { change(() => { st.rush = v; delete M(i).beats; delete M(i).auto; }, 'rush'); if (!playing) seek(0); }, 0, min(i, 12)));
+  if (first && i > 0) kids.push(stepper('빠르게 지나갈 수', op.n, v => v ? v + '수' : '없음', 1, v => { change(() => { st.rush = v; delete M(i).beats; delete M(i).auto; }, 'rush'); if (!playing) seek(0); }, 0, min(i, 30)));
   const bt = v => String(+v.toFixed(2)) + '박'; kids.push(stepper(first ? '첫 수까지' : '앞 수와의 간격', x.beats, bt, .5, v => set('beats', v, 'b'), low, 24));
   if (air(x.card)) kids.push(stepper('떠 있는 시간', riseOf(p, o), bt, .5, v => change(() => { const m = M(i); m.rise = v; m.beats = max(x.beats, v + 1.5); delete m.auto; }, 'r' + i), 1, 8), stepper('높이', x.height, v => v.toFixed(2), .25, v => set('height', v, 'h'), .75, 2.5),
     ...(x.card === 'launch' ? [stepper('직전 슬로모션', o.slow ?? (st.slow ? .75 : 0), v => v ? bt(v) : '없음', .25, v => set('slow', v, 's'), 0, 1.25)] : []), line('빛', el('div', { className: 'sw' }, ...[['gold', '금색'], ['teal', '청록'], ['red', '빨강'], ['pink', '분홍']].map(([k, n]) => press(el('button', { ariaLabel: n, title: n, style: `--s:${css(COL[k])}`, onclick: () => set('color', k) }, el('i')), x.col === k)))));
@@ -117,12 +120,12 @@ function drawAct() {
   const al = sc.align === x, nd = al ? null : laterDrops(x)[0], dr = el('div', { className: 'dr' }); if (al) dr.append(el('b', { textContent: '맞춤' })); else { dr.append(el('button', { textContent: '맞추기', ariaLabel: '이 수를 드롭에 맞추기', onclick: () => change(() => { st.align = i; }) })); if (nd != null && abs(nd - x.h) > .03) dr.append(el('button', { textContent: `다음 드롭 ${sec(nd + sc.songAt)}`, onclick: () => change(() => ontoDrop(x, nd)) })); } kids.push(line(al ? `드롭 ${sec(dropNow())}` : '드롭', dr));
   const autoS = SOUNDS[callFor(x.card, p)]?.n || '없음', ss2 = el('select', { id: 'snd', ariaLabel: '효과음', onchange: e => set('sound', e.target.value === 'auto' ? undefined : e.target.value) }, el('option', { value: 'auto', textContent: `자동 (${autoS})` }), el('option', { value: 'none', textContent: '없음' }), ...Object.entries(SOUNDS).map(([k, s]) => el('option', { value: k, textContent: s.n }))); ss2.value = o.sound || 'auto'; kids.push(line('효과음', ss2));
   if (sc.sounds.some(s => s.k === x.k)) { const r = el('input', { type: 'range', id: 'shift', ariaLabel: '효과음 시점', min: -600, max: 600, step: 20, value: o.soundShift || 0 }), ou = el('output', { className: 'v', textContent: ((o.soundShift || 0) / 1000).toFixed(2) + '초' }); r.oninput = () => { ou.textContent = (r.value / 1000).toFixed(2) + '초'; }; r.onchange = () => set('soundShift', +r.value || undefined); kids.push(line('효과음 시점', r, ou)); }
-  const bd = el('select', { id: 'bdg', ariaLabel: '기물 옆 표시', onchange: e => set('badge', e.target.value) }, ...[['', '없음'], ['!!', '!!'], ['!', '!'], ['?', '?'], ['??', '??']].map(([v, n]) => el('option', { value: v, textContent: n }))); bd.value = x.badge; kids.push(line('기물 옆 표시', bd));
+  const bd = el('select', { id: 'bdg', ariaLabel: '기물 옆 표시', onchange: e => set('badge', e.target.value === 'auto' ? undefined : e.target.value) }, el('option', { value: 'auto', textContent: '자동' }), el('option', { value: '', textContent: '없음' }), ...Object.entries(MARK).map(([v, n]) => el('option', { value: v, textContent: /[!?]/.test(v) ? `${v} ${n}` : n }))); bd.value = o.badge ?? 'auto'; kids.push(line('기물 옆 표시', bd));
   const cur = o.face || 'auto', fk = [['auto', { n: '자동' }], ...Object.entries(FACES)]; kids.push(el('div', { className: 'fh', textContent: `${sc.foe === 'w' ? '백' : '흑'} 킹 표정` }), el('div', { id: 'faces' }, ...fk.map(([k, f]) => { const b = press(el('button', { onclick: () => { set('face', k === 'auto' ? undefined : k); if (!playing) seek(x.h + .3); } }), cur === k); b.append(faceChip(k === 'auto' ? faceName(sc.faces[sc.foe], x.h + .02) : k), f.n); return b; })));
   const id = document.activeElement?.id, top = $('panel').scrollTop; box.replaceChildren(...kids); $('panel').scrollTop = top; if (id && ['snd', 'bdg', 'shift', 'seam'].includes(id)) $(id)?.focus();
 }
 function faceChip(k) { const c = mk(112, 112), g = c.getContext('2d'); g.scale(.2, .2); g.translate(-170, -205); g.drawImage(IMG[sc.foe + 'k'], 0, 0, 900, 900); drawFace(g, { ...faceVec(k), px: 0, py: 0 }, 1.3, sc.foe === 'w'); return c; }
-function drawLook() { ['side', 'hero', 'light', 'dark', 'bright'].forEach(k => { $(k).value = st[k]; }); $('bright').nextElementSibling.textContent = pct(st.bright); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).checked = st[k]; }); }
+function drawLook() { ['side', 'hero', 'light', 'dark', 'bright', 'marks'].forEach(k => { $(k).value = st[k]; }); $('bright').nextElementSibling.textContent = pct(st.bright); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).checked = st[k]; }); }
 function drawTime() {
   const w0 = $('tl').clientWidth || 600; pps = clamp((w0 - 4) / sc.end, 42, 130); const w = Math.ceil(sc.end * pps); $('in').style.width = w + 'px';
   const cv = $('wave'), dp = min(2, devicePixelRatio || 1), h = 56; cv.width = min(8000, w * dp); cv.height = h * dp; cv.style.width = w + 'px'; const c = cv.getContext('2d'); c.scale(cv.width / w, dp);
@@ -150,8 +153,8 @@ function drawSave() {
   if (made) $('gotT').textContent = `완성 ${(made.blob.size / 1048576).toFixed(1)}MB${made.silent ? ' · 이 브라우저는 소리를 담지 못합니다. 크롬에서 다시 만들어 주세요.' : made.odd === 'video' ? ' · H.264로 만들지 못했습니다. 업로드가 안 되면 PC 크롬에서 다시 만들어 주세요.' : made.odd === 'audio' ? ' · 소리가 Opus 형식입니다. 앱에서 소리가 안 나면 윈도우나 맥의 크롬에서 다시 만들어 주세요.' : ''}`;
 }
 async function makeFilm() {
-  if (job) { job.stop = true; return; } if (playing) pause(); const me = job = { stop: false }; made = null; $('saveM').textContent = ''; drawSave();
-  const film = buildScene(game, JSON.parse(JSON.stringify({ ...st, drop: dropNow(), kicks: song.info.kicks }))), view = $('view'), app = document.querySelectorAll('#panel .body:not(#t-save), #tabs, #time, #moves, #undo'); app.forEach(e => { e.inert = true; });
+  if (job) { job.stop = true; return; } if (grading) { $('saveM').textContent = '수 평가가 끝나면 시작합니다.'; await grading; if (job) return; } if (playing) pause(); const me = job = { stop: false }; made = null; $('saveM').textContent = ''; drawSave();
+  const film = buildScene(game, JSON.parse(JSON.stringify({ ...st, drop: dropNow(), kicks: song.info.kicks, grades: gradesNow() }))), view = $('view'), app = document.querySelectorAll('#panel .body:not(#t-save), #tabs, #time, #moves, #undo'); app.forEach(e => { e.inert = true; });
   try { made = await exportFilm(film, { height: +$('height').value, fps: +$('fps').value }, (p, s, cv) => { $('barI').style.width = p * 100 + '%'; $('progT').textContent = `${floor(p * 100)}% · ${s}`; if (cv) { if (view.width !== 540) { view.width = 540; view.height = 960; } view.getContext('2d').setTransform(1, 0, 0, 1, 0, 0); view.getContext('2d').drawImage(cv, 0, 0, 540, 960); } }, me); }
   catch (e) { $('saveM').textContent = e.message === 'stopped' ? '멈췄습니다.' : e.message === 'no-encoder' ? '이 브라우저는 영상을 만들지 못합니다. PC 크롬이나 엣지에서 열어 주세요.' : '영상을 만들지 못했습니다. 1080 × 1920, 30fps로 다시 만들어 주세요. (' + (e.message || e) + ')'; }
   job = null; dirty = true; app.forEach(e => { e.inert = false; }); drawSave(); if (made) saveFilm();
@@ -165,7 +168,7 @@ $('go').onclick = makeFilm; $('keep').onclick = saveFilm;
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); $('panel').scrollTop = 0; });
 $('play').onclick = $('view').onclick = () => playing ? pause() : play(); $('home').onclick = () => { seek(0); $('tl').scrollLeft = 0; }; $('undo').onclick = undo;
 $('loop').onclick = () => { looping = !looping; $('loop').setAttribute('aria-pressed', looping); if (looping) { if (playing) pause(); play(loopA(sc.L.find(x => x.m.i === sel) || sc.L[0])); } };
-const tryPgn = t => { try { readPgn(t); } catch (e) { $('msg').textContent = e.message; return; } if (playing) pause(); commit(); openPgn(t); done(); $('pgn').value = st.pgn; $('msg').textContent = '불러왔습니다. 연출은 자동으로 배정했습니다.'; const c = sc.L.find(x => x.m.i === sel) || sc.align; T = c.h + .45; dirty = true; };
+const tryPgn = t => { try { readPgn(t); } catch (e) { $('msg').textContent = e.message; return; } if (playing) pause(); commit(); openPgn(t); done(); laid = layout(); gradeGame(); $('pgn').value = st.pgn; $('msg').textContent = '불러왔습니다. 연출은 자동으로 배정했습니다.'; const c = sc.L.find(x => x.m.i === sel) || sc.align; T = c.h + .45; dirty = true; };
 $('load').onclick = () => tryPgn($('pgn').value); $('s0').onclick = () => tryPgn(SAMPLES[0]); $('s1').onclick = () => tryPgn(SAMPLES[3]); $('s2').onclick = () => tryPgn(SAMPLES[2]); $('s3').onclick = () => tryPgn(SAMPLES[1]); $('s4').onclick = () => tryPgn(SAMPLES[4]);
 $('wnew').onclick = () => { tab = 'pgn'; draw(); $('panel').scrollTop = 0; $('pgn').value = ''; $('msg').textContent = ''; $('pgn').focus(); }; $('wcopy').onclick = () => { if (job) return; const w = noteWork(); keepWork(w); change(() => { st.work = newId(); }); const c = workNow(); c.name = w.name + ' 사본'; c.fresh = false; draw(); };
 $('wname').onchange = e => { const w = noteWork(), v = e.target.value.trim(); if (v) w.name = v; keepWork(w); draw(); }; $('wname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
@@ -175,7 +178,7 @@ $('bpm').onchange = e => setBpm(+e.target.value); $('bpmD').onclick = () => setB
 document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => change(() => { const n = +b.dataset.n; delete st.dropWas; st.drop = clamp(dropNow() + (abs(n) === 1 ? n * 60 / st.bpm : n), 0, song.buf.duration); }, 'drop')); $('hear').onclick = () => { if (playing) pause(); play(max(0, sc.align.h - 2)); stopAt = sc.align.h + 2; };
 $('full').onpointerdown = e => { const f = ev => { const r = $('full').getBoundingClientRect(); change(() => { delete st.dropWas; st.drop = clamp((ev.clientX - r.left) / r.width) * song.buf.duration; }, 'drop'); }, up = () => { removeEventListener('pointermove', f); removeEventListener('pointerup', up); }; f(e); addEventListener('pointermove', f); addEventListener('pointerup', up); };
 $('wave').onpointerdown = e => { const f = ev => seek((ev.clientX - $('wave').getBoundingClientRect().left) / pps); f(e); if (e.pointerType !== 'mouse') return; const up = () => { removeEventListener('pointermove', f); removeEventListener('pointerup', up); }; addEventListener('pointermove', f); addEventListener('pointerup', up); };
-['musicVol', 'sfxVol', 'duck', 'bright'].forEach(k => { $(k).oninput = e => { $(k).nextElementSibling.textContent = pct(+e.target.value); }; $(k).onchange = e => change(() => { st[k] = +e.target.value; }, k); }); ['side', 'hero', 'light', 'dark'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.value; }, k); }); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.checked; }); }); $('lookR').onclick = () => change(() => Object.assign(st, LOOK));
+['musicVol', 'sfxVol', 'duck', 'bright'].forEach(k => { $(k).oninput = e => { $(k).nextElementSibling.textContent = pct(+e.target.value); }; $(k).onchange = e => change(() => { st[k] = +e.target.value; }, k); }); ['side', 'hero', 'light', 'dark'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.value; }, k); }); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.checked; }); }); $('marks').onchange = e => { change(() => { st.marks = e.target.value; st.moff = e.target.value === 'none' ? 1 : 0; }); gradeGame(); }; $('lookR').onclick = () => change(() => Object.assign(st, LOOK));
 $('songF').onchange = async e => {
   const files = [...e.target.files], got = [], bad = []; e.target.value = ''; if (!files.length || job) return; if (playing) pause(); navigator.storage?.persist?.().catch(() => { });
   for (const [i, f] of files.entries()) { $('songM').textContent = files.length > 1 ? `노래를 분석하는 중… ${i + 1}/${files.length}` : '노래를 분석하는 중…'; await new Promise(r => setTimeout(r, 30)); try { got.push(await shelve(f.name.replace(/\.[^.]+$/, ''), await f.arrayBuffer())); } catch (err) { bad.push(f.name); } }
@@ -195,7 +198,7 @@ async function start(d) {
   let s = d && d.st; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   await loadPieces(ASSET.pieces); await openWorks(); song = plainBeat(s?.bpm || 110);
   try { if (!s) throw 0; st = { ...fresh(''), ...s }; openPgn(st.pgn, true); if (!(st.range?.[1] < game.plies.length)) throw 0; if (st.v < 3) { if (st.v < 2) assign(); if (game.plies[st.range[1]].mate) st.dance = 3; st.v = 3; }
-    if (st.v < 4) { st.rush = st.open && st.open !== 'none' ? RUSH : 0; if (st.rush) delete st.moves[st.range[0]]?.beats; delete st.open; st.v = 4; } } catch (e) { st = { ...fresh(SAMPLES[0]), songId: s?.songId }; openPgn(st.pgn); }
+    if (st.v < 4) { st.rush = st.open && st.open !== 'none' ? RUSH : 0; if (st.rush) delete st.moves[st.range[0]]?.beats; delete st.open; st.v = 4; } } catch (e) { st = { ...fresh(SAMPLES[0]), songId: s?.songId }; openPgn(st.pgn); laid = layout(); }
   if (d) { sel = d.sel ?? sel; tab = d.tab || tab; } else if (s) sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card && i >= st.range[0]) ?? st.range[0];
   base = JSON.stringify(st); build(); T = d?.T ?? max(0, sc.align.h - .55); touched = !!d; draw(); requestAnimationFrame(frame); document.fonts?.ready.then(() => { dirty = true; });
   await Promise.all(BUILT_IN.map(async k => { try { SOUNDS[k].buf = await decode(bytesOf(SOUNDS[k].src)); } catch (e) { } }));
@@ -205,7 +208,8 @@ async function start(d) {
     if (id && me === turn) { if (!q) plain(); else { const t = tracks.find(t => t.id === id); song = q; if (old && s?.drop == null) { st.bpm = t.bpm; st.drop = t.info.drops[0] ?? 0; delete st.dropWas; autoTime(); } t.bpm = st.bpm; } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } }
   } catch (e) { }
   if (!playing) { build(); noteWork(); draw(); }
+  gradeGame();
   const ro = new ResizeObserver(() => { drawTime(); if (tab === 'song') drawSong(); }); ro.observe($('tl'));
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ st, sel, tab, T })); hot?.ready ? hot.ready(start) : start(hot?.data);
-window.__t = { get made() { return made; }, exportFilm, mixdown, get sc() { return sc; }, get st() { return st; }, get song() { return song; }, get tracks() { return tracks; }, get works() { return works; }, warp, rank, seek, render, build, analyse };
+window.__t = { get made() { return made; }, exportFilm, mixdown, get sc() { return sc; }, get st() { return st; }, get song() { return song; }, get tracks() { return tracks; }, get works() { return works; }, get evals() { return evals; }, get grading() { return grading; }, gradeGame, gradesNow, evalText, bestText, warp, rank, seek, render, build, analyse };

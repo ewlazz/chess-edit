@@ -3,6 +3,7 @@
 - `index.html`은 `python build.py`가 만드는 결과물이다. 고칠 때는 `src`를 고치고 다시 빌드해서 함께 커밋한다.
 - 저장 키(`chess-edit-v1`, IndexedDB `chess-edit`)와 상태 이름을 바꾸면 쓰던 사람의 작업이 사라진다. 바꿔야 하면 `start()`에서 옛 값을 옮긴다. 노래는 `track:아이디`(정보)와 `bytes:아이디`(파일)로 나눠 저장한다. 작업은 기보마다 `work:아이디` 하나이고, 화면에 있는 작업은 `chess-edit-v1`에도 있다.
 - `render(cv, sc, t)`의 t는 영상 시간이고, 안에서 `warp()`를 거친 시간으로 그린다. 연출을 고친 뒤에는 마지막 프레임과 첫 프레임이 이어지는지 확인한다.
+- 수 평가(`grade.js`)는 기보에만 달려 있어 `st`가 아니라 `eval:해시`에 따로 둔다. 배지 기준은 README의 표와 맞춘다. `lib/stockfish`는 고치지 않는다.
 - 노래 파일은 저장소에 올리지 않는다. `analyse()`를 고치면 `songs.js`의 `HEARD`를 올린다.
 
 ## 화면 기준

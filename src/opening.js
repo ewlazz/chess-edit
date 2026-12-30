@@ -3,7 +3,7 @@ const CALM = .5;                                                      // beats: 
 /* How many earlier moves can be rushed through before ply a */
 const openOf = (S, a) => { const n = min(S.rush || 0, a); return { n, any: n > 0 }; };
 const openTail = (card, rise) => air(card) ? rise + CALM : led(card) ? 2 : CALM + .5;
-const openBeats = (op, card, rise) => openTail(card, rise) + op.n * .5 - .25 * min(4, floor(op.n / 2));
+const openBeats = (op, card, rise) => openTail(card, rise) + (op.n <= 6 ? op.n * .5 - .25 * min(4, floor(op.n / 2)) : max(2.5, op.n * .25));   // a long run-up goes by in quarter beats
 const openMin = (op, card, rise) => openTail(card, rise) + 1;
 /* Gaps between the rushed moves, in beats: they start even and halve from the end until everything fits */
 function rushGaps(room, n) {
@@ -19,7 +19,7 @@ function planRush(g, a, P, at, count, from, to, beat) {
     if (capSq) { P[at[capSq]].gone = { t: h, dx: B[0] - A[0], dy: B[1] - A[1], s: i % 2 ? -1 : 1 }; delete at[capSq]; }
     const go = (f, t, w) => { const id = at[f]; delete at[f]; at[t] = id; (P[id].rush = P[id].rush || []).push({ a: sqC(f), b: sqC(t), h: w, d }); P[id].sq = sqC(t); return id; };
     const pid = go(m.from, m.to, h); if (m.promo) P[pid].turn.push({ t: h, type: m.promo }); if (m.castle) { const r = m.from[1]; m.castle === 'k' ? go('h' + r, 'f' + r, h) : go('a' + r, 'd' + r, h); }
-    out.push({ h, d, pid, from: A, to: B, u: n > 1 ? i / (n - 1) : 1 });
+    out.push({ i: a - n + i, h, d, pid, from: A, to: B, u: n > 1 ? i / (n - 1) : 1 });
   }
   return out;
 }

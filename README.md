@@ -17,6 +17,21 @@
 
 노래 추천은 곡마다 드롭 후보를 하나씩 대 보고 정합니다. 메이트와 희생이 드롭에 맞는지, 수 간격을 얼마나 늘려야 하는지, 수의 개수에 빠르기가 맞는지, 노래가 중간에 끝나지 않는지를 봅니다. 분위기는 판단하지 않습니다.
 
+## 수 평가
+
+새 기보를 불러오면 Stockfish가 화면에 나오는 수를 평가하고 배지를 붙입니다. **꾸미기** 탭에서 중요한 수만 보이게 하거나 끌 수 있고, **연출** 탭의 '기물 옆 표시'로 수마다 바꿀 수 있습니다.
+
+| 배지 | 기준 |
+| --- | --- |
+| 책 | 알려진 오프닝에 있는 수 |
+| !! | 기물을 내주고도 가장 좋은 수, 또는 가장 좋은 언더프로모션 |
+| ! | 다른 수와 차이가 큰 유일한 좋은 수 |
+| 별 | 최선 |
+| 체크 | 좋은 수. 기대 승률 손실 5% 미만 |
+| ?! / ? / ?? | 기대 승률 손실 5% / 10% / 20% 이상. 막을 수 있던 메이트를 허용하거나 메이트를 놓친 수는 따로 셈 |
+
+둘 수 있는 수가 하나뿐이면 배지를 붙이지 않습니다. 체스닷컴이나 리체스의 평가와 다를 수 있습니다.
+
 노래와 내 효과음, 편집 설정은 쓰는 사람의 브라우저에만 저장됩니다.
 
 ## 연출 카드
@@ -47,6 +62,7 @@ build.py          src와 assets를 index.html 하나로 합침
 src/page.html     화면 구조와 스타일
 src/game.js       기보 읽기, 포크·핀·희생·막힌 칸 찾기, 자동 연출
 src/scene.js      수와 박자를 시간표로 바꾸기, 표정, 카메라
+src/grade.js      수 평가: Stockfish 실행, 오프닝 책, 배지
 src/opening.js    오프닝: 앞선 수 빠르게 지나가기
 src/throw.js      기물마다 다른 희생 동작
 src/idle.js       수 사이의 두리번거림과 꿈틀거림, 더블 체크
@@ -59,8 +75,9 @@ src/songs.js      노래 보관함과 추천
 src/works.js      작업 여러 개 저장
 src/ui.js         편집 화면과 타임라인
 src/vendor/       chess.js
-assets/           기물 이미지, 효과음
-lib/              MP4 인코더 (Mediabunny)
+assets/           기물 이미지, 효과음, 오프닝 책(book.txt)
+lib/              MP4 인코더 (Mediabunny), Stockfish
+tools/            오프닝 책 만들기
 ```
 
 ## 고치기
@@ -78,3 +95,5 @@ python -m http.server 8000
 
 - [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause)
 - [Mediabunny](https://mediabunny.dev) (MPL-2.0)
+- [Stockfish.js 19](https://github.com/nmrugg/stockfish.js) (GPL-3.0). `lib/stockfish`에 원본 그대로 두고 별도 작업자(Web Worker)로 실행합니다. 라이선스 전문은 `lib/stockfish/COPYING.txt`, 소스는 링크한 저장소에 있습니다.
+- [lichess chess-openings](https://github.com/lichess-org/chess-openings) (CC0)
