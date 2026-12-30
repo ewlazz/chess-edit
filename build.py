@@ -34,7 +34,7 @@ def assets_js():
     )
     sounds = ",\n".join(
         f"  {k}: {json.dumps(data_uri(ASSETS / 'sounds' / f'{f}.mp3', 'audio/mpeg'))}"
-        for k, f in (("queen", "the-queen"), ("rook", "the-rook"), ("bishop", "the-bishop"), ("knight", "the-knight"), ("gambit", "alien-gambit"), ("sting", "brilliant-effect"), ("brilliant", "brilliant-voice"), ("mine1", "my-gambit"), ("mine2", "my-legacy"), ("mine3", "my-precious"))
+        for k, f in (("queen", "the-queen"), ("rook", "the-rook"), ("bishop", "the-bishop"), ("knight", "the-knight"), ("gambit", "alien-gambit"), ("sting", "brilliant-effect"), ("brilliant", "brilliant-voice"))
     )
     book = json.dumps(read(ASSETS / "book.txt").strip())
     return "const ASSET = {\n  pieces: {\n" + pieces + "    alien: " + json.dumps(data_uri(ASSETS / "alien.png", "image/png")) + ",\n  },\n" + sounds + ",\n  book: " + book + "\n};"
