@@ -112,7 +112,6 @@ function soundsOf(sc) {
     let id = x.o.sound ?? 'auto'; if (id === 'auto') id = callFor(x.card, x.m);
     const b = SOUNDS[id]?.buf; if (id === 'none' || !SOUNDS[id]) return;
     const d = b ? b.duration : 1.4, at = air(x.card) || (x.card === 'mate' && BUILT_IN.includes(id)) ? x.h - d : x.h;
-    if (x.trick && (x.o.sound ?? 'auto') === 'auto') { const q = callTime('q'); out.push({ id: 'queen', k: x.k, t: x.call - q + (x.o.soundShift || 0) / 1000, d: q }); }   // called a queen first, on purpose
     out.push({ id, k: x.k, t: at + (x.o.soundShift || 0) / 1000, d });
   }); return out;
 }

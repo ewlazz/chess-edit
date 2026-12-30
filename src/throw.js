@@ -8,14 +8,14 @@ const STYLE = {
 };
 const air = card => card === 'launch' || card === 'promo';             // both hang in the air and land on the beat
 const under = m => !!m.promo && m.promo !== 'q';
-const styleOf = m => STYLE[m.sacType] || STYLE.q, riseOf = (m, o) => o?.rise ?? (o?.card === 'promo' ? under(m) ? 5 : 3 : styleOf(m).rise);
+const styleOf = m => STYLE[m.sacType] || STYLE.q, riseOf = (m, o) => o?.rise ?? (o?.card === 'promo' ? under(m) ? 4 : 3 : styleOf(m).rise);
 /* Where the thrown piece c is at second t while the move m runs; null once it has landed for good */
 function throwAt(c, m, t, beat, flip) {
   const S = c.style, h = m.h, q0 = h - c.rise, q1 = h - S.drop, a = m.a, b = m.b, n = hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / n, dy = (b[1] - a[1]) / n, sg = (dx < 0 ? -1 : 1) * (flip ? -1 : 1), w = t - h, tr = clamp((t - q0 + c.eve) / .6);
   const r = { x: a[0], y: a[1], z: 0, rot: 0, sq: 0, act: .25 * tr }, shiver = k => { r.x += .012 * tr * k * sin(t * 97); r.y += .012 * tr * k * sin(t * 83); };
   if (t < h) for (let i = 1; i <= 4; i++) { const e = i * beat * .5, v = t - q0 + e; if (e <= c.eve + .5 * beat && v >= 0 && v < .4) r.sq += .4 * dcos(9, v, 24); }
   if (c.kind === 'p') {                                              // a pawn gathers light and becomes something else
-    const R = q1 - q0, form = c.m.promo, g = ss((t - q0) / (R * .5)), w1 = q0 + (c.trick ? .55 : R * .36), w2 = c.trick ? c.call : w1; r.type = 'p'; r.gs = 1;
+    const R = q1 - q0, form = c.m.promo, g = ss((t - q0) / (R * .5)), w1 = q0 + (c.trick ? .5 : R * .36), w2 = c.trick ? c.call : w1; r.type = 'p'; r.gs = 1;
     r.x = lerp(a[0], b[0], g); r.y = lerp(a[1], b[1] + .1, g); r.z = c.height * ss((t - q0) / (R * .6)); r.act = max(r.act, clamp((t - q0) / .3)); shiver(1);
     const pop = u => 1 + .42 * exp(-7 * u) * cos(14 * u);
     if (t < w1) { r.white = .95 * clamp((t - w1 + .4) / .4); r.gs = 1 + .12 * r.white; }
