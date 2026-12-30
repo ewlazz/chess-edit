@@ -27,9 +27,9 @@ function saucerNow(sc, t) {
     if (w < 0) { const v = clamp((u - UP) / (OVER - UP)), e = ss(v), d = x.to[0] - x.from[0]; return { at: [lerp(x.from[0], x.to[0], e), lerp(x.from[1], x.to[1], e)], dx: 0, dy: -.25 * sin(PI * v), lean: (d >= 0 ? 1 : -1) * 15 * sin(PI * v), beam: t > x.h - STYLE.a.drop ? 1.3 : .28 * clamp((u - OVER) / .05) * (.6 + .4 * sin(t * 60)), hot: clamp((u - OVER) / (1 - OVER)) }; }
     const v = max(0, w - .2); return { at: x.to, dx: -side * 9 * v * v, dy: -11 * v * v, lean: -side * 26 * clamp(v * 3), beam: 1.3 * clamp(1 - w / .22), hot: 1 - clamp(w / .3) };
   }
-  const z = sc.L.at(-1), k = z.taken; if (!k || t < k.a - 1.1 * B || t > k.b + .8) return null; const s2 = z.check[0] >= 4 ? -1 : 1;
-  if (t < k.a) { const v = back((t - k.a + 1.1 * B) / (1.1 * B), 1.1); return { at: z.check, dx: s2 * 5 * (1 - v), dy: -3 * (1 - v), lean: 24 * s2 * (1 - v), beam: 0, hot: 0 }; }
-  if (t < k.b) return { at: z.check, dx: 0, dy: 0, lean: 2 * sin(t * 5), beam: clamp((t - k.a) / .12) * clamp((k.b - t) / .1), hot: .35 }; const v = t - k.b; return { at: z.check, dx: -s2 * 9 * v * v, dy: -11 * v * v, lean: -s2 * 26 * clamp(v * 3), beam: 0, hot: 0 };
+  const z = sc.L.at(-1), k = z.taken, under = z.quit || z.check; if (!k || t < k.a - 1.1 * B || t > k.b + .8) return null; const s2 = under[0] >= 4 ? -1 : 1;
+  if (t < k.a) { const v = back((t - k.a + 1.1 * B) / (1.1 * B), 1.1); return { at: under, dx: s2 * 5 * (1 - v), dy: -3 * (1 - v), lean: 24 * s2 * (1 - v), beam: 0, hot: 0 }; }
+  if (t < k.b) return { at: under, dx: 0, dy: 0, lean: 2 * sin(t * 5), beam: clamp((t - k.a) / .12) * clamp((k.b - t) / .1), hot: .35 }; const v = t - k.b; return { at: under, dx: -s2 * 9 * v * v, dy: -11 * v * v, lean: -s2 * 26 * clamp(v * 3), beam: 0, hot: 0 };
 }
 function drawSaucer(sc, t, P3, c, G, inside) {
   const s = saucerNow(sc, t); if (!s) return; const [X0, Y0, d] = P3(s.at[0], s.at[1]), un = F / d, S = min(un, 300), X = X0 + s.dx * un, Y = hoverY(Y0, un) + s.dy * un + .05 * un * sin(t * 4.2), T = COL.teal, E = (g, x, y, a, b) => { g.beginPath(); g.ellipse(x, y, max(.1, a), max(.1, b), 0, 0, 7); };

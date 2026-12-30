@@ -3764,6 +3764,7 @@ const ASSET = {
 /* ---------- 1. Game: read a PGN, find what is worth staging ---------- */
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const FILES = 'abcdefgh';
+const kingSq = (fen, c) => { let x = 0, y = 7; for (const q of fen) { if (q === (c === 'w' ? 'K' : 'k')) return [x + .5, y + .5]; if (q === '/') { x = 0; y--; } else x += +q || 1; } };
 const sqC = s => [FILES.indexOf(s[0]) + .5, +s[1] - .5];            // centre of a square, x = file, y = rank
 const sqN = (x, y) => (x >= 0 && x < 8 && y >= 0 && y < 8) ? FILES[x] + (y + 1) : null;
 const DIRS = { b: [[1, 1], [1, -1], [-1, 1], [-1, -1]], r: [[1, 0], [-1, 0], [0, 1], [0, -1]] };
@@ -3842,17 +3843,19 @@ function readPgn(text) {
       fork: findFork(a, m.to), pin: findPin(a, m.to), offer: (nx?.captured ? VAL[nx.captured] : 0) - gain - (nn?.captured ? VAL[nn.captured] : 0), sac: m.piece !== 'p' && lost - gain - back >= 2 ? lost - gain : 0, sacType: m.promotion || m.piece
     };
   });
-  return { plies, white: heads.White && heads.White !== '?' ? heads.White : '백', black: heads.Black && heads.Black !== '?' ? heads.Black : '흑' };
+  const end = src.match(/(1-0|0-1|1\/2-1\/2)\s*$/)?.[1] || heads.Result;
+  return { plies, won: end === '1-0' ? 'w' : end === '0-1' ? 'b' : null, white: heads.White && heads.White !== '?' ? heads.White : '백', black: heads.Black && heads.Black !== '?' ? heads.Black : '흑' };
 }
 /* Suggest which moves to show and how to stage each one */
 function suggestRange(g) {
-  const n = g.plies.length, big = g.plies.filter(p => (p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12)) || (p.promo && n - p.i <= 14));
+  const n = g.plies.length, shot = g.plies.find(p => isAlien(p)); if (shot) return [shot.i, n - 1];   // the Alien Gambit is told from the sacrifice on
+  const big = g.plies.filter(p => (p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12)) || (p.promo && n - p.i <= 14));
   const start = big.length ? big[0].i : Math.max(0, n - 10);
   return [start, n - 1];
 }
 function heroOf(g, a, b) {
   const s = g.plies.slice(a, b + 1), top = [...s].filter(p => p.sac).sort((x, y) => y.sac - x.sac)[0];
-  if (s.at(-1)?.mate) return s.at(-1).color;
+  if (s.at(-1)?.mate) return s.at(-1).color; const shot = s.find(p => isAlien(p)); if (shot) return shot.color;
   return top ? top.color : s.at(-1)?.color || 'w';
 }
 const revealed = p => p.src.filter(q => q !== p.to);                 // pieces that give check without having moved
@@ -3950,8 +3953,9 @@ function buildScene(g, S) {
   L.forEach((x, i) => { const nx = L[i + 1]; if (x.card === 'blunder') x.cut = nx ? nx.h : x.h + 3 * beat; x.slow = slowKnots(x, x.o.slow ?? (S.slow ? .75 : 0), beat); });
   const slip = L.findIndex(x => x.card === 'blunder'), align = L.find(x => x.m.i === S.align) || L.find(x => air(x.card)) || (slip >= 0 && L[slip + 1]) || (L.at(-1).m.mate ? L.at(-1) : L.find(x => x.card !== 'move')) || L.at(-1);
   L.forEach((x, i) => { const nx = L[i + 1]; if (x.cut) x.full = !!nx && (!!nx.kind || nx.lead != null || nx === align) && nx.beats >= 1.5; });
-  const ufo = L.find(x => x.card === 'alien') || null; if (ufo && L.at(-1).m.mate && L.at(-1).m.color === ufo.m.color) L.at(-1).taken = {};
-  const fin0 = T + (L.at(-1).taken ? 6.6 : L.at(-1).m.mate ? 5.5 : 4) * beat, bars = S.dance || 0, ready = T + (L.at(-1).fall ? L.at(-1).fall[1] + beat : 3 * beat), party = bars ? align.h + Math.ceil((ready - align.h) / (4 * beat) - .02) * 4 * beat : 0, stop = bars ? party + bars * 4 * beat : fin0, seam = S.seam ? planSeam({ beat, align }, bars ? stop : T + (L.at(-1).taken ? 5.2 : L.at(-1).m.mate ? 4.25 : 3) * beat) : null, end = seam ? seam.end : stop;
+  const z = L.at(-1), lost = z.m.i === g.plies.length - 1 && !z.m.mate && g.won === z.m.color; if (lost) { z.quit = kingSq(z.m.after, g.won === 'w' ? 'b' : 'w'); z.fall = [1.6 * beat, 2.6 * beat]; }   // the other side resigns: its king goes down all the same
+  const ufo = L.find(x => x.card === 'alien') || null; if (ufo && (z.m.mate || lost) && z.m.color === ufo.m.color) z.taken = {};
+  const fin0 = T + (L.at(-1).taken ? 6.6 : L.at(-1).m.mate || lost ? 5.5 : 4) * beat, bars = S.dance || 0, ready = T + (L.at(-1).fall ? L.at(-1).fall[1] + beat : 3 * beat), party = bars ? align.h + Math.ceil((ready - align.h) / (4 * beat) - .02) * 4 * beat : 0, stop = bars ? party + bars * 4 * beat : fin0, seam = S.seam ? planSeam({ beat, align }, bars ? stop : T + (L.at(-1).taken ? 5.2 : L.at(-1).m.mate || lost ? 4.25 : 3) * beat) : null, end = seam ? seam.end : stop;
   if (L.at(-1).taken) L.at(-1).taken = takeSpan(T, beat, bars ? party : seam ? seam.a : end);
   const sc = { alien: ufo, P, L, K, op, rush, rushEnd: rush.length ? rushEnd : 0, hero, foe, beat, end, seam, stop: seam ? seam.a : end, party, bars, fin: bars ? party : seam ? seam.a : fin0, align, S, songAt: S.drop - align.h };
   planIdle(sc); sc.faces = { [foe]: victimFaces(sc), [hero]: heroFaces(sc) }; sc.keys = cameraKeys(sc); sc.waves = wavesOf(sc); sc.sounds = soundsOf(sc);
@@ -3976,7 +3980,8 @@ function victimFaces(sc) {
     if (x.card === 'blunder' && !ov) f = 'smug';
     if (x.walls && !own && !ov) F.push({ t: x.lead, f: 'worry', look: null }, { t: x.steps[1], f: 'fear', look: x.pid });
     if (ov) f = ov; if (f) F.push({ t: x.h + (own ? -.06 : 0), f, look: own ? null : x.pid });
-    if (x.m.mate && !own && !ov) x.taken ? F.push({ t: x.taken.a - .9 * beat, f: 'surprise', look: null }, { t: x.taken.a + .1, f: 'fear', look: x.pid }, { t: x.taken.a + .9 * beat, f: 'cry' }) : F.push({ t: x.h + x.fall[1], f: 'ko' });
+    if (own && x.m.captured && L[x.k - 1]?.card === 'alien' && !ov) { const nx = L[x.k + 1]; F.push({ t: x.h + .01, f: 'smug', look: null }); if (nx) F.push({ t: nx.h + .1, f: 'calm', look: nx.pid }); }   // it thinks it won a knight
+    if ((x.m.mate || x.quit) && !own && !ov) x.taken ? F.push({ t: x.taken.a - .9 * beat, f: 'surprise', look: null }, { t: x.taken.a + .1, f: 'fear', look: x.pid }, { t: x.taken.a + .9 * beat, f: 'cry' }) : F.push({ t: x.h + x.fall[1], f: 'ko' });
   });
   if (sc.seam) F.push({ t: sc.seam.a + .12, f: F[0].f, look: sc.rush[0]?.pid ?? null }); return F.sort((p, q) => p.t - q.t);
 }
@@ -4001,7 +4006,7 @@ function wavesOf(sc) {
   return W;
 }
 /* What answers the call as the alien badge comes up: the brilliant effect on the hit, the voice half a beat later */
-const answerFor = x => x.card === 'alien' ? ['sting', 'brilliant'] : [];
+const answerFor = x => x.card === 'alien' ? ['sting'] : [];
 /* The piece is called by name when it is thrown and when it gives mate; the call ends as it lands */
 const CALLED = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }, callTime = k => SOUNDS[CALLED[k]]?.buf?.duration ?? 1.25, callFor = (card, m) => card === 'alien' && isAlien(m) ? 'gambit' : air(card) || card === 'mate' || card === 'smother' || card === 'grab' ? CALLED[m.sacType] || 'none' : 'none';
 function soundsOf(sc) {
@@ -4028,12 +4033,14 @@ function cameraKeys(sc) {
     const sgn = i % 2 ? 1 : -1, kg = kingAt(x.h), near = hypot(kg[0] - x.to[0], kg[1] - x.to[1]) < (x.grab ? 3.4 : 5.2), pts = [x.to];
     if (x.fork) pts.push(...x.fork.map(q => q.sq)); if (x.pin) pts.push(x.pin.a.sq, x.pin.b.sq); if (x.threat) x.threat.forEach(q => pts.push(q.a, q.b)); if (x.check) pts.push(x.check, ...x.src.filter(s => x.beams || x.src.length > 1 || hypot(s[0] - x.check[0], s[1] - x.check[1]) < 3.4)); if (near && x.m.color !== foe && !x.fork && !x.pin) pts.push(kg);
     const set = frame(pts, x.check ? 4.7 : 5.4); if (x.check && !x.beams && !x.fork && x.src.length < 2) { const q = v(x.check), f = fit(lerp(set[0], q[0], .3), lerp(set[1], q[1], .3), set[2]); set[0] = f[0]; set[1] = f[1]; }
-    const hug = x.beams || x.threat ? 0 : x.check ? .28 : .55, tight = x.beams ? set : x.dbl ? frame([x.to, x.check], 4.9) : fit(lerp(set[0], v(x.to)[0], hug), lerp(set[1], v(x.to)[1] - .2, hug), max(4.4, set[2] * (x.check ? .9 : .8)));
+    const swift = q => q && q.card === 'move' && !q.check && q.beats <= 1.01, run = swift(x) && (swift(L[i - 1]) || swift(L[i + 1]));   // quick moves in a row: one wide, slow shot instead of a jump to every piece
+    if (run) { const near5 = L.slice(max(0, i - 1), i + 3).filter(q => q === x || swift(q)).map(q => q.to), f = frame(near5, 9); set.splice(0, 3, lerp(f[0], 4, .35), f[1], max(9, f[2])); }
+    const hug = run ? .12 : x.beams || x.threat ? 0 : x.check ? .28 : .55, tight = x.beams ? set : x.dbl ? frame([x.to, x.check], 4.9) : fit(lerp(set[0], v(x.to)[0], hug), lerp(set[1], v(x.to)[1] - .2, hug), max(4.4, set[2] * (run ? .95 : x.check ? .9 : .8)));
     if (air(x.card)) {
-      const wait = x.kind === 'b' || x.kind === 'n', n = hypot(x.to[0] - x.from[0], x.to[1] - x.from[1]) || 1, room = [x.from[0] - (x.to[0] - x.from[0]) / n * .9, x.from[1] - (x.to[1] - x.from[1]) / n * .5], pre = x.kind === 'a' ? frame([x.from, x.to, ...(near ? [kg] : [])], 7.4) : frame([x.from, x.to, ...(wait ? [room] : []), ...(near && !wait ? [kg] : [])], x.kind === 'p' ? 5.2 : 5.8), r0 = x.h - x.rise;
+      const wait = x.kind === 'b' || x.kind === 'n', n = hypot(x.to[0] - x.from[0], x.to[1] - x.from[1]) || 1, room = [x.from[0] - (x.to[0] - x.from[0]) / n * .9, x.from[1] - (x.to[1] - x.from[1]) / n * .5], pre = x.kind === 'a' ? frame([x.from, x.to, ...(near ? [kg] : [])], 7.4) : frame([x.from, x.to, ...(wait ? [room] : []), ...(near && !wait ? [kg] : [])], x.kind === 'p' ? 5.2 : 5.8), r0 = x.h - x.rise; if (wait) { const rx = v(room)[0]; pre[0] += rx > 7.6 ? rx - 7.2 : rx < .4 ? rx - .8 : 0; }   // the run-up may leave the board
       if (i === 0 && !sc.op.any) add(max(.5, r0 - 4 * beat), fit(4.2, 4.2, 12.2), 12, -3, 'io');
       add(sc.op.any && !i ? r0 - .1 * beat : max(.9, r0 - 1.2 * beat), pre, 18, 2, 'io'); add(r0, [pre[0], pre[1], pre[2] * .95], 20, -2, 'io');
-      if (wait) add(x.h - (x.kind === 'n' ? x.rise / 3 : .22), fit(pre[0], pre[1], pre[2] * .94), 21, -4, 'io'); else add(x.h - .2, fit(lerp(pre[0], v(x.to)[0], .5), v(x.to)[1] - .1, max(4.9, pre[2] * .82)), 23, -5, 'io');
+      if (wait) add(x.h - (x.kind === 'n' ? x.rise / 3 : .22), [pre[0], pre[1], pre[2] * .94], 21, -4, 'io'); else add(x.h - .2, fit(lerp(pre[0], v(x.to)[0], .5), v(x.to)[1] - .1, max(4.9, pre[2] * .82)), 23, -5, 'io');
     } else if (x.lead != null) {                                       // hold the breath on the king, then the blow
       if (x.grab) { add(max(ks.at(-1).t + .12, x.lead + .28), frame([x.to], 4.3), 22, 3, 'out'); if (x.h - .9 > x.lead + .4) add(x.h - .9, frame([x.to], 4), 23, 1, 'io'); }
       if (x.walls) { if (!L[i - 1]?.full) add(max(ks.at(-1).t + .2, x.lead + .5 * beat), frame([kg], 7.4), 21, 0, 'io'); add(max(ks.at(-1).t + .2, x.h - 1.15 * beat), frame([kg], 5.6), 23, -1.5, 'io'); }
@@ -4047,7 +4054,8 @@ function cameraKeys(sc) {
     const nx = L[i + 1], hold = nx ? (nx.lead != null ? nx.lead : nx.h - nx.d - .14 - (nx.rise || 0)) : sc.fin - (sc.party ? 1.25 * beat : 0); if (hold > x.h + 1.1 * beat) { const s2 = x.card === 'flee' || x.card === 'ring' ? frame([kg, ...x.fire.map(q => q.sq)], 4.9) : x.idle ? x.idle.kind === 'think' ? frame([kg, ...x.idle.list], 4.4) : frame([kg, nx.from, nx.to], 5) : [set[0], set[1], set[2] * .97]; if (x.dbl) add(min(hold - .3, x.h + DOUBLE.end * beat), [set[0], set[1], set[2] * .97], 20, 1, 'io'); if (x.idle && x.idle.from + .7 * beat < hold - .3) add(x.idle.from + .7 * beat, s2, 21, sgn, 'io'); add(hold, x.idle ? fit(s2[0], s2[1], s2[2] * .93) : s2, 21, -sgn, 'io'); } cur = set;
   });
   const last = L.at(-1);
-  if (last.m.mate) { const k = last.check, close = last.taken ? frame([k], 6.2) : frame([k], 4.7), f = last.fall[1] / beat, i = ks.findIndex(q => q.t > last.h + 1.2 * beat); if (i > 0) ks.splice(i); add(last.h + (last.beams ? 1.5 : 1.3) * beat, frame([k, ...(last.lead != null ? last.fire.map(q => q.sq) : [last.to])], last.lead != null ? 5 : 6), 20, -1, 'io'); if (!sc.party || last.h + (f + .9) * beat < sc.party - 1.3 * beat) add(last.h + (f + .9) * beat, close, 22, 3, 'io'); add(max(last.h + (f + .95) * beat, sc.fin - (sc.party ? 1.25 * beat : -.05)), [close[0], close[1], close[2] * .95], 22, 1, 'io'); }
+  if (last.quit) { const k = last.quit, b = last.taken ? 2 : 1.4, D = last.taken ? 6.2 : 5, i = ks.findIndex(q => q.t > last.h + 1.1 * beat); if (i > 0) ks.splice(i); add(last.h + b * beat, frame([k, last.to], 6), 20, -1, 'io'); if (!sc.party) { add(last.h + 3.6 * beat, frame([k], D), 22, 2, 'io'); add(sc.fin + .05, frame([k], D * .95), 22, 0, 'io'); } }
+  else if (last.m.mate) { const k = last.check, close = last.taken ? frame([k], 6.2) : frame([k], 4.7), f = last.fall[1] / beat, i = ks.findIndex(q => q.t > last.h + 1.2 * beat); if (i > 0) ks.splice(i); add(last.h + (last.beams ? 1.5 : 1.3) * beat, frame([k, ...(last.lead != null ? last.fire.map(q => q.sq) : [last.to])], last.lead != null ? 5 : 6), 20, -1, 'io'); if (!sc.party || last.h + (f + .9) * beat < sc.party - 1.3 * beat) add(last.h + (f + .9) * beat, close, 22, 3, 'io'); add(max(last.h + (f + .95) * beat, sc.fin - (sc.party ? 1.25 * beat : -.05)), [close[0], close[1], close[2] * .95], 22, 1, 'io'); }
   else add(sc.fin - (sc.party ? 1.25 * beat : -.05), frame([last.to, ...(last.check ? [last.check] : []), ...(last.grab && hypot(kingAt(last.h)[0] - last.to[0], kingAt(last.h)[1] - last.to[1]) < 3.4 ? [kingAt(last.h)] : [])], last.grab ? 5 : 6.4), 20, 1, 'io');
   if (sc.party) for (let b = 0; b < sc.bars; b++) {                  // the dance is filmed from the same side, close on every second bar
     const s = q => sc.party + (b * 4 + q) * beat, big = b % 3 === 1;
@@ -4344,9 +4352,9 @@ function saucerNow(sc, t) {
     if (w < 0) { const v = clamp((u - UP) / (OVER - UP)), e = ss(v), d = x.to[0] - x.from[0]; return { at: [lerp(x.from[0], x.to[0], e), lerp(x.from[1], x.to[1], e)], dx: 0, dy: -.25 * sin(PI * v), lean: (d >= 0 ? 1 : -1) * 15 * sin(PI * v), beam: t > x.h - STYLE.a.drop ? 1.3 : .28 * clamp((u - OVER) / .05) * (.6 + .4 * sin(t * 60)), hot: clamp((u - OVER) / (1 - OVER)) }; }
     const v = max(0, w - .2); return { at: x.to, dx: -side * 9 * v * v, dy: -11 * v * v, lean: -side * 26 * clamp(v * 3), beam: 1.3 * clamp(1 - w / .22), hot: 1 - clamp(w / .3) };
   }
-  const z = sc.L.at(-1), k = z.taken; if (!k || t < k.a - 1.1 * B || t > k.b + .8) return null; const s2 = z.check[0] >= 4 ? -1 : 1;
-  if (t < k.a) { const v = back((t - k.a + 1.1 * B) / (1.1 * B), 1.1); return { at: z.check, dx: s2 * 5 * (1 - v), dy: -3 * (1 - v), lean: 24 * s2 * (1 - v), beam: 0, hot: 0 }; }
-  if (t < k.b) return { at: z.check, dx: 0, dy: 0, lean: 2 * sin(t * 5), beam: clamp((t - k.a) / .12) * clamp((k.b - t) / .1), hot: .35 }; const v = t - k.b; return { at: z.check, dx: -s2 * 9 * v * v, dy: -11 * v * v, lean: -s2 * 26 * clamp(v * 3), beam: 0, hot: 0 };
+  const z = sc.L.at(-1), k = z.taken, under = z.quit || z.check; if (!k || t < k.a - 1.1 * B || t > k.b + .8) return null; const s2 = under[0] >= 4 ? -1 : 1;
+  if (t < k.a) { const v = back((t - k.a + 1.1 * B) / (1.1 * B), 1.1); return { at: under, dx: s2 * 5 * (1 - v), dy: -3 * (1 - v), lean: 24 * s2 * (1 - v), beam: 0, hot: 0 }; }
+  if (t < k.b) return { at: under, dx: 0, dy: 0, lean: 2 * sin(t * 5), beam: clamp((t - k.a) / .12) * clamp((k.b - t) / .1), hot: .35 }; const v = t - k.b; return { at: under, dx: -s2 * 9 * v * v, dy: -11 * v * v, lean: -s2 * 26 * clamp(v * 3), beam: 0, hot: 0 };
 }
 function drawSaucer(sc, t, P3, c, G, inside) {
   const s = saucerNow(sc, t); if (!s) return; const [X0, Y0, d] = P3(s.at[0], s.at[1]), un = F / d, S = min(un, 300), X = X0 + s.dx * un, Y = hoverY(Y0, un) + s.dy * un + .05 * un * sin(t * 4.2), T = COL.teal, E = (g, x, y, a, b) => { g.beginPath(); g.ellipse(x, y, max(.1, a), max(.1, b), 0, 0, 7); };
@@ -4455,7 +4463,7 @@ function pieceBase(sc, p, t) {
       const v = t - r.t; let u; if (v > -.13 && v < 0) u = ((v + .13) / .13) ** 2; else if (v >= 0 && v < .24) u = v < .09 ? 1 - v / .09 : -.22 * sin(PI * (v - .09) / .15); else continue;
       x += (r.sq[0] - c.check[0]) * .5 * u; y += (r.sq[1] - c.check[1]) * .5 * u; rot += (r.sq[0] - c.check[0]) * 16 * u * (sc.S.side === 'b' ? -1 : 1); if (v >= 0) { x += .035 * exp(-9 * v) * sin(v * 150); sq += .8 * exp(-12 * v) * cos(40 * v); }
     }
-    if (p.id === c.kingPid && c.m.mate) {
+    if (p.id === c.kingPid && (c.m.mate || c.quit)) {
       const [a, b] = c.fall; if (w < .36) z += 2.4 * (w / .36) * (1 - w / .36); if (w < a) x += .03 * exp(-2 * w) * sin(w * 110); if (c.walls || c.taken) continue; const u = clamp((w - a) / (b - a)), s = (c.to[0] > x ? -1 : 1) * (sc.S.side === 'b' ? -1 : 1); rot += 7 * sin(u * 9) * (1 - u) + s * 88 * u ** 2.6; if (w > b) { rot = s * (88 - 10 * exp(-6 * (w - b)) * abs(sin(13 * (w - b)))); sq += .8 * dcos(8, w - b, 25); }
     }
     if (c.dbl) { const j = c.dbl.findIndex(q => q.pid === p.id), v = w - DOUBLE.second * beat; if (j === 1 && v > -.35 * beat && v < .3) { const u = (v + .35 * beat) / (.35 * beat); if (u < 1) z += .9 * u * (1 - u) * 4 * .4; else sq += .9 * dcos(8, v, 26); } if (j >= 0 && w < DOUBLE.end * beat) act = max(act, j ? clamp((v + .3) / .2) : .8); if (p.id === c.kingPid && v >= 0) { if (v < .32) { z += 2.4 * (v / .32) * (1 - v / .32); rot += 9 * sin(PI * v / .32); } else if (v < .9) sq += .8 * dcos(8, v - .32, 25); } }
@@ -4899,7 +4907,10 @@ const SAMPLES = ['1. d4 e6 2. Nf3 f5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6 Bxf6 6. e4 fx
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1',
   '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0',
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. Re1 O-O 6. c3 Qe7 7. d4 exd4 8. e5 Ng4 9. cxd4 Nxd4 10. Nxd4 Qh4 11. Nf3 Qxf2+ 12. Kh1 Qg1+ 13. Nxg1 Nf2# 0-1',
-  '[White "Witty Alien"]\n[Black "Hovhannes Gabuzyan"]\n\n1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nf6 5. Ng5 h6 6. Nxf7 Kxf7 7. Nf3 g6 8. Bc4+ Kg7 9. Ne5 e6 10. Qd3 Nbd7 11. Qxg6# 1-0'];
+  '[White "Witty Alien"]\n[Black "Divya Deshmukh"]\n[Result "1-0"]\n\n1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nf6 5. Ng5 h6 6. Nxf7 Kxf7 7. Nf3 Nbd7 8. Bd3 e6 9. O-O Bd6 10. Re1 Re8 11. Ne5+ Bxe5 12. dxe5 Nd5 13. Qh5+ Kg8 14. Bxh6 Qe7 15. Bxg7 Qxg7 16. Qxe8+ Nf8 17. Re4 Ne7 18. Qh5 Nfg6 19. Rg4 Kf7 20. Re1 Nf5 21. Bxf5 exf5 22. e6+ Bxe6 23. Rxe6 fxg4 24. Qf5+ Kg8 25. Rxg6 1-0'];
+/* A sample staged by hand: where each move lands, in beats after the first blow. A quiet middle, and the last move on the second drop of a song that has one 64 beats on */
+const STAGED = { 5: (g => { const at = [0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 24, 26, 30, 32, 33, 34, 35, 36, 38, 41, 43, 44, 45, 46, 48, 50, 56, 57, 58, 59.5, 64], own = { 0: { card: 'alien' }, 18: { card: 'launch', rise: 2.5, sound: 'none' }, 20: { card: 'grab', sound: 'none' }, 26: { card: 'pin' }, 34: { card: 'launch', sound: 'sting' }, 38: { card: 'launch', sound: 'none' } }; return Object.fromEntries(at.map((b, k) => [10 + k, { ...own[k], ...(k ? { beats: b - at[k - 1] } : {}) }])); })() };
+const staged = () => STAGED[SAMPLES.indexOf(st.pgn)];
 const catchUp = s => {                                               // older edits: the song no longer drops to a quarter under a call, and an edit no longer plays itself back to the start; only a level set by hand stays
   if (s.v < 5) { if (s.duck === .25) s.duck = 1; s.v = 5; } if (s.v < 6) { s.seam = 0; s.v = 6; } return s; };
 const RUSH = 5, LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
@@ -4922,7 +4933,7 @@ async function undo() {
   st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); gradeGame(); }
 function openPgn(text, keep) {
   const g = readPgn(text); if (keep) { game = g; return; } const s = fresh(text.trim()), again = st.pgn === s.pgn && st.work; if (!again) tidyWorks(); game = g;
-  st = { ...st, work: again || newId(), seam: 0, slow: 1, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; assign(true); autoTime();
+  st = { ...st, work: again || newId(), seam: 0, slow: 1, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime();
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card) ?? st.range[0]; T = 0;
 }
 const laterDrops = x => song.info.drops.map(d => d - sc.songAt).filter(d => d > sc.align.h + 8 * sc.beat && x.beats + (d - x.h) / sc.beat >= (x.lead != null ? 2 : x.rise ? x.rise / sc.beat + 1.5 : .5) && abs(d - x.h) <= 8.1 * sc.beat).sort((a, b) => abs(a - x.h) - abs(b - x.h));
@@ -5066,7 +5077,7 @@ $('go').onclick = makeFilm; $('keep').onclick = saveFilm;
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); $('panel').scrollTop = 0; });
 $('play').onclick = $('view').onclick = () => playing ? pause() : play(); $('home').onclick = () => { seek(0); $('tl').scrollLeft = 0; }; $('undo').onclick = undo;
 $('loop').onclick = () => { looping = !looping; $('loop').setAttribute('aria-pressed', looping); if (looping) { if (playing) pause(); play(loopA(sc.L.find(x => x.m.i === sel) || sc.L[0])); } };
-const tryPgn = t => { try { readPgn(t); } catch (e) { $('msg').textContent = e.message; return; } if (playing) pause(); commit(); openPgn(t); done(); laid = layout(); gradeGame(); $('pgn').value = st.pgn; $('msg').textContent = '불러왔습니다. 연출은 자동으로 배정했습니다.'; const c = sc.L.find(x => x.m.i === sel) || sc.align; T = c.h + .45; dirty = true; };
+const tryPgn = t => { try { readPgn(t); } catch (e) { $('msg').textContent = e.message; return; } if (playing) pause(); commit(); openPgn(t); done(); laid = staged() ? null : layout(); gradeGame(); $('pgn').value = st.pgn; $('msg').textContent = '불러왔습니다. 연출은 자동으로 배정했습니다.'; const c = sc.L.find(x => x.m.i === sel) || sc.align; T = c.h + .45; dirty = true; };
 $('load').onclick = () => tryPgn($('pgn').value); $('s0').onclick = () => tryPgn(SAMPLES[0]); $('s1').onclick = () => tryPgn(SAMPLES[3]); $('s2').onclick = () => tryPgn(SAMPLES[2]); $('s3').onclick = () => tryPgn(SAMPLES[1]); $('s4').onclick = () => tryPgn(SAMPLES[4]); $('s5').onclick = () => tryPgn(SAMPLES[5]);
 $('wnew').onclick = () => { tab = 'pgn'; draw(); $('panel').scrollTop = 0; $('pgn').value = ''; $('msg').textContent = ''; $('pgn').focus(); }; $('wcopy').onclick = () => { if (job) return; const w = noteWork(); keepWork(w); change(() => { st.work = newId(); }); const c = workNow(); c.name = w.name + ' 사본'; c.fresh = false; draw(); };
 $('wname').onchange = e => { const w = noteWork(), v = e.target.value.trim(); if (v) w.name = v; keepWork(w); draw(); }; $('wname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };

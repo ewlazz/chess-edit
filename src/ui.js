@@ -5,7 +5,10 @@ const SAMPLES = ['1. d4 e6 2. Nf3 f5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6 Bxf6 6. e4 fx
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1',
   '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0',
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. Re1 O-O 6. c3 Qe7 7. d4 exd4 8. e5 Ng4 9. cxd4 Nxd4 10. Nxd4 Qh4 11. Nf3 Qxf2+ 12. Kh1 Qg1+ 13. Nxg1 Nf2# 0-1',
-  '[White "Witty Alien"]\n[Black "Hovhannes Gabuzyan"]\n\n1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nf6 5. Ng5 h6 6. Nxf7 Kxf7 7. Nf3 g6 8. Bc4+ Kg7 9. Ne5 e6 10. Qd3 Nbd7 11. Qxg6# 1-0'];
+  '[White "Witty Alien"]\n[Black "Divya Deshmukh"]\n[Result "1-0"]\n\n1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nf6 5. Ng5 h6 6. Nxf7 Kxf7 7. Nf3 Nbd7 8. Bd3 e6 9. O-O Bd6 10. Re1 Re8 11. Ne5+ Bxe5 12. dxe5 Nd5 13. Qh5+ Kg8 14. Bxh6 Qe7 15. Bxg7 Qxg7 16. Qxe8+ Nf8 17. Re4 Ne7 18. Qh5 Nfg6 19. Rg4 Kf7 20. Re1 Nf5 21. Bxf5 exf5 22. e6+ Bxe6 23. Rxe6 fxg4 24. Qf5+ Kg8 25. Rxg6 1-0'];
+/* A sample staged by hand: where each move lands, in beats after the first blow. A quiet middle, and the last move on the second drop of a song that has one 64 beats on */
+const STAGED = { 5: (g => { const at = [0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 24, 26, 30, 32, 33, 34, 35, 36, 38, 41, 43, 44, 45, 46, 48, 50, 56, 57, 58, 59.5, 64], own = { 0: { card: 'alien' }, 18: { card: 'launch', rise: 2.5, sound: 'none' }, 20: { card: 'grab', sound: 'none' }, 26: { card: 'pin' }, 34: { card: 'launch', sound: 'sting' }, 38: { card: 'launch', sound: 'none' } }; return Object.fromEntries(at.map((b, k) => [10 + k, { ...own[k], ...(k ? { beats: b - at[k - 1] } : {}) }])); })() };
+const staged = () => STAGED[SAMPLES.indexOf(st.pgn)];
 const catchUp = s => {                                               // older edits: the song no longer drops to a quarter under a call, and an edit no longer plays itself back to the start; only a level set by hand stays
   if (s.v < 5) { if (s.duck === .25) s.duck = 1; s.v = 5; } if (s.v < 6) { s.seam = 0; s.v = 6; } return s; };
 const RUSH = 5, LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
@@ -28,7 +31,7 @@ async function undo() {
   st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); gradeGame(); }
 function openPgn(text, keep) {
   const g = readPgn(text); if (keep) { game = g; return; } const s = fresh(text.trim()), again = st.pgn === s.pgn && st.work; if (!again) tidyWorks(); game = g;
-  st = { ...st, work: again || newId(), seam: 0, slow: 1, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; assign(true); autoTime();
+  st = { ...st, work: again || newId(), seam: 0, slow: 1, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime();
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card) ?? st.range[0]; T = 0;
 }
 const laterDrops = x => song.info.drops.map(d => d - sc.songAt).filter(d => d > sc.align.h + 8 * sc.beat && x.beats + (d - x.h) / sc.beat >= (x.lead != null ? 2 : x.rise ? x.rise / sc.beat + 1.5 : .5) && abs(d - x.h) <= 8.1 * sc.beat).sort((a, b) => abs(a - x.h) - abs(b - x.h));
@@ -172,7 +175,7 @@ $('go').onclick = makeFilm; $('keep').onclick = saveFilm;
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); $('panel').scrollTop = 0; });
 $('play').onclick = $('view').onclick = () => playing ? pause() : play(); $('home').onclick = () => { seek(0); $('tl').scrollLeft = 0; }; $('undo').onclick = undo;
 $('loop').onclick = () => { looping = !looping; $('loop').setAttribute('aria-pressed', looping); if (looping) { if (playing) pause(); play(loopA(sc.L.find(x => x.m.i === sel) || sc.L[0])); } };
-const tryPgn = t => { try { readPgn(t); } catch (e) { $('msg').textContent = e.message; return; } if (playing) pause(); commit(); openPgn(t); done(); laid = layout(); gradeGame(); $('pgn').value = st.pgn; $('msg').textContent = '불러왔습니다. 연출은 자동으로 배정했습니다.'; const c = sc.L.find(x => x.m.i === sel) || sc.align; T = c.h + .45; dirty = true; };
+const tryPgn = t => { try { readPgn(t); } catch (e) { $('msg').textContent = e.message; return; } if (playing) pause(); commit(); openPgn(t); done(); laid = staged() ? null : layout(); gradeGame(); $('pgn').value = st.pgn; $('msg').textContent = '불러왔습니다. 연출은 자동으로 배정했습니다.'; const c = sc.L.find(x => x.m.i === sel) || sc.align; T = c.h + .45; dirty = true; };
 $('load').onclick = () => tryPgn($('pgn').value); $('s0').onclick = () => tryPgn(SAMPLES[0]); $('s1').onclick = () => tryPgn(SAMPLES[3]); $('s2').onclick = () => tryPgn(SAMPLES[2]); $('s3').onclick = () => tryPgn(SAMPLES[1]); $('s4').onclick = () => tryPgn(SAMPLES[4]); $('s5').onclick = () => tryPgn(SAMPLES[5]);
 $('wnew').onclick = () => { tab = 'pgn'; draw(); $('panel').scrollTop = 0; $('pgn').value = ''; $('msg').textContent = ''; $('pgn').focus(); }; $('wcopy').onclick = () => { if (job) return; const w = noteWork(); keepWork(w); change(() => { st.work = newId(); }); const c = workNow(); c.name = w.name + ' 사본'; c.fresh = false; draw(); };
 $('wname').onchange = e => { const w = noteWork(), v = e.target.value.trim(); if (v) w.name = v; keepWork(w); draw(); }; $('wname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };

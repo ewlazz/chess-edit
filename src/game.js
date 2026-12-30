@@ -1,6 +1,7 @@
 /* ---------- 1. Game: read a PGN, find what is worth staging ---------- */
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const FILES = 'abcdefgh';
+const kingSq = (fen, c) => { let x = 0, y = 7; for (const q of fen) { if (q === (c === 'w' ? 'K' : 'k')) return [x + .5, y + .5]; if (q === '/') { x = 0; y--; } else x += +q || 1; } };
 const sqC = s => [FILES.indexOf(s[0]) + .5, +s[1] - .5];            // centre of a square, x = file, y = rank
 const sqN = (x, y) => (x >= 0 && x < 8 && y >= 0 && y < 8) ? FILES[x] + (y + 1) : null;
 const DIRS = { b: [[1, 1], [1, -1], [-1, 1], [-1, -1]], r: [[1, 0], [-1, 0], [0, 1], [0, -1]] };
@@ -79,17 +80,19 @@ function readPgn(text) {
       fork: findFork(a, m.to), pin: findPin(a, m.to), offer: (nx?.captured ? VAL[nx.captured] : 0) - gain - (nn?.captured ? VAL[nn.captured] : 0), sac: m.piece !== 'p' && lost - gain - back >= 2 ? lost - gain : 0, sacType: m.promotion || m.piece
     };
   });
-  return { plies, white: heads.White && heads.White !== '?' ? heads.White : '백', black: heads.Black && heads.Black !== '?' ? heads.Black : '흑' };
+  const end = src.match(/(1-0|0-1|1\/2-1\/2)\s*$/)?.[1] || heads.Result;
+  return { plies, won: end === '1-0' ? 'w' : end === '0-1' ? 'b' : null, white: heads.White && heads.White !== '?' ? heads.White : '백', black: heads.Black && heads.Black !== '?' ? heads.Black : '흑' };
 }
 /* Suggest which moves to show and how to stage each one */
 function suggestRange(g) {
-  const n = g.plies.length, big = g.plies.filter(p => (p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12)) || (p.promo && n - p.i <= 14));
+  const n = g.plies.length, shot = g.plies.find(p => isAlien(p)); if (shot) return [shot.i, n - 1];   // the Alien Gambit is told from the sacrifice on
+  const big = g.plies.filter(p => (p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12)) || (p.promo && n - p.i <= 14));
   const start = big.length ? big[0].i : Math.max(0, n - 10);
   return [start, n - 1];
 }
 function heroOf(g, a, b) {
   const s = g.plies.slice(a, b + 1), top = [...s].filter(p => p.sac).sort((x, y) => y.sac - x.sac)[0];
-  if (s.at(-1)?.mate) return s.at(-1).color;
+  if (s.at(-1)?.mate) return s.at(-1).color; const shot = s.find(p => isAlien(p)); if (shot) return shot.color;
   return top ? top.color : s.at(-1)?.color || 'w';
 }
 const revealed = p => p.src.filter(q => q !== p.to);                 // pieces that give check without having moved
