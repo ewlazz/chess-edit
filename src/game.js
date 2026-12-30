@@ -71,7 +71,7 @@ function readPgn(text) {
 }
 /* Suggest which moves to show and how to stage each one */
 function suggestRange(g) {
-  const n = g.plies.length, big = g.plies.filter(p => p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12));
+  const n = g.plies.length, big = g.plies.filter(p => (p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12)) || (p.promo && n - p.i <= 14));
   const start = big.length ? big[0].i : Math.max(0, n - 10);
   return [start, n - 1];
 }
@@ -92,6 +92,6 @@ function suggestCards(g, a, b) {
   const chase = all.length >= 4 && hypot(k1[0] - k0[0], k1[1] - k0[1]) >= 4, ring = [...checks].reverse().find(p => p.exits === 1 && p.closed.length >= 4);
   if (chase) checks.forEach(p => { cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
   all.forEach(p => { if (p.src.length > 1 && cards[p.i] !== 'launch' && !chase) cards[p.i] = 'double'; });
-  s.forEach(p => { if (p.mate) cards[p.i] = revealed(p).length ? 'reveal' : 'mate'; });
+  s.forEach(p => { if (p.mate) cards[p.i] = revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; });
   return cards;
 }

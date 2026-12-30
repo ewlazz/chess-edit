@@ -1,6 +1,6 @@
 /* ---------- 3. Render: draw the scene at any moment t ---------- */
 const W = 1080, H = 1920, F = 1700, GW = 270, GH = 480;
-const COL = { teal: [34, 201, 189], gold: [255, 199, 92], red: [255, 77, 51], pink: [237, 84, 158], blue: [112, 170, 255], warm: [255, 242, 204], mint: [191, 255, 242], yel: [245, 246, 130] };
+const COL = { teal: [34, 201, 189], gold: [255, 199, 92], red: [255, 77, 51], pink: [237, 84, 158], blue: [112, 170, 255], warm: [255, 242, 204], white: [255, 253, 244], mint: [191, 255, 242], yel: [245, 246, 130] };
 const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${clamp(a)})`, mixc = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const IMG = {}, SIL = {}, TINT = {};
@@ -14,7 +14,7 @@ function loadPieces(data) {
     }; im.onerror = r; im.src = src;
   })));
 }
-function tint(k, col) { const id = k + col; if (!TINT[id]) { const c = mk(150, 150), x = c.getContext('2d'); x.drawImage(IMG[k], 0, 0, 150, 150); x.globalCompositeOperation = 'source-in'; x.fillStyle = col === 'black' ? '#000' : css(COL[col]); x.fillRect(0, 0, 150, 150); TINT[id] = c; } return TINT[id]; }
+function tint(k, col) { const id = k + col; if (!TINT[id]) { const c = mk(360, 360), x = c.getContext('2d'); x.drawImage(IMG[k], 0, 0, 360, 360); x.globalCompositeOperation = 'source-in'; x.fillStyle = col === 'black' ? '#000' : css(COL[col]); x.fillRect(0, 0, 360, 360); TINT[id] = c; } return TINT[id]; }
 const RND = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const PART = Array.from({ length: 56 }, () => [RND() * 2 * PI, 1.5 + RND() * 6.5, 2 + RND() * 6, .02 + RND() * .04, .5 + RND() * .7]);
 const DUST = Array.from({ length: 46 }, () => [RND() * 14 - 3, RND() * 14 - 3, RND() * 3, .3 + RND() * .7]);
@@ -34,21 +34,21 @@ function camAt(sc, t) {
     if (x.dbl) { const e = t - x.h - DOUBLE.second * sc.beat - .05; if (e >= 0 && e < .9) { const q = 2.4 * exp(-6 * e); sx += q * sin(e * 74) * 15; sy += q * sin(e * 88) * 20; } }
     if (!x.k) sc.rush.forEach(r => { const e = t - r.h; if (e >= 0 && e < .3) { const q = (3 + 9 * r.u) * exp(-12 * e); sx += q * sin(e * 90 + r.h * 9); sy += q * sin(e * 110); } });
     x.runs.forEach(r => { const e = t - r.t; if (e >= 0 && e < .4) { sx += 6 * exp(-9 * e) * sin(e * 80); sy += 6 * exp(-9 * e) * sin(e * 95); } });
-    if (x.card === 'launch' && t > x.h - x.rise && t < x.h) { const r = clamp((t - x.h + x.rise) / .9); sx += r * 3.2 * sin(t * 91); sy += r * 3.2 * sin(t * 77); } });
+    if (air(x.card) && t > x.h - x.rise && t < x.h) { const r = clamp((t - x.h + x.rise) / .9); sx += r * 3.2 * sin(t * 91); sy += r * 3.2 * sin(t * 77); } });
   const ph = v[3] * PI / 180, an = (v[4] + sr) * PI / 180, cp = cos(ph), sp = sin(ph), ca = cos(an), sa = sin(an), fl = sc.S.side === 'b', D = v[2], ox = W / 2 + sx, oy = H * .49 + sy;
   const p = (x, y, z = 0) => { if (fl) { x = 8 - x; y = 8 - y; } const X = x - v[0], Y = y - v[1], d = max(.05, D + Y * sp - z * cp), A = X * F / d, B = -(Y * cp + z * sp) * F / d; return [A * ca - B * sa + ox, A * sa + B * ca + oy, d]; };
   return { p, an, ca, sa, ph, fl, L: ss(ph / (55 * PI / 180)) };
 }
 function pieceCore(sc, p, t) { const s = pieceBase(sc, p, t); if (!s || (sc.party && t >= sc.party)) return s; p.at = [s.x, s.y]; const f = fidget(sc, p, t); s.x += f.x; s.y += f.y; s.z += f.z; s.rot += f.rot; s.sq += f.sq; s.act = max(s.act, f.act); return s; }
 function pieceBase(sc, p, t) {
-  let [x, y] = p.sq, z = 0, rot = 0, sq = 0, al = 1, act = 0; const { beat, L } = sc;
+  let [x, y] = p.sq, z = 0, rot = 0, sq = 0, al = 1, act = 0, gs = 1, white = 0; const { beat, L } = sc;
   if (p.gone && t > sc.rushEnd + .5) return null; if (sc.rush.length && t < sc.rushEnd + .5) { const r = rushAt(p, t); if (!r) return null; ({ x, y, z, rot, sq, al } = r); }
   let type = p.type; p.turn.forEach(q => { if (t >= q.t) type = q.type; });
   for (const m of p.moves) {
     const c = L[m.k], h = m.h;
-    if (c.card === 'launch' && c.pid === p.id) {
+    if (air(c.card) && c.pid === p.id) {
       if (t < h - c.rise - (c.eve > 1.4 * beat ? 2 * beat : c.eve)) break;
-      const r = throwAt(c, m, t, beat, sc.S.side === 'b'); ({ x, y, z, rot, act } = r); sq += r.sq; if (t < h) break; continue;
+      const r = throwAt(c, m, t, beat, sc.S.side === 'b'); ({ x, y, z, rot, act } = r); sq += r.sq; if (r.type) { type = r.type; gs = r.gs; white = r.white || 0; } if (t < h) break; continue;
     }
     if (c.lead != null && c.pid === p.id) {                            // leans back trembling, then jumps
       if (t < c.lead) break; const T1 = h - .24, u0 = ss((t - c.lead) / max(.1, T1 - c.lead)), n = hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]) || 1, bx = -(m.b[0] - m.a[0]) / n * .12, by = -(m.b[1] - m.a[1]) / n * .12;
@@ -71,7 +71,7 @@ function pieceBase(sc, p, t) {
   }
   for (const c of L) {
     const w = t - c.h, nx = L[c.k + 1], until = nx ? nx.h - nx.d : sc.end + 9; if (w < 0 || t > until) continue;
-    if (p.id === c.kingPid && (c.check || c.card === 'launch') && !c.m.mate) { if (w < .32) { z += 1.9 * (w / .32) * (1 - w / .32) * (c.card === 'launch' ? 1.6 : 1); rot -= c.card === 'launch' ? 10 * sin(PI * w / .32) : 0; } else if (w < .9) sq += .7 * dcos(8, w - .32, 25); x += .016 * exp(-1.1 * w) * sin(t * 88); }
+    if (p.id === c.kingPid && (c.check || air(c.card)) && !c.m.mate) { if (w < .32) { z += 1.9 * (w / .32) * (1 - w / .32) * (air(c.card) ? 1.6 : 1); rot -= air(c.card) ? 10 * sin(PI * w / .32) : 0; } else if (w < .9) sq += .7 * dcos(8, w - .32, 25); x += .016 * exp(-1.1 * w) * sin(t * 88); }
     if (p.id === c.kingPid) for (const r of c.runs) {                  // runs at a closed square and is thrown back
       const v = t - r.t; let u; if (v > -.13 && v < 0) u = ((v + .13) / .13) ** 2; else if (v >= 0 && v < .24) u = v < .09 ? 1 - v / .09 : -.22 * sin(PI * (v - .09) / .15); else continue;
       x += (r.sq[0] - c.check[0]) * .5 * u; y += (r.sq[1] - c.check[1]) * .5 * u; rot += (r.sq[0] - c.check[0]) * 16 * u * (sc.S.side === 'b' ? -1 : 1); if (v >= 0) { x += .035 * exp(-9 * v) * sin(v * 150); sq += .8 * exp(-12 * v) * cos(40 * v); }
@@ -90,7 +90,7 @@ function pieceBase(sc, p, t) {
     }
   }
   z += thud(sc, p, x, y, t); sq += .12 * punch(sc, t, 11);
-  return { p, type, x, y, z, rot, sq, al, act };
+  return { p, type, x, y, z, rot, sq, al, act, gs, white };
 }
 const faceName = (Fs, t) => { let r = Fs[0].f; for (const f of Fs) if (f.t <= t) r = f.f; return r; };
 function faceAt(sc, c, t, pos) {
@@ -136,7 +136,7 @@ function dropShape(g, r, a) { g.beginPath(); g.moveTo(0, -r * 1.9); g.bezierCurv
 function render(cv, sc, t) {
   const c = cv.getContext('2d'), S = cv.width / W, set = sc.S, cam = camAt(sc, t), P3 = cam.p, kk = punch(sc, t, 7), { L, beat } = sc;
   c.setTransform(S, 0, 0, S, 0, 0); G.setTransform(GW / W, 0, 0, GW / W, 0, 0); G.globalCompositeOperation = 'source-over'; G.globalAlpha = 1; G.fillStyle = '#000'; G.fillRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
-  const party = sc.party && t >= sc.party, dancing = sc.party && t >= sc.party - 1.25 * beat; let cur = -1; if (!party) L.forEach(x => { if (x.h <= t) cur = x.k; }); const now = L[cur], next = L[cur + 1], nl = L.find(x => x.card === 'launch' && t > x.h - x.rise - x.eve - .02 && t < x.h), ld = L.find(x => x.lead != null && t > x.lead && t < x.h);
+  const party = sc.party && t >= sc.party, dancing = sc.party && t >= sc.party - 1.25 * beat; let cur = -1; if (!party) L.forEach(x => { if (x.h <= t) cur = x.k; }); const now = L[cur], next = L[cur + 1], nl = L.find(x => air(x.card) && t > x.h - x.rise - x.eve - .02 && t < x.h), ld = L.find(x => x.lead != null && t > x.lead && t < x.h);
   const hold = now ? clamp(((next ? next.h - next.d * .5 : sc.party ? sc.party - .3 : sc.end + 9) - t) / .12) : 0;                       // effects of the last move fade as the next one starts
   // darkness: only the actors stay lit while a sacrifice hangs in the air
   let D = sc.op.any ? 0 : .38 * (1 - ss((t + .02) / .35)); if (nl) D = max(D, .70 * clamp((t - nl.h + nl.rise + nl.eve - (sc.op.any && !nl.k ? 0 : .3 * beat)) / (sc.op.any && !nl.k ? .06 : .22)) * clamp((nl.h - t) / .02)); if (ld) D = max(D, .74 * clamp((t - ld.lead) / .25) * clamp((ld.h - t) / .03)); if (t > sc.end - .3) D = max(D, .5 * clamp((t - sc.end + .3) / .3));
@@ -155,7 +155,7 @@ function render(cv, sc, t) {
   // squares
   const bright = set.bright, base = [mixc(hex(set.light), [184, 204, 178], .18), hex(set.dark)].map((q, i) => q.map(v => v * bright * (i ? .89 : 1))), tints = {};
   const add = (q, col, a) => { if (a > 0) { const k = floor(q[0]) + ',' + floor(q[1]); (tints[k] = tints[k] || []).push([col, a]); } };
-  if (now) { const w = t - now.h, la = now.card === 'launch'; add(now.from, COL.yel, .42); add(now.to, la ? COL[now.hit] : COL.yel, la ? .8 : .45); if (now.check) add(now.check, COL.red, .8 + .15 * sin(w * 16));
+  if (now) { const w = t - now.h, la = air(now.card); add(now.from, COL.yel, .42); add(now.to, la ? COL[now.hit] : COL.yel, la ? .8 : .45); if (now.check) add(now.check, COL.red, .8 + .15 * sin(w * 16));
     if (now.fork) now.fork.forEach((q, i) => { const v = w - .1 - i * beat * .5; if (v > 0 && !(now.check && q.sq + '' === now.check + '')) add(q.sq, COL.red, (.52 + .30 * exp(-5 * v) + .22 * (floor(w / beat) % now.fork.length === i ? 1 : 0)) * hold); });
     if (now.pin) { const v = clamp((w - .1) / .12) * hold; add(now.pin.a.sq, COL.gold, .55 * v); add(now.pin.b.sq, COL.red, .6 * v); } }
   if (t < sc.rushEnd + .05) { const r = sc.rush.findLast(r => r.h <= t); if (r) { add(r.from, COL.yel, .32); add(r.to, COL.yel, .5); } }
@@ -197,7 +197,13 @@ function render(cv, sc, t) {
     if (t > q0 && s) { const col = COL[nl.col]; c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 14; i++) { const an = 2 * PI * i / 14 + t * 1.1, l = (3.2 + 1.2 * sin(i * 2.3 + t * 7)) * u, A = P3(s.x + cos(an) * .55, s.y + sin(an) * .55), B = P3(s.x + cos(an - .1) * l, s.y + sin(an - .1) * l), C2 = P3(s.x + cos(an + .1) * l, s.y + sin(an + .1) * l); if (l < .6) continue; const O = P3(s.x, s.y), gr = c.createRadialGradient(O[0], O[1], 0, O[0], O[1], l * F / O[2]); gr.addColorStop(0, css(col, .36 * u)); gr.addColorStop(1, css(col, 0)); poly(c, [A, B, C2], gr); poly(G, [A, B, C2], css(col, .10 * u)); }
       for (let i = 0; i < 3; i++) { const v = ((t - q0) * 1.7 + i / 3) % 1; ring(s.x, s.y, 2.6 * (1 - v) + .45, .05, col, .55 * v * u); } c.globalCompositeOperation = 'source-over'; } }
-  L.forEach(x => { const u = (t - x.h) / (x.card === 'launch' ? .65 : .5); if (u < 0 || u >= 1) return; c.globalCompositeOperation = 'lighter'; const big = x.check || x.fork || x.pin ? 1 : .55, col = x.kind ? COL[x.hit] : x.check ? COL.red : x.fork || x.pin ? COL.gold : COL.warm; if (x.card === 'launch') { ring(x.to[0], x.to[1], .4 + eout(u) * 4, .30 * (1 - u) + .01, col, .8 * (1 - u)); ring(x.to[0], x.to[1], .4 + eout(clamp(u - .1)) * 5.9, .12 * (1 - u) + .01, [255, 255, 255], .7 * (1 - u)); } else ring(x.to[0], x.to[1], .4 + eout(u) * 2.6 * big, .16 * (1 - u) * big + .01, col, .65 * (1 - u) * big); c.globalCompositeOperation = 'source-over'; });
+  if (nl && nl.kind === 'p') {                                        // a shaft of light over the last square, and sparks drawn into it
+    const q0 = nl.h - nl.rise, s = pos[nl.pid], u = clamp((t - q0) / .5), bad = nl.trick ? clamp((t - nl.call) / .3) : 0, col = mixc(COL.gold, COL[nl.hit], bad), O = P3(nl.to[0], nl.to[1]), un = F / O[2], jig = bad ? .75 + .25 * sin(t * 70) : 1; c.globalCompositeOperation = 'lighter';
+    for (const [w, a] of [[.62, .22], [.40, .30], [.16, .55]]) { const x0 = O[0] - w * un, x1 = O[0] + w * un, g = c.createLinearGradient(0, O[1], 0, O[1] - 7 * un); g.addColorStop(0, css(col, a * u * jig)); g.addColorStop(1, css(col, 0)); c.fillStyle = g; c.fillRect(x0, O[1] - 7 * un, x1 - x0, 7 * un); G.fillStyle = css(col, a * .35 * u * jig); G.fillRect(x0, O[1] - 5 * un, x1 - x0, 5 * un); }
+    if (s) for (let i = 0; i < 22; i++) { const v = ((t - q0) * (.9 + .5 * (i % 3)) + i * .137) % 1, an = i * 2.399 + v * 1.5, r = 2.3 * (1 - v) ** 1.4 + .1, [X, Y, d] = P3(s.x + cos(an) * r, s.y + sin(an) * r * .8, s.z + .35 + (i % 5 - 2) * .22 * (1 - v)), R = .035 * F / d * (.5 + v); if (t < q0) break; c.fillStyle = css(mixc(col, [255, 255, 255], .5), u * clamp(v * 4)); c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); G.fillStyle = css(col, .6 * u * clamp(v * 4)); G.beginPath(); G.arc(X, Y, R * 2.2, 0, 7); G.fill(); }
+    c.globalCompositeOperation = 'source-over';
+  }
+  L.forEach(x => { const u = (t - x.h) / (air(x.card) ? .65 : .5); if (u < 0 || u >= 1) return; c.globalCompositeOperation = 'lighter'; const big = x.check || x.fork || x.pin ? 1 : .55, col = x.kind ? COL[x.hit] : x.check ? COL.red : x.fork || x.pin ? COL.gold : COL.warm; if (air(x.card)) { ring(x.to[0], x.to[1], .4 + eout(u) * 4, .30 * (1 - u) + .01, col, .8 * (1 - u)); ring(x.to[0], x.to[1], .4 + eout(clamp(u - .1)) * 5.9, .12 * (1 - u) + .01, [255, 255, 255], .7 * (1 - u)); } else ring(x.to[0], x.to[1], .4 + eout(u) * 2.6 * big, .16 * (1 - u) * big + .01, col, .65 * (1 - u) * big); c.globalCompositeOperation = 'source-over'; });
   if (now) {
     const stop = min(now.h + 1.4 * beat, next ? next.h - next.d : 1e9);
     if (now.check && !now.fork && !now.strike && !now.dbl) now.src.forEach((s, i) => { if (!now.beams || !now.beams.some(b => b + '' === s + '')) arrow(s, now.check, now.h + .10 + i * .15, now.m.mate ? now.h + (now.lead != null ? .8 * beat : now.fall[1]) : now.fire.length ? min(stop, now.fire[0].t) : stop); });
@@ -223,7 +229,7 @@ function render(cv, sc, t) {
   // pieces stand towards the camera
   const place = (s, g, fn, grow = 1) => { const [X, Y, d] = P3(s.x, s.y - lift * dn, s.z), z = F / d * .99 * grow * (s.gs || 1); g.save(); g.translate(X, Y); g.rotate(cam.an); g.scale(1 + .15 * s.sq, 1 - .20 * s.sq); g.translate(0, -.42 * z); g.rotate(s.rot * PI / 180); g.translate(0, .42 * z); g.translate(-.5 * z, -.903 * z); g.scale(z / 900, z / 900); fn(g); g.restore(); };
   const faces = {}; st.forEach(s => { if (s.p.type === 'k' && (s.p.color === sc.foe ? set.faceFoe : set.faceHero)) faces[s.p.id] = faceAt(sc, s.p.color, t, { ...pos, me: s }); });
-  const body = (s, g = c) => place(s, g, q => { q.globalAlpha = clamp(s.al); q.drawImage(IMG[s.p.color + s.type], 0, 0, 900, 900); if (faces[s.p.id]) drawFace(q, faces[s.p.id], t, s.p.color === 'w'); if (dancing && s.p.id === sc.K[sc.hero]) shades(q, sc, t); q.globalAlpha = 1; });
+  const body = (s, g = c) => place(s, g, q => { q.globalAlpha = clamp(s.al); q.drawImage(IMG[s.p.color + s.type], 0, 0, 900, 900); if (s.white > .02) { q.globalAlpha = clamp(s.al) * clamp(s.white); q.drawImage(tint(s.p.color + s.type, 'white'), 0, 0, 900, 900); q.globalAlpha = clamp(s.al); } if (faces[s.p.id]) drawFace(q, faces[s.p.id], t, s.p.color === 'w'); if (dancing && s.p.id === sc.K[sc.hero]) shades(q, sc, t); q.globalAlpha = 1; });
   const vk = sc.K[sc.foe], order = [...st].sort((a, b) => ((a.z > .12 && a.p.id !== vk ? 2 : a.p.id === vk ? 1 : 0) - (b.z > .12 && b.p.id !== vk ? 2 : b.p.id === vk ? 1 : 0)) || (b.y - a.y) * dn);
   const idn = idleNow(sc, t);
   for (const s of order) {
@@ -247,16 +253,16 @@ function render(cv, sc, t) {
   // badge
   if (now && now.badge) { const s = pos[now.pid]; if (s) { const pop = back((t - now.h - .03) / .24, 2.6) * clamp(((next ? next.h : sc.end) - t) / .1), [X0, Y0, d] = P3(s.x, s.y - lift * dn, s.z), u = F / d, r = .235 * u * pop, ox = .40 * u, oy = -.84 * u; let X = X0 + ox * cam.ca - oy * cam.sa, Y = Y0 + ox * cam.sa + oy * cam.ca; X = clamp(X, r * 1.2 + 14, W - r * 1.2 - 14); if (r > 1) { const col = now.badge === '!!' ? COL.teal : now.badge === '!' ? [92, 139, 176] : [240, 154, 88]; G.fillStyle = css(col, .55); G.beginPath(); G.arc(X, Y, r * 1.4, 0, 7); G.fill(); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(X, Y + r * .08, r * 1.07, 0, 7); c.fill(); c.fillStyle = css(col); c.beginPath(); c.arc(X, Y, r, 0, 7); c.fill(); c.lineWidth = r * .13; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#fff'; c.font = `900 ${r * 1.4}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.fillText(now.badge, X, Y + r * .5); } } }
   // loss number
-  if (set.numbers) L.forEach(x => { const pv = L[x.k - 1]; if (!pv || pv.card !== 'launch' || x.cap !== pv.pid) return; const u = (t - x.h) / 1.05; if (u < 0 || u >= 1) return; const [X, Y, d] = P3(x.to[0], x.to[1] + .85 * dn), un = F / d, sz = .62 * un * back(u / .16, 2.4), al = clamp((1 - u) / .3); c.font = `900 ${sz}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; const y = Y - .55 * un * eout(u), xx = clamp(X, sz * .8, W - sz * .8); c.lineWidth = sz * .16; c.strokeStyle = `rgba(26,0,0,${.9 * al})`; c.strokeText('-' + VAL[x.m.captured], xx, y); c.fillStyle = `rgba(255,69,56,${al})`; c.fillText('-' + VAL[x.m.captured], xx, y); });
+  if (set.numbers) L.forEach(x => { const pv = L[x.k - 1]; if (!pv || !air(pv.card) || x.cap !== pv.pid) return; const u = (t - x.h) / 1.05; if (u < 0 || u >= 1) return; const [X, Y, d] = P3(x.to[0], x.to[1] + .85 * dn), un = F / d, sz = .62 * un * back(u / .16, 2.4), al = clamp((1 - u) / .3); c.font = `900 ${sz}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; const y = Y - .55 * un * eout(u), xx = clamp(X, sz * .8, W - sz * .8); c.lineWidth = sz * .16; c.strokeStyle = `rgba(26,0,0,${.9 * al})`; c.strokeText('-' + VAL[x.m.captured], xx, y); c.fillStyle = `rgba(255,69,56,${al})`; c.fillText('-' + VAL[x.m.captured], xx, y); });
   // sparks and dust
-  L.forEach(x => { if (x.card !== 'launch') return; const w = t - x.h; if (w < 0 || w > 1.2) return; PART.forEach(([an, vr, vz, sz, lf]) => { if (w > lf) return; const r = vr * (1 - exp(-2.6 * w)) / 2.6, [X, Y, d] = P3(x.to[0] + cos(an) * r, x.to[1] + sin(an) * r, .1 + vz * w * .4), R = sz * F / d * (1 - w / lf); c.fillStyle = css(mixc(COL[x.hit], [255, 255, 255], .6)); c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); G.fillStyle = css(COL[x.hit], .8); G.beginPath(); G.arc(X, Y, R * 2.4, 0, 7); G.fill(); }); });
+  L.forEach(x => { if (!air(x.card)) return; const w = t - x.h; if (w < 0 || w > 1.2) return; PART.forEach(([an, vr, vz, sz, lf]) => { if (w > lf) return; const r = vr * (1 - exp(-2.6 * w)) / 2.6, [X, Y, d] = P3(x.to[0] + cos(an) * r, x.to[1] + sin(an) * r, .1 + vz * w * .4), R = sz * F / d * (1 - w / lf); c.fillStyle = css(mixc(COL[x.hit], [255, 255, 255], .6)); c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); G.fillStyle = css(COL[x.hit], .8); G.beginPath(); G.arc(X, Y, R * 2.4, 0, 7); G.fill(); }); });
   c.fillStyle = 'rgba(255,242,217,.16)'; DUST.forEach(([a, b, z, s], i) => { const [X, Y, d] = P3(a + .5 * sin(t * .4 + i), b + .4 * sin(t * .33 + i * 2), (z + t * .12 * s) % 3); c.beginPath(); c.arc(X, Y, .013 * F / d * s, 0, 7); c.fill(); });
   if (party) partyOver(c, sc, t);
   // bloom: the glow layer is shrunk twice and laid back over the picture
   G2.globalCompositeOperation = G3.globalCompositeOperation = 'copy'; G2.imageSmoothingQuality = G3.imageSmoothingQuality = 'high'; G2.drawImage(glowC, 0, 0, 68, 120); G3.drawImage(g2, 0, 0, 34, 60); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .34; c.drawImage(glowC, 0, 0, W, H); c.globalAlpha = .42; c.drawImage(g2, 0, 0, W, H); c.globalAlpha = .55; c.drawImage(g3, 0, 0, W, H); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   VIG = VIG || vignette(); c.drawImage(VIG, 0, 0, W, H);
   if (party) { const a = .22 * exp(-16 * (t - sc.party)); if (a > .01) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); } }
-  if (now && (now.card === 'launch' || now.m.mate)) { const a = .30 * exp(-18 * (t - now.h)); if (a > .01) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); } }
+  if (now && (air(now.card) || now.m.mate)) { const a = .30 * exp(-18 * (t - now.h)); if (a > .01) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); } }
 }
 function chains(g, u, hold) {                                        // two strands of links across the pinned piece, closed by a lock
   g.globalAlpha = hold; const link = (x, y, a, i) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); if (i % 2) g.ellipse(0, 0, 58, 34, 0, 0, 7); else g.ellipse(0, 0, 58, 13, 0, 0, 7); g.lineWidth = 38; g.strokeStyle = '#1d2226'; g.stroke(); g.lineWidth = 21; g.strokeStyle = '#d5dde0'; g.stroke(); g.restore(); };

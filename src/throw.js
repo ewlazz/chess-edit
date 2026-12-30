@@ -6,13 +6,25 @@ const STYLE = {
   b: { rise: 2, height: .9, drop: .2, col: 'teal', hit: 'blue', shake: 1.6, shape: 'diag' },
   n: { rise: 3, height: 1.3, drop: .17, col: 'pink', hit: 'pink', shake: 2, shape: 'jump' }
 };
-const styleOf = m => STYLE[m.sacType] || STYLE.q, riseOf = (m, o) => o?.rise ?? styleOf(m).rise;
+const air = card => card === 'launch' || card === 'promo';             // both hang in the air and land on the beat
+const under = m => !!m.promo && m.promo !== 'q';
+const styleOf = m => STYLE[m.sacType] || STYLE.q, riseOf = (m, o) => o?.rise ?? (o?.card === 'promo' ? under(m) ? 5 : 3 : styleOf(m).rise);
 /* Where the thrown piece c is at second t while the move m runs; null once it has landed for good */
 function throwAt(c, m, t, beat, flip) {
   const S = c.style, h = m.h, q0 = h - c.rise, q1 = h - S.drop, a = m.a, b = m.b, n = hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / n, dy = (b[1] - a[1]) / n, sg = (dx < 0 ? -1 : 1) * (flip ? -1 : 1), w = t - h, tr = clamp((t - q0 + c.eve) / .6);
   const r = { x: a[0], y: a[1], z: 0, rot: 0, sq: 0, act: .25 * tr }, shiver = k => { r.x += .012 * tr * k * sin(t * 97); r.y += .012 * tr * k * sin(t * 83); };
   if (t < h) for (let i = 1; i <= 4; i++) { const e = i * beat * .5, v = t - q0 + e; if (e <= c.eve + .5 * beat && v >= 0 && v < .4) r.sq += .4 * dcos(9, v, 24); }
-  if (c.kind === 'r') {                                              // pops up, hangs dead still, and falls like a weight
+  if (c.kind === 'p') {                                              // a pawn gathers light and becomes something else
+    const R = q1 - q0, form = c.m.promo, g = ss((t - q0) / (R * .5)), w1 = q0 + (c.trick ? .55 : R * .36), w2 = c.trick ? c.call : w1; r.type = 'p'; r.gs = 1;
+    r.x = lerp(a[0], b[0], g); r.y = lerp(a[1], b[1] + .1, g); r.z = c.height * ss((t - q0) / (R * .6)); r.act = max(r.act, clamp((t - q0) / .3)); shiver(1);
+    const pop = u => 1 + .42 * exp(-7 * u) * cos(14 * u);
+    if (t < w1) { r.white = .95 * clamp((t - w1 + .4) / .4); r.gs = 1 + .12 * r.white; }
+    else if (t < w2) { const u = t - w1; r.type = 'q'; r.gs = 1.12 * pop(u); r.white = exp(-9 * u); r.rot = 5 * sin(u * 4.5); }                       // everybody believes in the queen
+    else if (t < q1) {                                               // shapes race past, faster and faster
+      const u = (t - w2) / max(.1, q1 - w2), n = floor(3 * u + 11 * u * u), cyc = c.trick ? ['q', form] : ['n', 'b', 'r', 'q']; r.type = cyc[n % cyc.length]; r.white = .88; r.gs = 1.08 + .10 * sin(t * 60); r.x += .03 * u * sin(t * 131); r.y += .03 * u * sin(t * 117); r.rot = (4 + 9 * u) * sin(t * 47) * (c.trick ? 1 : .5);
+    } else if (t < h) { const v = (t - q1) / S.drop; r.type = form; r.x = b[0]; r.y = lerp(b[1] + .1, b[1], v); r.z = c.height * (1 - v ** 2.4) + .3 * sin(PI * v); r.gs = lerp(1.45, 1.2, v); r.white = .5 * (1 - v); }
+    else { r.type = form; r.x = b[0]; r.y = b[1]; r.z = 0; r.gs = 1 + .3 * exp(-5 * w); r.white = exp(-10 * w); if (w < 1) r.sq = 1.6 * dcos(7, w, 22); r.act = exp(-1.6 * w); }
+  } else if (c.kind === 'r') {                                              // pops up, hangs dead still, and falls like a weight
     const u = clamp((t - q0) / (q1 - q0));
     if (t < q1) { const g = ss((u - .12) / .55); r.x = lerp(a[0], b[0], g); r.y = lerp(a[1], b[1] + .12, g); r.z = c.height * back(u / .32, 1.5) + .28 * ss((u - .72) / .28); r.act = max(r.act, clamp(u / .2)); shiver(u < .72 ? 1 : 2.2); }
     else if (t < h) { const v = (t - q1) / S.drop; r.x = b[0]; r.y = lerp(b[1] + .12, b[1], v); r.z = (c.height + .28) * (1 - v ** 3); r.act = 1; }
