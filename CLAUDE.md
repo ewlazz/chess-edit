@@ -1,7 +1,8 @@
 # 체스 에딧
 
 - `index.html`은 `python build.py`가 만드는 결과물이다. 고칠 때는 `src`를 고치고 다시 빌드해서 함께 커밋한다.
-- 저장 키(`chess-edit-v1`, IndexedDB `chess-edit`)와 상태 이름을 바꾸면 쓰던 사람의 작업이 사라진다. 바꿔야 하면 `start()`에서 옛 값을 옮긴다.
+- 저장 키(`chess-edit-v1`, IndexedDB `chess-edit`)와 상태 이름을 바꾸면 쓰던 사람의 작업이 사라진다. 바꿔야 하면 `start()`에서 옛 값을 옮긴다. 노래는 `track:아이디`(정보)와 `bytes:아이디`(파일)로 나눠 저장한다.
+- 노래 파일은 저장소에 올리지 않는다. `analyse()`를 고치면 `songs.js`의 `HEARD`를 올린다.
 
 ## 화면 기준
 

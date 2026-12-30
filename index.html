@@ -45,6 +45,7 @@ textarea{width:100%;margin-top:12px;min-height:112px;resize:vertical;background:
 input[type=color]{width:64px;height:40px;border:0;background:none;padding:4px 0;cursor:pointer}input[type=color]::-webkit-color-swatch{border:1px solid var(--line);border-radius:var(--radius-md)}input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 .step input{width:58px;padding:0;min-height:40px;text-align:center;font-size:16px;font-weight:600;background:none;border:0;border-radius:var(--radius-md);appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{appearance:none}.step input:hover{background:var(--panel)}
 #list{display:grid;grid-template-columns:36px 1fr 1fr;gap:2px;border-top:1px solid var(--line);padding-top:12px;align-items:center}#list span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}#list button{background:none;text-align:left;padding:0 10px;color:var(--muted);display:flex;align-items:center;gap:8px}#list button:hover{background:var(--hover)}#list .in{background:var(--panel);color:var(--text);font-weight:600}#list i{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--k,transparent)}#list [aria-current]{outline:2px solid var(--text);outline-offset:-2px}
+#songs{display:grid;gap:4px;margin-top:12px}#songs:empty{display:none}.slot{display:flex;align-items:center;gap:4px}.sg{flex:1;display:grid;gap:1px;padding:8px 12px;text-align:left}.sg b{font-weight:600}.sg b,.sg span{overflow:hidden;text-overflow:ellipsis}.sg span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}.sg em{font-style:normal;font-weight:700;color:var(--text);margin-right:8px}.sg[aria-current]{outline:2px solid var(--text);outline-offset:-2px}.del.ic{background:none;color:var(--muted)}.del.ic:hover{background:var(--hover)}.more{background:none;color:var(--muted)}#bestN{overflow:hidden;text-overflow:ellipsis}
 #full{width:100%;height:80px;display:block;margin-top:12px;background:var(--panel);border-radius:var(--radius-md);cursor:crosshair;touch-action:none}#cands:empty{display:none}#cands button{font-variant-numeric:tabular-nums}
 .nudge{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-bottom:12px}.nudge button{padding:0;font-size:14px}#lib .r{padding-left:12px}
 .act{padding-top:16px;border-top:1px solid var(--line);display:grid;gap:8px}.act button{min-height:48px;font-weight:700}#go,#keep{background:var(--accent);color:var(--on-accent)}#go.sub{background:var(--panel);color:var(--text)}
@@ -86,12 +87,14 @@ input[type=color]{width:64px;height:40px;border:0;background:none;padding:4px 0;
     <div class="pills"><button id="s0">라스커 vs 토머스</button><button id="s1">오페라 게임</button><button id="s2">블랙번 함정</button><button id="s3">라스커 함정</button></div>
     <div class="r"><label for="from">시작 수</label><select id="from"></select></div>
     <div class="r"><label for="to">끝 수</label><select id="to"></select></div>
+    <div class="r" id="best" hidden><span id="bestL">추천 노래</span><button id="bestN"></button></div>
     <div class="r"><span>수마다 연출</span><button id="auto">자동으로 다시 배정</button></div>
     <div id="list" aria-label="수 목록"></div>
   </div>
   <div class="body" id="t-song" role="tabpanel">
-    <div class="mh"><h2 id="songN">기본 비트</h2><button id="songX" hidden>빼기</button><label class="file"><input class="sr" type="file" id="songF" accept="audio/*,.mp3,.wav,.m4a">노래 넣기</label></div>
+    <div class="mh"><h2 id="songN">기본 비트</h2><button id="songX" hidden>빼기</button><label class="file"><input class="sr" type="file" id="songF" accept="audio/*,.mp3,.wav,.m4a" multiple>노래 넣기</label></div>
     <p class="note" id="songM" role="status">노래를 넣으면 BPM과 드롭을 자동으로 찾습니다.</p>
+    <div id="songs" aria-label="노래 보관함"></div>
     <canvas id="full" aria-label="노래 전체 파형. 누르면 드롭 위치가 바뀝니다."></canvas>
     <div class="pills" id="cands"></div>
     <div class="r"><span>드롭 <b id="dropT"></b></span><button id="hear">드롭 듣기</button></div>
@@ -4499,7 +4502,7 @@ function startAudio(sc, t) { const ac = audio(); live = wire(ac, sc, t, ac.curre
 function stopAudio() { if (!live) return; live.stop.forEach(n => { try { n.stop(); } catch (e) { } }); const o = live.out; setTimeout(() => o.disconnect(), 60); live = null; }
 const audioTime = () => live ? max(live.t, live.t + AC.currentTime - live.t0 - (AC.outputLatency || AC.baseLatency || 0)) : 0;
 /* Songs stay in this browser only, so a reload does not lose them */
-const store = (mode, fn) => new Promise((ok, no) => { try { const q = indexedDB.open('chess-edit', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onerror = () => no(q.error); q.onsuccess = () => { const r = fn(q.result.transaction('f', mode).objectStore('f')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }; } catch (e) { no(e); } });
+const store = (mode, fn) => new Promise((ok, no) => { try { const q = indexedDB.open('chess-edit', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onerror = () => no(q.error); q.onsuccess = () => { const x = q.result.transaction('f', mode), r = fn(x.objectStore('f')); x.oncomplete = () => ok(r.result); x.onerror = x.onabort = () => no(x.error || r.error); }; } catch (e) { no(e); } });
 
 /* ---------- 4b. Saving: draw every frame, mix the sound, pack both into one MP4 ---------- */
 let job = null, made = null;                                         // job = running export, made = finished { blob, name }
@@ -4530,6 +4533,55 @@ async function handOver(f) {
   if (window.claude?.use) throw { code: 'unavailable' }; const a = el('a', { href: URL.createObjectURL(f.blob), download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
+/* ---------- Songs: a shelf of songs kept in this browser, and which one suits the game ---------- */
+/* One small record (track:id) and one block of bytes (bytes:id) per song, so listing them never loads the audio */
+const HEARD = 1; let tracks = [], loaded = new Map(), turn = 0;      // HEARD: raise it when analyse() changes, and songs are measured again
+const keepTrack = t => store('readwrite', s => { const { ab, ...m } = t; return s.put(m, 'track:' + t.id); });
+async function shelve(name, ab) {                                    // the same file twice stays one song
+  const same = tracks.find(t => t.n === name && t.size === ab.byteLength); if (same) return same;
+  const copy = ab.slice(0), buf = await decode(ab), info = analyse(buf), t = { id: 's' + Date.now().toString(36) + tracks.length, n: name, size: copy.byteLength, dur: buf.duration, bpm: info.bpm, info, heard: HEARD, at: Date.now() };
+  try { await store('readwrite', s => s.put(copy, 'bytes:' + t.id)); await keepTrack(t); } catch (e) { t.ab = copy; }   // no room or no storage: it lives until the page closes
+  tracks.push(t); hold(t, buf); return t;
+}
+function hold(t, buf) { const s = { id: t.id, name: t.n, buf, peaks: peaksOf(buf, max(1400, floor(buf.duration * 100))), info: t.info }; loaded.delete(t.id); loaded.set(t.id, s); if (loaded.size > 3) loaded.delete(loaded.keys().next().value); return s; }
+async function fetchSong(id) {
+  if (loaded.has(id)) return loaded.get(id); const t = tracks.find(t => t.id === id); if (!t) return null;
+  const ab = t.ab || await store('readonly', s => s.get('bytes:' + id)).catch(() => null); if (!ab) return null;
+  const buf = await decode(ab.slice(0)); if (t.heard !== HEARD) { t.info = analyse(buf); t.heard = HEARD; keepTrack(t).catch(() => { }); } return hold(t, buf);
+}
+async function dropTrack(t) { tracks = tracks.filter(x => x !== t); loaded.delete(t.id); await store('readwrite', s => s.delete('bytes:' + t.id)).catch(() => { }); await store('readwrite', s => s.delete('track:' + t.id)).catch(() => { }); }
+async function openShelf() {
+  try { tracks = (await store('readonly', s => s.getAll(IDBKeyRange.bound('track:', 'track:\uffff')))).sort((a, b) => a.at - b.at); } catch (e) { }
+  try { const q = await store('readonly', s => s.get('song')); if (q?.ab) { const t = await shelve(q.name, q.ab); if (!t.ab) await store('readwrite', s => s.delete('song')); return t; } } catch (e) { }   // the single song older versions kept
+}
+/* How well a song carries this game: try it at each of its drops, lay the moves out as usual, and see where they land */
+const paceOf = L => { const k = clamp((L.length - 3) / 9); return 104 + 26 * k + (L.some(x => x.card === 'flee') ? 4 : 0); };
+function judge(t) {
+  const L = sc.L, z = L.at(-1), A = sc.align, B = sc.beat, on = x => t.info.drops.some(d => abs(d - sc.songAt - x.h) < .07), big = L.filter(x => x.kind && x !== A && x !== z), why = [], but = [];
+  let s = 60; const pace = Math.log2(t.bpm / paceOf(L)), pull = L.reduce((n, x) => { const m = st.moves[x.m.i]; return n + (m?.auto ? abs(x.beats - (x.was ?? x.beats)) : 0); }, 0) / L.length, hits = big.filter(on).length;
+  if (z.m.mate && z !== A) { if (on(z)) { s += 40; why.push('메이트가 드롭에 맞음'); } else but.push('메이트가 드롭을 벗어남'); }
+  if (hits) { s += 8 * min(2, hits); why.push(`희생 ${hits + 1}번이 드롭에 맞음`); } s += 4 * min(2, big.filter(x => { const r = ((x.h - A.h) / B) % 4; return min(r, 4 - r) < .1; }).length);
+  s -= 20 * pull + 60 * abs(pace); if (abs(pace) < .1) why.push(t.bpm >= 122 ? '빠른 속도' : t.bpm <= 110 ? '묵직한 속도' : '알맞은 속도'); else but.push((abs(pace) < .3 ? '조금 ' : '') + (pace > 0 ? '빠름' : '느림'));
+  if (sc.songAt < -.05) { s -= 35; but.unshift('앞부분에 노래가 없음'); } if (sc.songAt + sc.end > t.dur + .3) { s -= 35; but.unshift('노래가 먼저 끝남'); } if (!t.info.drops.length) { s -= 30; but.unshift('드롭을 찾지 못함'); }
+  return { t, s, why, but };
+}
+let fitKey = '', fits = [];
+function rank() {                                                    // best first; the edit itself is left as it was
+  const { drop, dropWas, bpm, songId, musicVol, sfxVol, duck, light, dark, bright, ...rest } = st, key = JSON.stringify([rest, tracks.map(t => [t.id, t.bpm])], (k, v) => k === 'auto' || k === 'beats' ? undefined : v) + JSON.stringify(Object.entries(st.moves).filter(([, m]) => m.beats != null && !m.auto).map(([i, m]) => [i, m.beats]));
+  if (key === fitKey) return fits; const was = [st, song, sc, T, $('sum').textContent], plain = JSON.stringify(st);
+  try {
+    fits = tracks.map(t => (t.info.drops.length ? t.info.drops : [0]).map((d, i) => {
+      st = JSON.parse(plain); delete st.dropWas; st.bpm = t.bpm; st.drop = d; song = { name: t.n, info: t.info }; for (const m of Object.values(st.moves)) if (m.auto) { delete m.beats; delete m.auto; }
+      build(); const base = sc.L.map(x => x.beats); autoTime(); build(); sc.L.forEach((x, k) => { x.was = base[k]; }); const j = judge(t); return { ...j, s: j.s - 3 * i, drop: d };
+    }).sort((a, b) => b.s - a.s)[0]).sort((a, b) => b.s - a.s);
+  } finally { [st, song, sc, T] = was; $('sum').textContent = was[4]; } fitKey = key; return fits;
+}
+/* Put a song from the shelf under the edit */
+async function wear(t, hear) {
+  const me = ++turn, s = await fetchSong(t.id); if (me !== turn || job) return false; if (!s) throw Error('gone'); if (playing) pause(); const f = rank().find(f => f.t === t); commit();
+  song = s; st.songId = t.id; st.bpm = t.bpm; delete st.dropWas; st.drop = f?.drop ?? t.info.drops[0] ?? 0; autoTime(); done(); if (hear) { play(max(0, sc.align.h - 2)); stopAt = sc.align.h + 3; } return true;
+}
+
 /* ---------- 5. Page: state, panels, timeline ---------- */
 const $ = i => document.getElementById(i), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); k.forEach(x => e.append(x)); return e; };
 const SAMPLES = ['1. d4 e6 2. Nf3 f5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6 Bxf6 6. e4 fxe4 7. Nxe4 b6 8. Ne5 O-O 9. Bd3 Bb7 10. Qh5 Qe7 11. Qxh7+ Kxh7 12. Nxf6+ Kh6 13. Neg4+ Kg5 14. h4+ Kf4 15. g3+ Kf3 16. Be2+ Kg2 17. Rh2+ Kg1 18. Kd2# 1-0',
@@ -4549,8 +4601,10 @@ function commit(k) {                                                 // remember
   const now = Date.now(); if (!(k && k === tag && now - tagT < 900)) { past.push(base); if (past.length > 60) past.shift(); } tag = k || ''; tagT = now;
 }
 function change(fn, k) { commit(k); fn(); done(); }
-function done() { made = null; base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); draw(); if (was) play(); }
-function undo() { if (!past.length) return; st = JSON.parse(past.pop()); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); }
+function done() { made = null; const t = song.id && tracks.find(t => t.id === song.id); if (t && t.bpm !== st.bpm) { t.bpm = st.bpm; keepTrack(t).catch(() => { }); } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); draw(); if (was) play(); }
+async function undo() {
+  if (!past.length) return; const to = past.at(-1), id = JSON.parse(to).songId || null, me = ++turn; let s = null; if (id && id !== song.id) { s = await fetchSong(id).catch(() => null); if (me !== turn || job || past.at(-1) !== to) return; } if (playing) pause(); $('songM').textContent = '';
+  st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); }
 function openPgn(text, keep) {
   const g = readPgn(text); game = g; if (keep) return; const s = fresh(text.trim());
   st = { ...st, pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; st.rush = RUSH; assign(true); autoTime();
@@ -4599,6 +4653,7 @@ function draw() {
 }
 function drawPgn() {
   if (document.activeElement !== $('pgn')) $('pgn').value = st.pgn; const o = (id, v) => { $(id).replaceChildren(...game.plies.map(p => el('option', { value: p.i, textContent: moveNo(p) }))); $(id).value = v; }; o('from', st.range[0]); o('to', st.range[1]);
+  const top = tracks.length > 1 && rank()[0].t; $('best').hidden = !top; if (top) { const on = song.id === top.id; $('bestN').textContent = top.n; $('bestN').disabled = on; $('bestL').textContent = on ? '추천 노래 (사용 중)' : '추천 노래'; $('bestN').onclick = () => pickSong(top); }
   $('list').replaceChildren(...game.plies.flatMap(p => {
     const on = p.i >= st.range[0] && p.i <= st.range[1], c = on && st.moves[p.i]?.card, b = el('button', { textContent: p.san, ariaLabel: moveNo(p), className: on ? 'in' : '', onclick: () => { if (on) pick(p.i, true); else change(() => { p.i < st.range[0] ? st.range[0] = p.i : st.range[1] = p.i; assign(); }); } });
     if (c && c !== 'move') { b.append(el('i', { className: c })); b.title = CARD[c].n; } if (on && p.i === sel) b.setAttribute('aria-current', true); return p.color === 'w' ? [el('span', { textContent: floor(p.i / 2) + 1 + '.' }), b] : [b];
@@ -4608,12 +4663,23 @@ const pct = v => Math.round(v * 100) + '%', dropNow = () => st.drop ?? song.info
 function drawSong() {
   $('songN').textContent = song.name || '기본 비트'; $('songX').hidden = !song.name; $('dropT').textContent = sec(dropNow()); if (document.activeElement !== $('bpm')) $('bpm').value = st.bpm;
   ['musicVol', 'sfxVol', 'duck'].forEach(k => { $(k).value = st[k]; $(k).nextElementSibling.textContent = pct(st[k]); });
+  drawShelf();
   $('cands').replaceChildren(...song.info.drops.map((d, i) => { const b = el('button', { textContent: sec(d), ariaLabel: `드롭 후보 ${sec(d)}`, onclick: () => change(() => { st.drop = d; delete st.dropWas; retime(); }) }); b.setAttribute('aria-pressed', abs(d - dropNow()) < .02); return b; }));
   const mine = Object.entries(SOUNDS).filter(([k]) => !BUILT_IN.includes(k)); $('lib').replaceChildren(...mine.map(([k, s]) => line(s.n, el('button', { textContent: '지우기', ariaLabel: s.n + ' 지우기', onclick: () => { delete SOUNDS[k]; saveSounds(); change(() => Object.values(st.moves).forEach(m => { if (m.sound === k) delete m.sound; })); } }))));
   const cv = $('full'), w = cv.clientWidth, h = 80, dp = min(2, devicePixelRatio || 1); if (!w) return; cv.width = w * dp; cv.height = h * dp; const c = cv.getContext('2d'); c.scale(dp, dp); const D = song.buf.duration, a = sc.songAt, b = a + sc.end; c.fillStyle = '#25352c'; c.fillRect(a / D * w, 0, (b - a) / D * w, h);
   for (let x = 0; x < w; x++) { const i0 = floor(x / w * song.peaks.length), i1 = max(i0 + 1, floor((x + 1) / w * song.peaks.length)); let m = 0; for (let i = i0; i < i1; i++) m = max(m, song.peaks[i]); const s = x / w * D; c.fillStyle = s >= a && s <= b ? '#eef0da' : '#5f7266'; c.fillRect(x, h / 2 - m * 34, 1, m * 68 + 1); } c.fillStyle = '#ff5a40'; c.fillRect(dropNow() / D * w - 1, 0, 3, h);
 }
-const ICON = { prev: 'M12 4l-6 6 6 6', next: 'M8 4l6 6-6 6' }, icon = k => { const s = el('span'); s.innerHTML = `<svg viewBox="0 0 20 20"><path d="${ICON[k]}"/></svg>`; return s.firstChild; };
+const pickSong = async t => { try { $('songM').textContent = ''; await wear(t, true); } catch (e) { $('songM').textContent = '이 노래를 열 수 없습니다. 지우고 다시 넣어 주세요.'; } };
+let allSongs = false, sure = null;
+function drawShelf() {                                               // the shelf, best match first
+  const R = rank(), many = R.length > 1, cut = allSongs || R.length <= 4 ? R : R.slice(0, 3);
+  $('songs').replaceChildren(...cut.map((f, i) => {
+    const t = f.t, now = song.id === t.id, note = [`${Math.round(t.bpm)} BPM`, ...[...f.why, ...f.but].slice(0, 2)].join(' · '), b = el('button', { className: 'sg', onclick: () => pickSong(t) }, el('b', { textContent: t.n }), el('span', {}, ...(many && !i ? [el('em', { textContent: '추천' })] : []), note)); if (now) b.setAttribute('aria-current', true);
+    const x = el('button', { className: sure === t.id ? 'del' : 'del ic', ariaLabel: t.n + ' 지우기', title: '지우기', onclick: async () => { if (sure !== t.id) { sure = t.id; drawShelf(); $('songs').querySelectorAll('.del')[i]?.focus(); return; } sure = null; turn++; if (now && playing) pause(); await dropTrack(t); if (song.id === t.id) change(plain); else draw(); $('songM').textContent = ''; }, onblur: () => { if (sure === t.id) setTimeout(() => { if (sure === t.id && !document.activeElement?.classList.contains('del')) { sure = null; drawShelf(); } }, 150); } }, sure === t.id ? '지우기' : icon('x'));
+    return el('div', { className: 'slot' }, b, x);
+  }), ...(R.length > 4 ? [el('button', { className: 'more', textContent: allSongs ? '줄이기' : `모두 보기 (${R.length})`, onclick: () => { allSongs = !allSongs; drawShelf(); } })] : []));
+}
+const ICON = { x: 'M5 5l10 10M15 5L5 15',  prev: 'M12 4l-6 6 6 6', next: 'M8 4l6 6-6 6' }, icon = k => { const s = el('span'); s.innerHTML = `<svg viewBox="0 0 20 20"><path d="${ICON[k]}"/></svg>`; return s.firstChild; };
 const line = (label, ...k) => el('div', { className: 'r' }, el('span', { textContent: label }), ...k);
 function stepper(label, val, show, d, fn, lo, hi) { return line(label, el('div', { className: 'step' }, el('button', { textContent: '−', ariaLabel: label + ' 줄이기', disabled: val <= lo, onclick: () => fn(max(lo, val - d)) }), el('output', { textContent: show(val) }), el('button', { textContent: '+', ariaLabel: label + ' 늘리기', disabled: val >= hi, onclick: () => fn(min(hi, val + d)) }))); }
 function drawMoves() { $('moves').replaceChildren(...sc.L.map(x => { const b = el('button', { onclick: () => pick(x.m.i, true) }, el('i', { className: x.card }), el('b', { textContent: moveNo(x.m) }), el('span', { textContent: x.card === 'move' ? '' : CARD[x.card].n })); if (x.m.i === sel) b.setAttribute('aria-current', true); return b; })); }
@@ -4689,13 +4755,15 @@ document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => change(() =
 $('full').onpointerdown = e => { const f = ev => { const r = $('full').getBoundingClientRect(); change(() => { delete st.dropWas; st.drop = clamp((ev.clientX - r.left) / r.width) * song.buf.duration; }, 'drop'); }, up = () => { removeEventListener('pointermove', f); removeEventListener('pointerup', up); }; f(e); addEventListener('pointermove', f); addEventListener('pointerup', up); };
 $('wave').onpointerdown = e => { const f = ev => seek((ev.clientX - $('wave').getBoundingClientRect().left) / pps); f(e); if (e.pointerType !== 'mouse') return; const up = () => { removeEventListener('pointermove', f); removeEventListener('pointerup', up); }; addEventListener('pointermove', f); addEventListener('pointerup', up); };
 ['musicVol', 'sfxVol', 'duck', 'bright'].forEach(k => { $(k).oninput = e => { $(k).nextElementSibling.textContent = pct(+e.target.value); }; $(k).onchange = e => change(() => { st[k] = +e.target.value; }, k); }); ['side', 'hero', 'light', 'dark'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.value; }, k); }); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.checked; }); }); $('lookR').onclick = () => change(() => Object.assign(st, LOOK));
-async function setSong(name, ab, keep) { const copy = ab.slice(0), buf = await decode(ab); const info = analyse(buf); song = { name, buf, peaks: peaksOf(buf, max(1400, floor(buf.duration * 100))), info }; if (!keep) { st.bpm = info.bpm; delete st.dropWas; st.drop = info.drops[0] ?? 0; autoTime(); } return copy; }
 $('songF').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (playing) pause(); $('songM').textContent = '노래를 분석하는 중…'; await new Promise(r => setTimeout(r, 30));
-  try { commit(); const ab = await setSong(f.name.replace(/\.[^.]+$/, ''), await f.arrayBuffer()); done(); $('songM').textContent = song.info.drops.length ? `${st.bpm} BPM, 드롭 후보 ${song.info.drops.length}개. 파형을 누르면 드롭이 옮겨집니다.` : `${st.bpm} BPM. 드롭을 찾지 못했습니다. 파형을 눌러 정해 주세요.`; store('readwrite', s => s.put({ name: song.name, ab }, 'song')).catch(() => { }); }
-  catch (err) { past.pop(); $('songM').textContent = '이 파일은 열 수 없습니다. MP3나 WAV로 바꿔서 넣어 주세요.'; }
+  const files = [...e.target.files], got = [], bad = []; e.target.value = ''; if (!files.length || job) return; if (playing) pause(); navigator.storage?.persist?.().catch(() => { });
+  for (const [i, f] of files.entries()) { $('songM').textContent = files.length > 1 ? `노래를 분석하는 중… ${i + 1}/${files.length}` : '노래를 분석하는 중…'; await new Promise(r => setTimeout(r, 30)); try { got.push(await shelve(f.name.replace(/\.[^.]+$/, ''), await f.arrayBuffer())); } catch (err) { bad.push(f.name); } }
+  const best = got.length > 1 ? rank().find(f => got.includes(f.t)).t : got[0]; try { if (best) await wear(best); } catch (err) { bad.push(best.n); }
+  $('songM').textContent = [!best ? '' : got.length > 1 ? `${got.length}곡을 넣고 이 기보에 가장 맞는 노래를 골랐습니다.` : best.info.drops.length ? `${st.bpm} BPM, 드롭 후보 ${best.info.drops.length}개. 파형을 누르면 드롭이 옮겨집니다.` : `${st.bpm} BPM. 드롭을 찾지 못했습니다. 파형을 눌러 정해 주세요.`,
+    got.some(t => t.ab) ? '이 브라우저에 저장하지 못해 새로고침하면 사라집니다.' : '', bad.length ? `열 수 없는 파일: ${bad.join(', ')}. MP3나 WAV로 바꿔서 넣어 주세요.` : ''].filter(Boolean).join(' '); draw();
 };
-$('songX').onclick = () => { if (playing) pause(); song = plainBeat(st.bpm); store('readwrite', s => s.delete('song')).catch(() => { }); change(() => { st.drop = null; }); $('songM').textContent = '기본 비트로 돌아왔습니다.'; };
+const plain = () => { song = plainBeat(st.bpm); st.songId = null; st.drop = null; delete st.dropWas; };
+$('songX').onclick = () => { turn++; if (playing) pause(); change(plain); $('songM').textContent = '기본 비트로 돌아왔습니다. 노래는 보관함에 남아 있습니다.'; };
 const saveSounds = () => store('readwrite', s => s.put(Object.entries(SOUNDS).filter(([, v]) => v.ab).map(([id, v]) => ({ id, n: v.n, ab: v.ab })), 'sounds')).catch(() => { });
 $('sndF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const ab = await f.arrayBuffer(), keep = ab.slice(0); SOUNDS['u' + Date.now()] = { n: f.name.replace(/\.[^.]+$/, ''), buf: await decode(ab), ab: keep }; saveSounds(); draw(); } catch (err) { $('songM').textContent = '이 효과음은 열 수 없습니다. MP3나 WAV로 바꿔서 넣어 주세요.'; } };
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return; if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } else if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); playing ? pause() : play(); } else if (e.key === 'ArrowRight' && e.target.type !== 'range' && sel < st.range[1]) pick(sel + 1); else if (e.key === 'ArrowLeft' && e.target.type !== 'range' && sel > st.range[0]) pick(sel - 1); });
@@ -4706,17 +4774,20 @@ async function start(d) {
   let s = d && d.st; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   await loadPieces(ASSET.pieces); song = plainBeat(s?.bpm || 110);
   try { if (!s) throw 0; st = { ...fresh(''), ...s }; openPgn(st.pgn, true); if (!(st.range?.[1] < game.plies.length)) throw 0; if (st.v < 3) { if (st.v < 2) assign(); if (game.plies[st.range[1]].mate) st.dance = 3; st.v = 3; }
-    if (st.v < 4) { st.rush = st.open && st.open !== 'none' ? RUSH : 0; if (st.rush) delete st.moves[st.range[0]]?.beats; delete st.open; st.v = 4; } } catch (e) { st = fresh(SAMPLES[0]); openPgn(st.pgn); }
+    if (st.v < 4) { st.rush = st.open && st.open !== 'none' ? RUSH : 0; if (st.rush) delete st.moves[st.range[0]]?.beats; delete st.open; st.v = 4; } } catch (e) { st = { ...fresh(SAMPLES[0]), songId: s?.songId }; openPgn(st.pgn); }
   if (d) { sel = d.sel ?? sel; tab = d.tab || tab; } else if (s) sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card && i >= st.range[0]) ?? st.range[0];
   base = JSON.stringify(st); build(); T = d?.T ?? max(0, sc.align.h - .55); touched = !!d; draw(); requestAnimationFrame(frame); document.fonts?.ready.then(() => { dirty = true; });
   await Promise.all(BUILT_IN.map(async k => { try { SOUNDS[k].buf = await decode(bytesOf(SOUNDS[k].src)); } catch (e) { } }));
   try { const q = await store('readonly', s => s.get('sounds')); for (const v of q || []) SOUNDS[v.id] = { n: v.n, ab: v.ab, buf: await decode(v.ab.slice(0)) }; } catch (e) { }
-  try { const q = await store('readonly', s => s.get('song')); if (q) await setSong(q.name, q.ab, s && s.drop != null); } catch (e) { }
+  try {
+    const old = await openShelf(); if (old && !st.songId) st.songId = old.id; const id = st.songId, me = turn, q = id && await fetchSong(id).catch(() => null);
+    if (id && me === turn) { if (!q) plain(); else { const t = tracks.find(t => t.id === id); song = q; if (old && s?.drop == null) { st.bpm = t.bpm; st.drop = t.info.drops[0] ?? 0; delete st.dropWas; autoTime(); } t.bpm = st.bpm; } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } }
+  } catch (e) { }
   if (!playing) { build(); draw(); }
   const ro = new ResizeObserver(() => { drawTime(); if (tab === 'song') drawSong(); }); ro.observe($('tl'));
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ st, sel, tab, T })); hot?.ready ? hot.ready(start) : start(hot?.data);
-window.__t = { get made() { return made; }, exportFilm, mixdown, get sc() { return sc; }, get st() { return st; }, get song() { return song; }, seek, render, build, analyse };
+window.__t = { get made() { return made; }, exportFilm, mixdown, get sc() { return sc; }, get st() { return st; }, get song() { return song; }, get tracks() { return tracks; }, rank, seek, render, build, analyse };
 
 }
 </script>

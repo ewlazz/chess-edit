@@ -17,8 +17,10 @@ function commit(k) {                                                 // remember
   const now = Date.now(); if (!(k && k === tag && now - tagT < 900)) { past.push(base); if (past.length > 60) past.shift(); } tag = k || ''; tagT = now;
 }
 function change(fn, k) { commit(k); fn(); done(); }
-function done() { made = null; base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); draw(); if (was) play(); }
-function undo() { if (!past.length) return; st = JSON.parse(past.pop()); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); }
+function done() { made = null; const t = song.id && tracks.find(t => t.id === song.id); if (t && t.bpm !== st.bpm) { t.bpm = st.bpm; keepTrack(t).catch(() => { }); } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); draw(); if (was) play(); }
+async function undo() {
+  if (!past.length) return; const to = past.at(-1), id = JSON.parse(to).songId || null, me = ++turn; let s = null; if (id && id !== song.id) { s = await fetchSong(id).catch(() => null); if (me !== turn || job || past.at(-1) !== to) return; } if (playing) pause(); $('songM').textContent = '';
+  st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); }
 function openPgn(text, keep) {
   const g = readPgn(text); game = g; if (keep) return; const s = fresh(text.trim());
   st = { ...st, pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; st.rush = RUSH; assign(true); autoTime();
@@ -67,6 +69,7 @@ function draw() {
 }
 function drawPgn() {
   if (document.activeElement !== $('pgn')) $('pgn').value = st.pgn; const o = (id, v) => { $(id).replaceChildren(...game.plies.map(p => el('option', { value: p.i, textContent: moveNo(p) }))); $(id).value = v; }; o('from', st.range[0]); o('to', st.range[1]);
+  const top = tracks.length > 1 && rank()[0].t; $('best').hidden = !top; if (top) { const on = song.id === top.id; $('bestN').textContent = top.n; $('bestN').disabled = on; $('bestL').textContent = on ? '추천 노래 (사용 중)' : '추천 노래'; $('bestN').onclick = () => pickSong(top); }
   $('list').replaceChildren(...game.plies.flatMap(p => {
     const on = p.i >= st.range[0] && p.i <= st.range[1], c = on && st.moves[p.i]?.card, b = el('button', { textContent: p.san, ariaLabel: moveNo(p), className: on ? 'in' : '', onclick: () => { if (on) pick(p.i, true); else change(() => { p.i < st.range[0] ? st.range[0] = p.i : st.range[1] = p.i; assign(); }); } });
     if (c && c !== 'move') { b.append(el('i', { className: c })); b.title = CARD[c].n; } if (on && p.i === sel) b.setAttribute('aria-current', true); return p.color === 'w' ? [el('span', { textContent: floor(p.i / 2) + 1 + '.' }), b] : [b];
@@ -76,12 +79,23 @@ const pct = v => Math.round(v * 100) + '%', dropNow = () => st.drop ?? song.info
 function drawSong() {
   $('songN').textContent = song.name || '기본 비트'; $('songX').hidden = !song.name; $('dropT').textContent = sec(dropNow()); if (document.activeElement !== $('bpm')) $('bpm').value = st.bpm;
   ['musicVol', 'sfxVol', 'duck'].forEach(k => { $(k).value = st[k]; $(k).nextElementSibling.textContent = pct(st[k]); });
+  drawShelf();
   $('cands').replaceChildren(...song.info.drops.map((d, i) => { const b = el('button', { textContent: sec(d), ariaLabel: `드롭 후보 ${sec(d)}`, onclick: () => change(() => { st.drop = d; delete st.dropWas; retime(); }) }); b.setAttribute('aria-pressed', abs(d - dropNow()) < .02); return b; }));
   const mine = Object.entries(SOUNDS).filter(([k]) => !BUILT_IN.includes(k)); $('lib').replaceChildren(...mine.map(([k, s]) => line(s.n, el('button', { textContent: '지우기', ariaLabel: s.n + ' 지우기', onclick: () => { delete SOUNDS[k]; saveSounds(); change(() => Object.values(st.moves).forEach(m => { if (m.sound === k) delete m.sound; })); } }))));
   const cv = $('full'), w = cv.clientWidth, h = 80, dp = min(2, devicePixelRatio || 1); if (!w) return; cv.width = w * dp; cv.height = h * dp; const c = cv.getContext('2d'); c.scale(dp, dp); const D = song.buf.duration, a = sc.songAt, b = a + sc.end; c.fillStyle = '#25352c'; c.fillRect(a / D * w, 0, (b - a) / D * w, h);
   for (let x = 0; x < w; x++) { const i0 = floor(x / w * song.peaks.length), i1 = max(i0 + 1, floor((x + 1) / w * song.peaks.length)); let m = 0; for (let i = i0; i < i1; i++) m = max(m, song.peaks[i]); const s = x / w * D; c.fillStyle = s >= a && s <= b ? '#eef0da' : '#5f7266'; c.fillRect(x, h / 2 - m * 34, 1, m * 68 + 1); } c.fillStyle = '#ff5a40'; c.fillRect(dropNow() / D * w - 1, 0, 3, h);
 }
-const ICON = { prev: 'M12 4l-6 6 6 6', next: 'M8 4l6 6-6 6' }, icon = k => { const s = el('span'); s.innerHTML = `<svg viewBox="0 0 20 20"><path d="${ICON[k]}"/></svg>`; return s.firstChild; };
+const pickSong = async t => { try { $('songM').textContent = ''; await wear(t, true); } catch (e) { $('songM').textContent = '이 노래를 열 수 없습니다. 지우고 다시 넣어 주세요.'; } };
+let allSongs = false, sure = null;
+function drawShelf() {                                               // the shelf, best match first
+  const R = rank(), many = R.length > 1, cut = allSongs || R.length <= 4 ? R : R.slice(0, 3);
+  $('songs').replaceChildren(...cut.map((f, i) => {
+    const t = f.t, now = song.id === t.id, note = [`${Math.round(t.bpm)} BPM`, ...[...f.why, ...f.but].slice(0, 2)].join(' · '), b = el('button', { className: 'sg', onclick: () => pickSong(t) }, el('b', { textContent: t.n }), el('span', {}, ...(many && !i ? [el('em', { textContent: '추천' })] : []), note)); if (now) b.setAttribute('aria-current', true);
+    const x = el('button', { className: sure === t.id ? 'del' : 'del ic', ariaLabel: t.n + ' 지우기', title: '지우기', onclick: async () => { if (sure !== t.id) { sure = t.id; drawShelf(); $('songs').querySelectorAll('.del')[i]?.focus(); return; } sure = null; turn++; if (now && playing) pause(); await dropTrack(t); if (song.id === t.id) change(plain); else draw(); $('songM').textContent = ''; }, onblur: () => { if (sure === t.id) setTimeout(() => { if (sure === t.id && !document.activeElement?.classList.contains('del')) { sure = null; drawShelf(); } }, 150); } }, sure === t.id ? '지우기' : icon('x'));
+    return el('div', { className: 'slot' }, b, x);
+  }), ...(R.length > 4 ? [el('button', { className: 'more', textContent: allSongs ? '줄이기' : `모두 보기 (${R.length})`, onclick: () => { allSongs = !allSongs; drawShelf(); } })] : []));
+}
+const ICON = { x: 'M5 5l10 10M15 5L5 15',  prev: 'M12 4l-6 6 6 6', next: 'M8 4l6 6-6 6' }, icon = k => { const s = el('span'); s.innerHTML = `<svg viewBox="0 0 20 20"><path d="${ICON[k]}"/></svg>`; return s.firstChild; };
 const line = (label, ...k) => el('div', { className: 'r' }, el('span', { textContent: label }), ...k);
 function stepper(label, val, show, d, fn, lo, hi) { return line(label, el('div', { className: 'step' }, el('button', { textContent: '−', ariaLabel: label + ' 줄이기', disabled: val <= lo, onclick: () => fn(max(lo, val - d)) }), el('output', { textContent: show(val) }), el('button', { textContent: '+', ariaLabel: label + ' 늘리기', disabled: val >= hi, onclick: () => fn(min(hi, val + d)) }))); }
 function drawMoves() { $('moves').replaceChildren(...sc.L.map(x => { const b = el('button', { onclick: () => pick(x.m.i, true) }, el('i', { className: x.card }), el('b', { textContent: moveNo(x.m) }), el('span', { textContent: x.card === 'move' ? '' : CARD[x.card].n })); if (x.m.i === sel) b.setAttribute('aria-current', true); return b; })); }
@@ -157,13 +171,15 @@ document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => change(() =
 $('full').onpointerdown = e => { const f = ev => { const r = $('full').getBoundingClientRect(); change(() => { delete st.dropWas; st.drop = clamp((ev.clientX - r.left) / r.width) * song.buf.duration; }, 'drop'); }, up = () => { removeEventListener('pointermove', f); removeEventListener('pointerup', up); }; f(e); addEventListener('pointermove', f); addEventListener('pointerup', up); };
 $('wave').onpointerdown = e => { const f = ev => seek((ev.clientX - $('wave').getBoundingClientRect().left) / pps); f(e); if (e.pointerType !== 'mouse') return; const up = () => { removeEventListener('pointermove', f); removeEventListener('pointerup', up); }; addEventListener('pointermove', f); addEventListener('pointerup', up); };
 ['musicVol', 'sfxVol', 'duck', 'bright'].forEach(k => { $(k).oninput = e => { $(k).nextElementSibling.textContent = pct(+e.target.value); }; $(k).onchange = e => change(() => { st[k] = +e.target.value; }, k); }); ['side', 'hero', 'light', 'dark'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.value; }, k); }); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.checked; }); }); $('lookR').onclick = () => change(() => Object.assign(st, LOOK));
-async function setSong(name, ab, keep) { const copy = ab.slice(0), buf = await decode(ab); const info = analyse(buf); song = { name, buf, peaks: peaksOf(buf, max(1400, floor(buf.duration * 100))), info }; if (!keep) { st.bpm = info.bpm; delete st.dropWas; st.drop = info.drops[0] ?? 0; autoTime(); } return copy; }
 $('songF').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (playing) pause(); $('songM').textContent = '노래를 분석하는 중…'; await new Promise(r => setTimeout(r, 30));
-  try { commit(); const ab = await setSong(f.name.replace(/\.[^.]+$/, ''), await f.arrayBuffer()); done(); $('songM').textContent = song.info.drops.length ? `${st.bpm} BPM, 드롭 후보 ${song.info.drops.length}개. 파형을 누르면 드롭이 옮겨집니다.` : `${st.bpm} BPM. 드롭을 찾지 못했습니다. 파형을 눌러 정해 주세요.`; store('readwrite', s => s.put({ name: song.name, ab }, 'song')).catch(() => { }); }
-  catch (err) { past.pop(); $('songM').textContent = '이 파일은 열 수 없습니다. MP3나 WAV로 바꿔서 넣어 주세요.'; }
+  const files = [...e.target.files], got = [], bad = []; e.target.value = ''; if (!files.length || job) return; if (playing) pause(); navigator.storage?.persist?.().catch(() => { });
+  for (const [i, f] of files.entries()) { $('songM').textContent = files.length > 1 ? `노래를 분석하는 중… ${i + 1}/${files.length}` : '노래를 분석하는 중…'; await new Promise(r => setTimeout(r, 30)); try { got.push(await shelve(f.name.replace(/\.[^.]+$/, ''), await f.arrayBuffer())); } catch (err) { bad.push(f.name); } }
+  const best = got.length > 1 ? rank().find(f => got.includes(f.t)).t : got[0]; try { if (best) await wear(best); } catch (err) { bad.push(best.n); }
+  $('songM').textContent = [!best ? '' : got.length > 1 ? `${got.length}곡을 넣고 이 기보에 가장 맞는 노래를 골랐습니다.` : best.info.drops.length ? `${st.bpm} BPM, 드롭 후보 ${best.info.drops.length}개. 파형을 누르면 드롭이 옮겨집니다.` : `${st.bpm} BPM. 드롭을 찾지 못했습니다. 파형을 눌러 정해 주세요.`,
+    got.some(t => t.ab) ? '이 브라우저에 저장하지 못해 새로고침하면 사라집니다.' : '', bad.length ? `열 수 없는 파일: ${bad.join(', ')}. MP3나 WAV로 바꿔서 넣어 주세요.` : ''].filter(Boolean).join(' '); draw();
 };
-$('songX').onclick = () => { if (playing) pause(); song = plainBeat(st.bpm); store('readwrite', s => s.delete('song')).catch(() => { }); change(() => { st.drop = null; }); $('songM').textContent = '기본 비트로 돌아왔습니다.'; };
+const plain = () => { song = plainBeat(st.bpm); st.songId = null; st.drop = null; delete st.dropWas; };
+$('songX').onclick = () => { turn++; if (playing) pause(); change(plain); $('songM').textContent = '기본 비트로 돌아왔습니다. 노래는 보관함에 남아 있습니다.'; };
 const saveSounds = () => store('readwrite', s => s.put(Object.entries(SOUNDS).filter(([, v]) => v.ab).map(([id, v]) => ({ id, n: v.n, ab: v.ab })), 'sounds')).catch(() => { });
 $('sndF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const ab = await f.arrayBuffer(), keep = ab.slice(0); SOUNDS['u' + Date.now()] = { n: f.name.replace(/\.[^.]+$/, ''), buf: await decode(ab), ab: keep }; saveSounds(); draw(); } catch (err) { $('songM').textContent = '이 효과음은 열 수 없습니다. MP3나 WAV로 바꿔서 넣어 주세요.'; } };
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return; if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } else if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); playing ? pause() : play(); } else if (e.key === 'ArrowRight' && e.target.type !== 'range' && sel < st.range[1]) pick(sel + 1); else if (e.key === 'ArrowLeft' && e.target.type !== 'range' && sel > st.range[0]) pick(sel - 1); });
@@ -174,14 +190,17 @@ async function start(d) {
   let s = d && d.st; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   await loadPieces(ASSET.pieces); song = plainBeat(s?.bpm || 110);
   try { if (!s) throw 0; st = { ...fresh(''), ...s }; openPgn(st.pgn, true); if (!(st.range?.[1] < game.plies.length)) throw 0; if (st.v < 3) { if (st.v < 2) assign(); if (game.plies[st.range[1]].mate) st.dance = 3; st.v = 3; }
-    if (st.v < 4) { st.rush = st.open && st.open !== 'none' ? RUSH : 0; if (st.rush) delete st.moves[st.range[0]]?.beats; delete st.open; st.v = 4; } } catch (e) { st = fresh(SAMPLES[0]); openPgn(st.pgn); }
+    if (st.v < 4) { st.rush = st.open && st.open !== 'none' ? RUSH : 0; if (st.rush) delete st.moves[st.range[0]]?.beats; delete st.open; st.v = 4; } } catch (e) { st = { ...fresh(SAMPLES[0]), songId: s?.songId }; openPgn(st.pgn); }
   if (d) { sel = d.sel ?? sel; tab = d.tab || tab; } else if (s) sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card && i >= st.range[0]) ?? st.range[0];
   base = JSON.stringify(st); build(); T = d?.T ?? max(0, sc.align.h - .55); touched = !!d; draw(); requestAnimationFrame(frame); document.fonts?.ready.then(() => { dirty = true; });
   await Promise.all(BUILT_IN.map(async k => { try { SOUNDS[k].buf = await decode(bytesOf(SOUNDS[k].src)); } catch (e) { } }));
   try { const q = await store('readonly', s => s.get('sounds')); for (const v of q || []) SOUNDS[v.id] = { n: v.n, ab: v.ab, buf: await decode(v.ab.slice(0)) }; } catch (e) { }
-  try { const q = await store('readonly', s => s.get('song')); if (q) await setSong(q.name, q.ab, s && s.drop != null); } catch (e) { }
+  try {
+    const old = await openShelf(); if (old && !st.songId) st.songId = old.id; const id = st.songId, me = turn, q = id && await fetchSong(id).catch(() => null);
+    if (id && me === turn) { if (!q) plain(); else { const t = tracks.find(t => t.id === id); song = q; if (old && s?.drop == null) { st.bpm = t.bpm; st.drop = t.info.drops[0] ?? 0; delete st.dropWas; autoTime(); } t.bpm = st.bpm; } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } }
+  } catch (e) { }
   if (!playing) { build(); draw(); }
   const ro = new ResizeObserver(() => { drawTime(); if (tab === 'song') drawSong(); }); ro.observe($('tl'));
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ st, sel, tab, T })); hot?.ready ? hot.ready(start) : start(hot?.data);
-window.__t = { get made() { return made; }, exportFilm, mixdown, get sc() { return sc; }, get st() { return st; }, get song() { return song; }, seek, render, build, analyse };
+window.__t = { get made() { return made; }, exportFilm, mixdown, get sc() { return sc; }, get st() { return st; }, get song() { return song; }, get tracks() { return tracks; }, rank, seek, render, build, analyse };
