@@ -27,19 +27,19 @@ function danceAt(sc, p, t) {
     if (d.crowd) { z = .13 * e; rot = sd * 5 * e; } else if (d.type === 'p') z = (pat === 0 ? .62 : .4) * e; else if (d.type === 'n') { rot = sd * 20 * e; z = .5 * e; } else if (d.type === 'r' && !d.lead) { z = ((n + (X > 4 ? 1 : 0)) % 2 ? .55 : .1) * e; rot = sd * 6 * e; }
     const v = b0 / 4 - bar; if (d.lead && sc.star != null && pat === 1 && v > .22) { const a = 2 * PI * ss((v - .22) / .74); X = 4 + d.lead * .65 * cos(a); Y = 3.25 + d.lead * .5 * sin(a); }
     if (pat === 2 && !d.crowd) X += .3 * sd * ss(ph / .35) - (n % 4 ? .3 * sd * (1 - ss(ph / .35)) : 0);
-    const J = sc.end - beat; if (t > J - .42 && !d.crowd) { if (t < J) { const u = (t - J + .42) / .42; z = 3.7 * u * (1 - u); rot = d.type === 'n' ? 360 * ss(u) : 0; sq = 0; } else { const w = t - J; z = 0; rot = abs(X - 4) > .2 ? (X < 4 ? 8 : -8) * (1 - exp(-9 * w)) : 0; sq = 1.1 * exp(-7 * w) * cos(23 * w); } }
+    const J = sc.stop - beat; if (t > J - .42 && !d.crowd) { if (t < J) { const u = (t - J + .42) / .42; z = 3.7 * u * (1 - u); rot = d.type === 'n' ? 360 * ss(u) : 0; sq = 0; } else { const w = t - J; z = 0; rot = abs(X - 4) > .2 ? (X < 4 ? 8 : -8) * (1 - exp(-9 * w)) : 0; sq = 1.1 * exp(-7 * w) * cos(23 * w); } }
     if (d.late) sq += exp(-8 * (t - land)) * cos(24 * (t - land)); act = d.lead ? .35 * punch(sc, t, 6) : 0;
   }
   const q = sc.seat(X, Y); return { p, type: d.type, x: q[0], y: q[1], z, rot, sq, gs, al, act, party: d.lead || d.late };
 }
-function pieceAt(sc, p, t) { return sc.party && t >= sc.party - 1.25 * sc.beat ? danceAt(sc, p, t) : pieceCore(sc, p, t); }
+function pieceAt(sc, p, t) { return sc.seam && t >= sc.seam.a ? homeAt(sc, p, t) : sc.party && t >= sc.party - 1.25 * sc.beat ? danceAt(sc, p, t) : pieceCore(sc, p, t); }
 function shades(g, sc, t) {
   const u = clamp((t - sc.party + .35) / .35); if (u <= 0) return; const al = clamp(u * 3), sh = ((t - sc.party) * .9 % 1.6 + 1.6) % 1.6; g.save(); g.globalAlpha = al; g.translate(450, 452 - 620 * (1 - u) ** 2); g.rotate(-14 * (1 - u) * PI / 180); g.translate(-450, -452);
   for (const cx of [327, 574]) { g.beginPath(); g.roundRect(cx - 108, 372, 216, 150, [30, 30, 62, 62]); g.fillStyle = '#0d0d0f'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#e6bf59'; g.stroke(); } g.beginPath(); g.roundRect(200, 374, 500, 30, 12); g.fillStyle = '#0d0d0f'; g.fill();
   for (const cx of [327, 574]) { g.save(); g.beginPath(); g.rect(cx - 100, 380, 200, 134); g.clip(); const X = cx - 240 + 480 * sh; g.beginPath(); g.moveTo(X, 520); g.lineTo(X + 44, 520); g.lineTo(X + 104, 370); g.lineTo(X + 60, 370); g.closePath(); g.fillStyle = 'rgba(255,255,255,.75)'; g.fill(); g.restore(); } g.restore();
 }
 function discoTint(sc, i, j, t) {                                    // colour of one square; i and j as the viewer sees them
-  const b = (t - sc.party) / sc.beat, n = floor(b), ph = b - n, pat = floor(b / 4) % 3, fl = .48 + .62 * exp(-3.2 * ph), last = t - sc.end + sc.beat, r = floor(max(abs(i - 3.5), abs(j - 2.8)));
+  const b = (t - sc.party) / sc.beat, n = floor(b), ph = b - n, pat = floor(b / 4) % 3, fl = .48 + .62 * exp(-3.2 * ph), last = t - sc.stop + sc.beat, r = floor(max(abs(i - 3.5), abs(j - 2.8)));
   const h = last > 0 ? r + n : pat === 0 ? r - n + 300 : pat === 1 ? (i + j) % 2 + n : i + j - n + 300, a = last > 0 ? .62 * exp(-last) : .52 * fl; return [COL[HUES[h % 3]], a * clamp((t - sc.party) / .05) * (j >= 6 ? .5 : 1)];
 }
 function partyOver(c, sc, t) {                                       // confetti and stage lights, in front of everything

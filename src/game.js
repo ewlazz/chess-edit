@@ -42,6 +42,18 @@ function closedSquares(fen, king, by) {
   return [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]].map(([a, b]) => sqN(x + a, y + b)).filter(s => s && !legal.has(s) && c.get(s)?.color !== me)
     .map(s => ({ sq: s, by: c.attackers(s, by)[0] || null, free: !c.get(s) })).filter(q => q.by);
 }
+/* A king shut in by its own side, mated by a knight alone */
+function wallsOf(ch, king, src) { const me = ch.get(king).color, x = FILES.indexOf(king[0]), y = +king[1] - 1, near = JUMPS.k.map(([a, b]) => sqN(x + a, y + b)).filter(Boolean), own = near.filter(s => ch.get(s)?.color === me); return { walls: own, smother: src.length === 1 && ch.get(src[0]).type === 'n' && own.length === near.length }; }
+/* The move that threw it away: it lets in a forced mate in one or two that another move would have stopped */
+function mateSoon(ch, depth) {
+  const all = ch.moves({ verbose: true }), checks = all.filter(m => /[+#]/.test(m.san)); if (checks.some(m => m.san.endsWith('#'))) return true; if (depth < 2) return false;
+  return checks.some(m => { ch.move(m); const r = ch.moves({ verbose: true }), ok = r.length < 9 && r.every(q => { ch.move(q); const v = mateSoon(ch, 1); ch.undo(); return v; }); ch.undo(); return ok; });
+}
+function blunderOf(g) {                                              // worked out once per game
+  if (g.slip !== undefined) return g.slip; g.slip = null; const n = g.plies.length - 1; if (!g.plies[n].mate) return null;
+  for (const i of [n - 3, n - 1]) { const p = g.plies[i], d = i === n - 1 ? 1 : 2; if (!p || !mateSoon(new Chess(p.after), d)) continue; const c = new Chess(p.before); if (c.moves({ verbose: true }).some(m => { c.move(m); const lost = c.isGameOver() || mateSoon(c, d); c.undo(); return !lost; })) { g.slip = i; break; } }
+  return g.slip;
+}
 function readPgn(text) {
   const ch = new Chess(); let ok = false;
   const src = (text || '').trim(); if (!src) throw Error('기보를 붙여넣어 주세요.');
@@ -63,7 +75,7 @@ function readPgn(text) {
     return {
       i, san: m.san, color: m.color, from: m.from, to: m.to, type: m.piece, captured: m.captured || null, promo: m.promotion || null,
       ep: m.flags.includes('e'), castle: m.flags.includes('k') ? 'k' : m.flags.includes('q') ? 'q' : null, before: m.before, after: m.after,
-      check: chk, mate: a.isCheckmate(), king, src: chk ? a.attackers(king, m.color) : [], closed: chk ? closedSquares(m.after, king, m.color) : [], flight: nx && nx.piece === 'k' ? nx.to : null, exits: chk ? a.moves({ square: king }).length : 0, exitSq: chk ? a.moves({ square: king, verbose: true }).map(q => q.to) : [],
+      check: chk, mate: a.isCheckmate(), king, src: chk ? a.attackers(king, m.color) : [], ...(a.isCheckmate() ? wallsOf(a, king, a.attackers(king, m.color)) : null), closed: chk ? closedSquares(m.after, king, m.color) : [], flight: nx && nx.piece === 'k' ? nx.to : null, exits: chk ? a.moves({ square: king }).length : 0, exitSq: chk ? a.moves({ square: king, verbose: true }).map(q => q.to) : [],
       fork: findFork(a, m.to), pin: findPin(a, m.to), sac: m.piece !== 'p' && lost - gain - back >= 2 ? lost - gain : 0, sacType: m.promotion || m.piece
     };
   });
@@ -92,6 +104,7 @@ function suggestCards(g, a, b) {
   const chase = all.length >= 4 && hypot(k1[0] - k0[0], k1[1] - k0[1]) >= 4, ring = [...checks].reverse().find(p => p.exits === 1 && p.closed.length >= 4);
   if (chase) checks.forEach(p => { cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
   all.forEach(p => { if (p.src.length > 1 && cards[p.i] !== 'launch' && !chase) cards[p.i] = 'double'; });
-  s.forEach(p => { if (p.mate) cards[p.i] = revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
+  s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
+  const slip = blunderOf(g); if (slip != null && slip > a && slip < b && (!cards[slip] || cards[slip] === 'fork' || cards[slip] === 'pin')) cards[slip] = 'blunder';
   return cards;
 }
