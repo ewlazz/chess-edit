@@ -3,7 +3,7 @@
 function planIdle(sc) {
   const { L, beat } = sc;
   L.forEach((x, i) => {
-    const nx = L[i + 1]; x.idle = null; if (!nx || nx.kind || nx.lead != null || x.runs.length || x.card === 'ring' || x.card === 'blunder') return;
+    const nx = L[i + 1]; x.idle = null; if (!nx || nx.kind || nx.lead != null || x.runs.length || x.card === 'ring' || x.card === 'blunder' || x.threat) return;
     const from = x.h + (x.dbl ? DOUBLE.end : 1.1) * beat, to = nx.h - nx.d - .12; if (to - from < .7 * beat) return;
     if (x.check && nx.pid === x.kingPid) { const go = nx.to + '', ex = x.m.exitSq.map(sqC).filter(q => q + '' !== go), n = max(1, Math.round((to - from) / beat)), list = []; for (let k = n - 1; k >= 0; k--) list.push(k === 0 || !ex.length ? nx.to : ex[(k - 1) % ex.length]); x.idle = { kind: 'think', pid: nx.pid, from, to, step: (to - from) / n, list }; }
     else x.idle = { kind: 'stir', pid: nx.pid, from, to };

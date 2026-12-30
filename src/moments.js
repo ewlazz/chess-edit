@@ -18,6 +18,7 @@ const LEAP = .5, wallSteps = (h, beat) => [2.5, 2, 1.5].map(b => h - b * beat);
 function squeeze(x, t) { let k = 0; if (x.walls) for (const s of x.steps) k += clamp((t - s + .07) / .07) ** 2; return k / 3; }
 const wallSize = (x, t) => 3.3 - .3 * clamp((t - x.lead) / .3) - x.steps.reduce((n, s) => n + .49 * clamp((t - s + .1) / .1) ** 2.4, 0);
 function pressed(sc, p, r, t) {                                      // moves r, the place of piece p, while the walls are up
+  const bl = p.type === 'k' && p.color === sc.foe && blunderNow(sc, t); if (bl) { const v = breath(sc, bl, t), w = sc.L[bl.k + 1], k = w?.walls ? squeeze(w, t) : 0; r.sq -= .85 * v * (1 - k); r.x += .007 * v * sin(t * 96); }
   for (const x of sc.L) {
     if (!x.walls || t < x.lead) continue; const k = squeeze(x, t), w = t - x.h, i = x.walls.findIndex(q => q.pid === p.id), last = x.steps.findLast(s => t >= s), v = last != null ? t - last : 9, jolt = v < .3 ? 1.1 * (v / .3) * (1 - v / .3) : 0;
     if (i >= 0) { const q = x.walls[i].sq, dx = x.check[0] - q[0], dy = x.check[1] - q[1], n = hypot(dx, dy); r.x += dx / n * .17 * k; r.y += dy / n * .17 * k; r.z += jolt; if (w > 0 && w < .34) r.z += 2 * (w / .34) * (1 - w / .34); r.sq += v < .6 ? .5 * dcos(9, v, 30) : 0; }
@@ -38,11 +39,19 @@ function drawWalls(sc, x, t, P3, c, G, front) {                      // a frame 
       poly(c, [[-hw, -hl], [-hw, hl], [hw, hl], [hw, -hl]].map(([u, v]) => at(om + u * cos(an) - v * sin(an), qm + u * sin(an) + v * cos(an), zz)), css(mixc([126 * sh, 118 * sh, 112 * sh], [255, 170, 120], clamp(hot)), k)); }
   });
 }
-/* Blunder: colour and music stop dead; the king admires its move, then slowly understands */
-const blunderNow = (sc, t) => sc.L.find(x => x.cut && t >= x.h && t < x.cut) || null, silent = (sc, t) => sc.L.some(x => x.cut && t >= x.h && t < x.cut);
+/* Blunder: nothing stops. The song sinks under water, colour drains away from the square, and the king holds its breath until the answer lands. */
+/* full: only when a staged blow or the drop answers it; otherwise just the mark and the face, at normal speed */
+const DAZE = 2, blunderNow = (sc, t) => sc.L.find(x => x.cut && t >= x.h && t < x.cut) || null, dazed = (sc, t) => sc.L.some(x => x.cut && x.full && t >= x.h && t < x.cut);
+const drained = (x, nx, t) => nx?.kind ? 1 - clamp((t - nx.h + nx.rise) / .5) : 1;   // a thrown piece brings the colour back as it rises
+const muffle = (x, beat) => ({ hz: [[x.h, 2e4], [x.h + .4 * beat, 750], [x.h + DAZE * beat, 420], [x.cut - .012, 300], [x.cut, 2e4]], vol: [[x.h, 1], [x.h + .4 * beat, .95], [x.h + DAZE * beat, .72], [x.cut - .012, .6], [x.cut, 1]] });
+function follow(param, pts, t, when, log) {                          // write a curve into an audio parameter, also when playback starts in the middle of it
+  const i = pts.findLastIndex(p => p[0] <= t); if (i === pts.length - 1) return; if (i >= 0) { const [a, v] = pts[i], [b, w] = pts[i + 1], u = (t - a) / max(1e-6, b - a); param.setValueAtTime(log ? v * (w / v) ** u : lerp(v, w, u), when(t)); } else param.setValueAtTime(pts[0][1], when(pts[0][0]));
+  for (let j = i + 1; j < pts.length; j++) if (j) log ? param.exponentialRampToValueAtTime(pts[j][1], when(pts[j][0])) : param.linearRampToValueAtTime(pts[j][1], when(pts[j][0]));
+}
+const breath = (sc, x, t) => { const w = (t - x.h) / sc.beat * (x.full ? 1 : 1.7); return ss((w - .8) / .9); };   // one long breath in, and it stays in
 function realise(sc, x, t, f, gaze) {
-  const w = (t - x.h) / sc.beat, nx = sc.L[x.k + 1], toMove = [...gaze(x.to)], u = ss((w - .9) / .8), v = ss((w - 2.1) / .35), thr = nx ? gaze(nx.from) : [0, 0];
-  f.px = lerp(lerp(toMove[0], 0, u), thr[0], v); f.py = lerp(lerp(toMove[1], .04, u), thr[1], v); f.o = lerp(w < .9 ? .62 : 1, 1, u); f.ps = lerp(.92, .34, u); f.es = lerp(1.08, 1.4, u); f.br = lerp(-.8, .9, u); f.sm = .9 * (1 - u); f.mo = .5 * v; f.ld = 0; f.sw = v > .5 ? 2 : w > 1.6 ? 1 : 0; f.tr = f.tg = 0;
+  const w = (t - x.h) / sc.beat * (x.full ? 1 : 1.7), nx = sc.L[x.k + 1], toMove = [...gaze(x.to)], u = ss((w - .4) / .5), v = breath(sc, x, t), thr = nx ? gaze(nx.from) : [0, 0];
+  f.px = lerp(lerp(toMove[0], 0, u), thr[0], v * .9); f.py = lerp(lerp(toMove[1], .04, u), thr[1], v * .9); f.o = lerp(.62, 1, u); f.ps = lerp(lerp(.92, .62, u), .3, v); f.es = lerp(lerp(1.06, 1.12, u), 1.48, v); f.br = lerp(-.8, .95, u); f.sm = .9 * (1 - ss((w - .35) / .4)); f.mo = 0; f.ld = 0; f.sw = w > 1.5 ? 2 : w > 1 ? 1 : 0; f.tr = f.tg = 0;
 }
 /* The way back: everybody hops home so that the last frame is the first one again */
 function planSeam(sc, need) {

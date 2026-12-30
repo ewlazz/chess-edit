@@ -21,6 +21,15 @@ function gradeOf(g, i, E) {
   } return k;
 }
 const gradesOf = (g, E) => { const r = {}; g.plies.forEach((p, i) => { const k = gradeOf(g, i, E); if (k) r[i] = k; }); return r; };
+/* A threat: if the same side could move once more, it would mate or win a lot. Up to two arrows, from the pieces that aim at the spot */
+const passed = fen => { const f = fen.split(' '); f[1] = f[1] === 'w' ? 'b' : 'w'; f[3] = '-'; return f.join(' '); };
+function threatOf(g, i, E) {
+  const t = E['t' + i], b = E[i + 1], p = g.plies[i]; if (!t || !b || !t[1] || p.check) return null; const now = flipped(b[0]), mate = s => typeof s === 'string' && s[1] !== '-' && +s.slice(1) <= 4, cp = s => typeof s === 'string' ? s[1] === '-' ? -3000 : 3000 : s;
+  const c = new Chess(p.after), big = (s, u) => s != null && u && !mate(now) && (mate(s) || (cp(s) - cp(now) >= 450 && !!c.get(u.slice(2, 4)))); if (!big(t[0], t[1])) return null;
+  const from = t[1].slice(0, 2), to = t[1].slice(2, 4), out = [{ from, to }], help = c.attackers(to, p.color).filter(s => s !== from && c.get(s).type !== 'k').sort((a, b) => (b === p.to) - (a === p.to) || VAL[c.get(b).type] - VAL[c.get(a).type])[0];
+  if (help) out.push({ from: help, to }); else if (big(t[2], t[4]) && t[4].slice(2, 4) !== to) out.push({ from: t[4].slice(0, 2), to: t[4].slice(2, 4) }); return out;
+}
+const threatsOf = (g, E) => { const r = {}; g.plies.forEach((p, i) => { const k = E['t' + i] && threatOf(g, i, E); if (k) r[i] = k; }); return r; }, threatsNow = () => evals.pgn === st.pgn ? threatsOf(game, evals.E) : null;
 /* The engine runs in its own thread and is loaded the first time it is needed */
 let engine = null;
 function openEngine() {
@@ -30,20 +39,20 @@ function openEngine() {
     await say('uci', 'uciok'); w.postMessage('setoption name MultiPV value 2'); w.postMessage('setoption name Hash value 32'); await say('isready', 'readyok');
     return async fen => {
       const line = {}; w.postMessage('position fen ' + fen); const n = new Chess(fen).moves().length, end = await say('go nodes 260000', 'bestmove', s => { const m = s.match(/ multipv (\d) score (cp|mate) (-?\d+) .*? pv (\S+)/); if (m && !/bound/.test(s)) line[m[1]] = [m[2] === 'cp' ? +m[3] : 'm' + m[3], m[4]]; });
-      return [line[1] ? line[1][0] : 0, end.split(' ')[1], line[2] ? line[2][0] : null, n];
+      return [line[1] ? line[1][0] : 0, end.split(' ')[1], line[2] ? line[2][0] : null, n, line[2] ? line[2][1] : null];
     };
   })().catch(e => { engine = null; throw e; });
 }
 /* Evaluations of the game on screen. They depend only on the moves, so they are kept apart from the edit, under eval:hash of the PGN */
 let evals = { pgn: null, E: {} }, grading = null, gradeNote = '';
-const shownFrom = () => max(0, st.range[0] - (sc ? sc.op.n : st.rush || 0)), missing = () => { const r = []; for (let i = max(shownFrom(), min(bookLen(game), st.range[1])); i <= st.range[1] + 1; i++) if (!evals.E[i]) r.push(i); return r; };
+const shownFrom = () => max(0, st.range[0] - (sc ? sc.op.n : st.rush || 0)), missing = () => { const r = []; for (let i = max(shownFrom(), min(bookLen(game), st.range[1])); i <= st.range[1] + 1; i++) if (!evals.E[i]) r.push(i); const hero = st.hero === 'auto' ? heroOf(game, ...st.range) : st.hero; for (let i = st.range[0]; i <= st.range[1]; i++) { const p = game.plies[i]; if (p.color === hero && !p.check && i < st.range[1] && !evals.E['t' + i]) r.push('t' + i); if (p.color === hero && !p.check && !evals.E[i + 1] && !r.includes(i + 1)) r.push(i + 1); } return r; };
 const gradesNow = () => st.marks && st.marks !== 'none' && evals.pgn === st.pgn ? gradesOf(game, evals.E) : null;
 async function gradeGame() {
   if (!st.marks || st.marks === 'none') return; if (grading) return grading; const pgn = st.pgn, g = game;
   grading = (async () => {
     if (evals.pgn !== pgn) { const kept = await store('readonly', s => s.get('eval:' + markOf(pgn))).catch(() => null); if (st.pgn !== pgn) return; evals = { pgn, E: kept || {} }; }
     let todo = missing(), n = 0; if (todo.length) {
-      const N = todo.length, look = async i => { const p = g.plies[i], fen = p ? p.before : g.plies[i - 1].after, c = new Chess(fen), over = c.isGameOver(); return over ? [c.isCheckmate() ? 'm-0' : 0, null, null, 0] : (await openEngine())(fen); };
+      const N = todo.length, look = async key => { const nul = typeof key === 'string', i = nul ? +key.slice(1) : key; if (nul) return (await openEngine())(passed(g.plies[i].after)); const p = g.plies[i], fen = p ? p.before : g.plies[i - 1].after, c = new Chess(fen), over = c.isGameOver(); return over ? [c.isCheckmate() ? 'm-0' : 0, null, null, 0] : (await openEngine())(fen); };
       while (todo.length) { gradeNote = `수 평가 중 ${n + 1}/${max(N, n + todo.length)}`; $('sum').textContent = sumText(); evals.E[todo[0]] = await look(todo[0]); n++; if (st.pgn !== pgn || st.marks === 'none') return; todo = missing(); }
       store('readwrite', s => s.put(evals.E, 'eval:' + markOf(pgn))).catch(() => { });
     } gradeNote = ''; graded();

@@ -39,18 +39,17 @@ function plainBeat(bpm) {                                            // a simple
 const SOFT = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 4, a = Math.abs(x), k = .82; return Math.sign(x) * (a < k ? a : k + (.97 - k) * Math.tanh((a - k) / (.97 - k))); });
 /* Song, effects and ducking, wired into a live or an offline context: second t of the edit sounds at t0 */
 function wire(ac, sc, t, t0) {
-  const tape = sc.L.filter(x => x.cut);
+  const under = sc.L.filter(x => x.cut && x.full);
   const S = sc.S, stop = [], out = ac.createDynamicsCompressor(); out.threshold.value = -3; out.ratio.value = 20; out.attack.value = .002; out.release.value = .08; // undo the compressor's own boost, then round off whatever still sticks out
   const trim = ac.createGain(), clip = ac.createWaveShaper(); trim.gain.value = .9 / 4; clip.curve = SOFT; out.connect(trim); trim.connect(clip); clip.connect(ac.destination);
-  const mg = ac.createGain(), fade = ac.createGain(), when = x => t0 + max(0, x - t), cut = ac.createGain(); mg.connect(cut); cut.connect(fade); fade.connect(out); const vol = S.musicVol;
+  const mg = ac.createGain(), fade = ac.createGain(), when = x => t0 + max(0, x - t), cut = ac.createGain(), lp = under.length ? ac.createBiquadFilter() : null; if (lp) { lp.type = 'lowpass'; lp.frequency.value = 2e4; lp.Q.value = .5; mg.connect(lp); lp.connect(cut); } else mg.connect(cut); cut.connect(fade); fade.connect(out); const vol = S.musicVol;
   const spans = sc.sounds.filter(s => SOUNDS[s.id].buf), inside = spans.some(s => t >= s.t && t < s.t + s.d); mg.gain.setValueAtTime(inside ? vol * S.duck : vol, t0);
   spans.forEach(s => { if (s.t + s.d <= t) return; if (s.t > t) { mg.gain.setValueAtTime(vol, when(s.t - .04)); mg.gain.linearRampToValueAtTime(vol * S.duck, when(s.t)); } mg.gain.setValueAtTime(vol * S.duck, when(s.t + s.d - .012)); mg.gain.linearRampToValueAtTime(vol, when(s.t + s.d)); });
-  cut.gain.setValueAtTime(silent(sc, t) ? 0 : 1, t0); tape.forEach(x => { if (x.cut <= t) return; if (x.h > t) { cut.gain.setValueAtTime(1, when(x.h)); cut.gain.linearRampToValueAtTime(0, when(x.h) + .02); } cut.gain.setValueAtTime(0, when(x.cut - .008)); cut.gain.linearRampToValueAtTime(1, when(x.cut)); });   // a blunder stops the song
+  under.forEach(x => { const m = muffle(x, sc.beat); follow(lp.frequency, m.hz, t, when, true); follow(cut.gain, m.vol, t, when); });   // a blunder pushes the song under water, the answer lets it out
   if (sc.seam) { fade.gain.setValueAtTime(1, t0); fade.gain.setValueAtTime(1, when(sc.end - .02)); fade.gain.linearRampToValueAtTime(0, when(sc.end)); } else {
   fade.gain.setValueAtTime(t > sc.end - 1.2 ? max(0, (sc.end - t) / 1.2) : 1, t0); if (t < sc.end - 1.2) fade.gain.setValueAtTime(1, when(sc.end - 1.2)); fade.gain.linearRampToValueAtTime(0, when(sc.end)); }
   const play = (buf, at, to, off0 = 0) => { const n = ac.createBufferSource(); n.buffer = buf; n.connect(to); const off = off0 + max(0, t - at); if (off < buf.duration) { n.start(when(at), off); stop.push(n); } };
   if (song) { const at = -sc.songAt; at >= 0 ? play(song.buf, at, mg) : play(song.buf, 0, mg, sc.songAt); }
-  if (song) tape.forEach(x => { const at = sc.songAt + x.h; if (x.h < t || at < 0 || at >= song.buf.duration) return; const n = ac.createBufferSource(), g = ac.createGain(), a = when(x.h); n.buffer = song.buf; n.playbackRate.setValueAtTime(1, a); n.playbackRate.linearRampToValueAtTime(.04, a + .42); g.gain.setValueAtTime(vol, a); g.gain.setValueAtTime(vol, a + .25); g.gain.linearRampToValueAtTime(0, a + .42); n.connect(g); g.connect(fade); n.start(a, at); n.stop(a + .45); stop.push(n); });   // like a tape running down
   spans.forEach(s => { if (s.t + s.d <= t) return; const g = ac.createGain(); g.gain.value = 4.4 * S.sfxVol; g.connect(out); play(SOUNDS[s.id].buf, s.t, g); });
   return { t0, t, stop, out };
 }

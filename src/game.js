@@ -93,7 +93,7 @@ function heroOf(g, a, b) {
   return top ? top.color : s.at(-1)?.color || 'w';
 }
 const revealed = p => p.src.filter(q => q !== p.to);                 // pieces that give check without having moved
-function suggestCards(g, a, b, marks) {
+function suggestCards(g, a, b, marks, threats) {
   const s = g.plies.slice(a, b + 1), hero = heroOf(g, a, b), cards = {};
   const launches = s.filter(p => p.sac >= 2 && !['?', '??'].includes(marks?.[p.i])).sort((x, y) => y.sac - x.sac || x.i - y.i).slice(0, 2);
   launches.forEach(p => cards[p.i] = 'launch');
@@ -105,6 +105,7 @@ function suggestCards(g, a, b, marks) {
   if (chase) checks.forEach(p => { cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
   all.forEach(p => { if (p.src.length > 1 && cards[p.i] !== 'launch' && !chase) cards[p.i] = 'double'; });
   s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
+  if (threats) s.filter(p => p.color === hero && threats[p.i] && (!cards[p.i] || cards[p.i] === 'fork' || cards[p.i] === 'pin')).slice(-3).forEach(p => { cards[p.i] = 'threat'; });
   const slip = marks ? s.filter(p => p.color !== hero && marks[p.i] === '??' && p.i > a && p.i < b).at(-1)?.i : blunderOf(g); if (slip != null && slip > a && slip < b && (!cards[slip] || cards[slip] === 'fork' || cards[slip] === 'pin')) cards[slip] = 'blunder';
   return cards;
 }
