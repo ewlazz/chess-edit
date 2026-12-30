@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 ASSETS = ROOT / "assets"
-PARTS = ["game", "scene", "opening", "render", "dance", "audio", "save", "ui"]
+PARTS = ["game", "scene", "opening", "throw", "render", "dance", "audio", "save", "ui"]
 
 
 def read(path):

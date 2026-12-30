@@ -22,7 +22,7 @@ const defaultBeats = (p, card, first, hero, prevCard, tries = 2, op = null, rise
   let b = p.color === hero ? 1.5 : 2.5;
   if (prevCard === 'fork' || prevCard === 'pin') b += 2;
   if (prevCard === 'flee') b = max(b, 1.5 + .5 * tries); if (prevCard === 'ring') b = max(b, 3); if (card === 'reveal' || card === 'mate') b = max(b, 3.5);
-  if (first) b = op.any ? openBeats(op, card, rise) : card === 'launch' ? 8 : 4; else if (card === 'launch') b += 4;
+  if (first) b = op.any ? openBeats(op, card, rise) : card === 'launch' ? 8 : 4; else if (card === 'launch') b += rise + 1;
   return b;
 };
 /* Which closed squares the king runs at: empty ones first, each in a new direction */
@@ -33,7 +33,7 @@ function tryOrder(m, n) {
 }
 function buildScene(g, S) {
   const [a, b] = S.range, hero = S.hero === 'auto' ? heroOf(g, a, b) : S.hero, foe = hero === 'w' ? 'b' : 'w', beat = 60 / S.bpm;
-  const op = openOf(S, a), o0 = S.moves[a] || {}, c0 = o0.card || 'move', rise0 = o0.rise ?? 3, lo0 = op.any ? openMin(op, c0, rise0) : 0, hit0 = max(lo0, c0 === 'launch' ? rise0 + 1.5 : .5, o0.beats ?? defaultBeats(g.plies[a], c0, true, hero, null, 2, op, rise0)) * beat;
+  const op = openOf(S, a), o0 = S.moves[a] || {}, c0 = o0.card || 'move', rise0 = riseOf(g.plies[a], o0), lo0 = op.any ? openMin(op, c0, rise0) : 0, hit0 = max(lo0, c0 === 'launch' ? rise0 + 1.5 : .5, o0.beats ?? defaultBeats(g.plies[a], c0, true, hero, null, 2, op, rise0)) * beat;
   const rushEnd = op.any ? hit0 - openTail(c0, rise0) * beat : 0, before = op.any ? rushGaps(rushEnd / beat, op.n).length : 0;
   const start = new Chess(g.plies[a - before].before), P = [], at = {};
   start.board().flat().filter(Boolean).forEach(q => { at[q.square] = P.length; P.push({ id: P.length, color: q.color, type: q.type, sq: sqC(q.square), moves: [], cap: null, turn: [] }); });
@@ -42,7 +42,7 @@ function buildScene(g, S) {
   let T = 0, prevCard = null, prevTries = 2; const L = [];
   for (let i = a; i <= b; i++) {
     const m = g.plies[i], o = S.moves[i] || {}, card = o.card || 'move';
-    const beats = i === a ? hit0 / beat : max(card === 'launch' ? (o.rise ?? 3) + 1.5 : .5, o.beats ?? defaultBeats(m, card, false, hero, prevCard, prevTries));
+    const beats = i === a ? hit0 / beat : max(card === 'launch' ? riseOf(m, o) + 1.5 : .5, o.beats ?? defaultBeats(m, card, false, hero, prevCard, prevTries, null, riseOf(m, o)));
     T += beats * beat; prevCard = card; prevTries = o.tries ?? 2;
     const k = L.length, mating = card === 'reveal' || card === 'mate', at0 = L.at(-1)?.h ?? 0, capSq = m.captured ? (m.ep ? m.to[0] + m.from[1] : m.to) : null, cap = capSq ? at[capSq] : null;
     if (cap != null) { P[cap].cap = k; delete at[capSq]; }
@@ -54,9 +54,9 @@ function buildScene(g, S) {
     const pt = s => ({ sq: sqC(s), pid: at[s] });
     const burn = q => ({ sq: sqC(q.sq), by: sqC(q.by) }), run = card === 'flee' ? tryOrder(m, o.tries ?? 2).map((q, j) => ({ ...burn(q), t: T + (1 + j * .5) * beat, run: 1 })) : [];
     const fire = card === 'ring' ? m.closed.map((q, j) => ({ ...burn(q), t: T + (.75 + j * .155) * beat })) : mating ? m.closed.map((q, j) => ({ ...burn(q), t: T + (.8 + j * .15) * beat })) : run;
-    L.push({ fire, runs: run, tries: o.tries ?? 2, flight: m.flight && fire.length && !m.mate ? { sq: sqC(m.flight), t: fire.at(-1).t + .4 * beat } : null, lead: mating ? max(at0 + .4 * beat, T - 1.75 * beat) : null, fall: m.mate ? (mating ? [2.1 * beat, 3 * beat] : [1.5 * beat, 2.5 * beat]) : null, beams: card === 'reveal' ? revealed(m).map(sqC) : null, k, m, o, card, beats, h: T, d: dur, pid, cap, from: sqC(m.from), to: sqC(m.to), check: m.check ? sqC(m.king) : null, src: m.src.map(sqC), kingPid: K[m.color === 'w' ? 'b' : 'w'],
+    L.push({ fire, runs: run, tries: o.tries ?? 2, flight: m.flight && fire.length && !m.mate ? { sq: sqC(m.flight), t: fire.at(-1).t + .4 * beat } : null, lead: mating ? max(at0 + .4 * beat, T - clamp(beats - 1.75, 1.75, 3.5) * beat) : null, strike: m.check && card === 'move' ? m.src.map(sqC) : null, kind: card === 'launch' ? (STYLE[m.sacType] ? m.sacType : 'q') : null, style: styleOf(m), fall: m.mate ? (mating ? [2.1 * beat, 3 * beat] : [1.5 * beat, 2.5 * beat]) : null, beams: card === 'reveal' ? revealed(m).map(sqC) : null, k, m, o, card, beats, h: T, d: dur, pid, cap, from: sqC(m.from), to: sqC(m.to), check: m.check ? sqC(m.king) : null, src: m.src.map(sqC), kingPid: K[m.color === 'w' ? 'b' : 'w'],
       fork: card === 'fork' && m.fork ? m.fork.map(pt) : null, pin: card === 'pin' && m.pin ? { a: pt(m.pin.pinned), b: pt(m.pin.behind) } : null,
-      rise: card === 'launch' ? (o.rise ?? 3) * beat : 0, eve: (i === a && op.any ? CALM : 1.5) * beat, height: o.height ?? 1.75, col: o.color || 'gold', badge: o.badge ?? (card === 'launch' ? '!!' : ''), worth: VAL[m.sacType] });
+      rise: card === 'launch' ? riseOf(m, o) * beat : 0, eve: (i === a && op.any ? CALM : 1.5) * beat, height: o.height ?? styleOf(m).height, col: o.color || styleOf(m).col, hit: styleOf(m).hit, badge: o.badge ?? (card === 'launch' ? '!!' : ''), worth: VAL[m.sacType] });
   }
   const align = L.find(x => x.m.i === S.align) || L.find(x => x.card === 'launch') || (L.at(-1).m.mate ? L.at(-1) : L.find(x => x.card !== 'move')) || L.at(-1);
   const fin0 = T + (L.at(-1).m.mate ? 7 : 4) * beat, bars = S.dance || 0, ready = T + (L.at(-1).fall ? L.at(-1).fall[1] + beat : 3 * beat), party = bars ? align.h + Math.ceil((ready - align.h) / (4 * beat) - .02) * 4 * beat : 0, end = bars ? party + bars * 4 * beat : fin0;
@@ -92,9 +92,10 @@ function heroFaces(sc) {
 function wavesOf(sc) {
   const W = sc.op.any ? sc.rush.map(r => ({ t: r.h, c: r.to, col: 'warm', a: .25 + .4 * r.u, sp: 16, w: 1, r: 2.2 + 2.6 * r.u })) : [{ t: .03, c: sc.L[0].from, col: 'warm', a: .7, sp: 15, w: 2.2, r: 14 }];
   sc.L.forEach(x => {
-    if (x.card === 'launch') W.push({ t: x.h, c: x.to, col: 'teal', a: 1, sp: 13, w: 2, r: 14 }, { t: x.h + .16, c: x.to, col: 'mint', a: .4, sp: 11, w: .7, r: 9 });
+    if (x.kind === 'q') W.push({ t: x.h, c: x.to, col: 'teal', a: 1, sp: 13, w: 2, r: 14 }, { t: x.h + .16, c: x.to, col: 'mint', a: .4, sp: 11, w: .7, r: 9 });
+    else if (x.kind) W.push({ t: x.h, c: x.to, col: x.hit, a: .3, sp: 11, w: .7, r: 2.6 }, { t: x.h, c: x.to, col: x.hit, a: x.kind === 'n' ? .95 : .62, sp: x.kind === 'n' ? 6 : 13, w: x.kind === 'n' ? 2.4 : 5, r: x.kind === 'n' ? 3.4 : 9.5, lane: x.style.shape, bold: 1.5 });
     else W.push({ t: x.h, c: x.to, col: x.check ? 'red' : x.fork || x.pin ? 'gold' : 'warm', a: x.check || x.fork || x.pin ? .55 : .28, sp: 11, w: 1.5, r: x.check || x.fork || x.pin ? 11 : 4 });
-    if (x.beams) W.push({ t: x.h + .16, c: x.check, col: 'red', a: .8, sp: 12, w: 2, r: 13 }); if (x.card === 'mate') W.push({ t: x.h + .1, c: x.check, col: 'red', a: .7, sp: 12, w: 1.8, r: 12 });
+    if (x.strike) W.push({ t: x.h + .09, c: x.check, col: 'red', a: x.strike.length > 1 ? .85 : .6, sp: 12, w: 1.4, r: x.strike.length > 1 ? 11 : 6 }); if (x.beams) W.push({ t: x.h + .16, c: x.check, col: 'red', a: .8, sp: 12, w: 2, r: 13 }); if (x.card === 'mate') W.push({ t: x.h + .1, c: x.check, col: 'red', a: .7, sp: 12, w: 1.8, r: 12 });
   });
   for (let b = 0; b < sc.bars; b++) W.push({ t: sc.party + b * 4 * sc.beat, c: sc.S.side === 'b' ? [4, 4.75] : [4, 3.25], col: 'warm', a: b === 1 ? .9 : .5, sp: 11, w: 1.6, r: 9 });
   return W;
@@ -114,31 +115,32 @@ function soundsOf(sc) {
 function cameraKeys(sc) {
   const { L, beat, P, K, foe } = sc, fl = sc.S.side === 'b', v = p => fl ? [8 - p[0], 8 - p[1]] : p, ks = [];
   const kingAt = t => { let c = P[K[foe]].sq; P[K[foe]].moves.forEach(m => { if (m.h <= t + .01) c = m.b; }); return c; };
-  const frame = (pts, lo = 5.8) => {
+  const frame = (pts, lo = 5.4) => {
     pts = pts.map(v); const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = min(...xs), x1 = max(...xs), y0 = min(...ys), y1 = max(...ys);
-    const D = clamp(max((x1 - x0 + 1.9) / .635, (y1 - y0 + 3.2) / .95), lo, 13.4); return fit((x0 + x1) / 2, (y0 + y1) / 2 - .35, D);
+    const D = clamp(max((x1 - x0 + 1.9) / .635, (y1 - y0 + 2.8) / .95), lo, 13.4); return fit((x0 + x1) / 2, (y0 + y1) / 2 - .05, D);
   };
-  const fit = (x, y, D) => { const hw = .318 * D - .45, hh = .565 * D - 1.9; return [hw >= 4 ? 4 : clamp(x, hw, 8 - hw), hh >= 4 ? 4 : clamp(y, hh, 8 - hh), D]; };
+  const fit = (x, y, D) => { const hw = .318 * D - .45, hh = .565 * D - 2.45; return [hw >= 4 ? 4 : clamp(x, hw, 8 - hw), hh >= 4 ? 4 : clamp(y, hh, 8 - hh), D]; };
   const add = (t, f, ph, ro, e) => ks.push({ t, v: [...f, ph, ro], e });
   let cur = [4, 4.1, 13.4]; add(0, cur, 10, sc.rush.length ? -4 : -5, 'io'); if (sc.rush.length) add(sc.rushEnd, fit(4, 4.2, 9.6), 17, 4, 'in');
   L.forEach((x, i) => {
     const sgn = i % 2 ? 1 : -1, kg = kingAt(x.h), near = hypot(kg[0] - x.to[0], kg[1] - x.to[1]) < 5.2, pts = [x.to];
-    if (x.fork) pts.push(...x.fork.map(q => q.sq)); if (x.pin) pts.push(x.pin.a.sq, x.pin.b.sq); if (x.check) pts.push(x.check, ...x.src); if (near && x.m.color !== foe && !x.fork && !x.pin) pts.push(kg);
-    const set = frame(pts), hug = x.beams ? 0 : x.check ? .28 : .55, tight = x.beams ? set : fit(lerp(set[0], v(x.to)[0], hug), lerp(set[1], v(x.to)[1] - .2, hug), max(4.8, set[2] * (x.check ? .9 : .8)));
+    if (x.fork) pts.push(...x.fork.map(q => q.sq)); if (x.pin) pts.push(x.pin.a.sq, x.pin.b.sq); if (x.check) pts.push(x.check, ...x.src.filter(s => x.beams || hypot(s[0] - x.check[0], s[1] - x.check[1]) < 3.4)); if (near && x.m.color !== foe && !x.fork && !x.pin) pts.push(kg);
+    const set = frame(pts, x.check ? 4.7 : 5.4); if (x.check && !x.beams && !x.fork) { const q = v(x.check), f = fit(lerp(set[0], q[0], .3), lerp(set[1], q[1], .3), set[2]); set[0] = f[0]; set[1] = f[1]; }
+    const hug = x.beams ? 0 : x.check ? .28 : .55, tight = x.beams ? set : fit(lerp(set[0], v(x.to)[0], hug), lerp(set[1], v(x.to)[1] - .2, hug), max(4.4, set[2] * (x.check ? .9 : .8)));
     if (x.card === 'launch') {
-      const pre = frame([x.from, x.to, ...(near ? [kg] : [])], 6.4), r0 = x.h - x.rise;
+      const wait = x.kind === 'b' || x.kind === 'n', n = hypot(x.to[0] - x.from[0], x.to[1] - x.from[1]) || 1, room = [x.from[0] - (x.to[0] - x.from[0]) / n * .9, x.from[1] - (x.to[1] - x.from[1]) / n * .5], pre = frame([x.from, x.to, ...(wait ? [room] : []), ...(near && !wait ? [kg] : [])], 5.8), r0 = x.h - x.rise;
       if (i === 0 && !sc.op.any) add(max(.5, r0 - 4 * beat), fit(4.2, 4.2, 12.2), 12, -3, 'io');
       add(sc.op.any && !i ? r0 - .1 * beat : max(.9, r0 - 1.2 * beat), pre, 18, 2, 'io'); add(r0, [pre[0], pre[1], pre[2] * .95], 20, -2, 'io');
-      add(x.h - .2, fit(lerp(pre[0], v(x.to)[0], .5), v(x.to)[1] - .1, max(5.2, pre[2] * .82)), 23, -5, 'io');
+      if (wait) add(x.h - (x.kind === 'n' ? x.rise / 3 : .22), fit(pre[0], pre[1], pre[2] * .94), 21, -4, 'io'); else add(x.h - .2, fit(lerp(pre[0], v(x.to)[0], .5), v(x.to)[1] - .1, max(4.9, pre[2] * .82)), 23, -5, 'io');
     } else if (x.lead != null) {                                       // hold the breath on the king, then the blow
       const pre = frame([x.from, x.to, kg], 6.4), t0 = max(ks.at(-1).t + .3, x.lead + .4); add(t0, pre, 20, 1, 'io'); if (x.h - .26 > t0 + .1) add(x.h - .26, fit(pre[0], pre[1], pre[2] * .96), 22, sgn * 2, 'io');
-    } else { const mid = [lerp(cur[0], tight[0], .35), lerp(cur[1], tight[1], .35), lerp(cur[2], max(tight[2], 6.2), .5)]; add(max(ks.at(-1).t + .05, x.h - .12), i ? mid : frame([x.from, x.to], 7), 18, sgn, 'io'); }
+    } else { const mid = [lerp(cur[0], tight[0], .35), lerp(cur[1], tight[1], .35), lerp(cur[2], max(tight[2], 5.6), .5)]; add(max(ks.at(-1).t + .05, x.h - .12), i ? mid : frame([x.from, x.to], 7), 18, sgn, 'io'); }
     add(x.h, tight, 23, sgn * (x.card === 'launch' ? 6 : 3.4), 'in'); add(x.h + .75 * beat, [set[0], set[1], set[2] * 1.05], 19, -sgn * 2, 'out');
-    if (x.card === 'flee' || x.card === 'ring') add(x.h + 1.0 * beat, frame([kg, ...x.fire.map(q => q.sq)], 5.4), 21, sgn * 1.5, 'io');
-    const nx = L[i + 1], hold = nx ? (nx.lead != null ? nx.lead : nx.h - nx.d - .14 - (nx.rise || 0)) : sc.fin - (sc.party ? 1.25 * beat : 0); if (hold > x.h + 1.1 * beat) { const s2 = x.card === 'flee' || x.card === 'ring' ? frame([kg, ...x.fire.map(q => q.sq)], 5.2) : [set[0], set[1], set[2] * .97]; add(hold, s2, 20, 0, 'io'); } cur = set;
+    if (x.card === 'flee' || x.card === 'ring') add(x.h + 1.0 * beat, frame([kg, ...x.fire.map(q => q.sq)], 5), 21, sgn * 1.5, 'io');
+    const nx = L[i + 1], hold = nx ? (nx.lead != null ? nx.lead : nx.h - nx.d - .14 - (nx.rise || 0)) : sc.fin - (sc.party ? 1.25 * beat : 0); if (hold > x.h + 1.1 * beat) { const s2 = x.card === 'flee' || x.card === 'ring' ? frame([kg, ...x.fire.map(q => q.sq)], 4.9) : [set[0], set[1], set[2] * .97]; add(hold, s2, 20, 0, 'io'); } cur = set;
   });
   const last = L.at(-1);
-  if (last.m.mate) { const k = last.check, close = frame([k], 6), f = last.fall[1] / beat, i = ks.findIndex(q => q.t > last.h + 1.2 * beat); if (i > 0) ks.splice(i); add(last.h + (last.beams ? 1.5 : 1.3) * beat, frame([k, ...(last.lead != null ? last.fire.map(q => q.sq) : [last.to])], last.lead != null ? 5.8 : 7.2), 20, -1, 'io'); if (!sc.party || last.h + (f + .9) * beat < sc.party - 1.3 * beat) add(last.h + (f + .9) * beat, close, 22, 3, 'io'); add(max(last.h + (f + .95) * beat, sc.fin - (sc.party ? 1.25 * beat : -.05)), [close[0], close[1], close[2] * .95], 22, 1, 'io'); }
+  if (last.m.mate) { const k = last.check, close = frame([k], 4.7), f = last.fall[1] / beat, i = ks.findIndex(q => q.t > last.h + 1.2 * beat); if (i > 0) ks.splice(i); add(last.h + (last.beams ? 1.5 : 1.3) * beat, frame([k, ...(last.lead != null ? last.fire.map(q => q.sq) : [last.to])], last.lead != null ? 5 : 6), 20, -1, 'io'); if (!sc.party || last.h + (f + .9) * beat < sc.party - 1.3 * beat) add(last.h + (f + .9) * beat, close, 22, 3, 'io'); add(max(last.h + (f + .95) * beat, sc.fin - (sc.party ? 1.25 * beat : -.05)), [close[0], close[1], close[2] * .95], 22, 1, 'io'); }
   else add(sc.fin - (sc.party ? 1.25 * beat : -.05), frame([last.to, ...(last.check ? [last.check] : [])], 6.4), 20, 1, 'io');
   if (sc.party) for (let b = 0; b < sc.bars; b++) {                  // the dance is filmed from the same side, close on every second bar
     const s = q => sc.party + (b * 4 + q) * beat, big = b % 3 === 1;

@@ -63,7 +63,7 @@ function readPgn(text) {
     return {
       i, san: m.san, color: m.color, from: m.from, to: m.to, type: m.piece, captured: m.captured || null, promo: m.promotion || null,
       ep: m.flags.includes('e'), castle: m.flags.includes('k') ? 'k' : m.flags.includes('q') ? 'q' : null, before: m.before, after: m.after,
-      check: chk, mate: a.isCheckmate(), king, src: chk ? a.attackers(king, m.color) : [], closed: chk ? closedSquares(m.after, king, m.color) : [], flight: nx && nx.piece === 'k' ? nx.to : null,
+      check: chk, mate: a.isCheckmate(), king, src: chk ? a.attackers(king, m.color) : [], closed: chk ? closedSquares(m.after, king, m.color) : [], flight: nx && nx.piece === 'k' ? nx.to : null, exits: chk ? a.moves({ square: king }).length : 0,
       fork: findFork(a, m.to), pin: findPin(a, m.to), sac: m.piece !== 'p' && lost - gain - back >= 2 ? lost - gain : 0, sacType: m.promotion || m.piece
     };
   });
@@ -87,9 +87,10 @@ function suggestCards(g, a, b) {
   launches.forEach(p => cards[p.i] = 'launch');
   let shown = 0;
   s.forEach(p => { if (cards[p.i] || p.mate || shown > 3) return; if (p.fork) { cards[p.i] = 'fork'; shown++; } else if (p.pin) { cards[p.i] = 'pin'; shown++; } });
-  // checks: the king tries to run; the last one before the end closes the ring of fire
-  const checks = s.filter(p => p.check && !p.mate && !cards[p.i] && p.color === hero && p.closed.length), ring = [...checks].reverse().find(p => p.closed.length >= 4);
-  checks.forEach(p => { cards[p.i] = p === ring && checks.length > 1 ? 'ring' : 'flee'; });
+  // a check is one quick strike, unless the king is really being chased across the board
+  const all = s.filter(p => p.check && !p.mate && p.color === hero), checks = all.filter(p => !cards[p.i] && p.closed.length), k0 = all[0] && sqC(all[0].king), k1 = all.length && sqC(all.at(-1).king);
+  const chase = all.length >= 4 && hypot(k1[0] - k0[0], k1[1] - k0[1]) >= 4, ring = [...checks].reverse().find(p => p.exits === 1 && p.closed.length >= 4);
+  if (chase) checks.forEach(p => { cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
   s.forEach(p => { if (p.mate) cards[p.i] = revealed(p).length ? 'reveal' : 'mate'; });
   return cards;
 }
