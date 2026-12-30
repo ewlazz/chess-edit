@@ -2,7 +2,7 @@
 const CALM = .5;                                                      // beats: the short stop before a sacrifice rises
 /* How many earlier moves can be rushed through before ply a */
 const openOf = (S, a) => { const n = min(S.rush || 0, a); return { n, any: n > 0 }; };
-const openTail = (card, rise) => air(card) ? rise + CALM : card === 'reveal' || card === 'mate' ? 2 : CALM + .5;
+const openTail = (card, rise) => air(card) ? rise + CALM : led(card) ? 2 : CALM + .5;
 const openBeats = (op, card, rise) => openTail(card, rise) + op.n * .5 - .25 * min(4, floor(op.n / 2));
 const openMin = (op, card, rise) => openTail(card, rise) + 1;
 /* Gaps between the rushed moves, in beats: they start even and halve from the end until everything fits */

@@ -92,6 +92,6 @@ function suggestCards(g, a, b) {
   const chase = all.length >= 4 && hypot(k1[0] - k0[0], k1[1] - k0[1]) >= 4, ring = [...checks].reverse().find(p => p.exits === 1 && p.closed.length >= 4);
   if (chase) checks.forEach(p => { cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
   all.forEach(p => { if (p.src.length > 1 && cards[p.i] !== 'launch' && !chase) cards[p.i] = 'double'; });
-  s.forEach(p => { if (p.mate) cards[p.i] = revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; });
+  s.forEach(p => { if (p.mate) cards[p.i] = revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
   return cards;
 }

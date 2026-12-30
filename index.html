@@ -18,7 +18,7 @@ button,.file{min-height:40px;border:0;background:var(--panel);border-radius:var(
 button:hover,.file:hover{background:var(--hover)}button:disabled{opacity:.35;cursor:default}:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .num,output,#clock{font-variant-numeric:tabular-nums}.dim{color:var(--muted);font-size:14px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ic{width:40px;padding:0;display:grid;place-items:center;border-radius:50%}.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.launch,.promo{--k:var(--c-launch)}.fork,.pin{--k:var(--c-point)}.flee,.ring,.double{--k:var(--c-king)}.mate,.reveal,.dance{--k:var(--c-end)}
+.launch,.promo{--k:var(--c-launch)}.fork,.pin,.grab{--k:var(--c-point)}.flee,.ring,.double{--k:var(--c-king)}.mate,.reveal,.dance{--k:var(--c-end)}
 /* frame */
 #app{display:grid;height:100dvh;overflow:hidden}
 #top{grid-area:top;display:flex;align-items:center;gap:12px;padding:0 20px}#top h1{font-size:20px}#sum{flex:1}
@@ -51,7 +51,7 @@ input[type=color]{width:64px;height:40px;border:0;background:none;padding:4px 0;
 #prog,#got{padding:14px 0;border-top:1px solid var(--line);display:grid;gap:8px}#saveM{padding:0 0 12px}#rail{height:8px;background:var(--panel);border-radius:var(--radius-pill);overflow:hidden}#barI{height:100%;width:0;background:var(--text)}
 /* timeline */
 #time{grid-area:time;min-height:0}#tl{overflow-x:auto;overflow-y:hidden;position:relative;scrollbar-width:thin;scrollbar-color:var(--line) transparent}#in{position:relative;height:128px}#wave{position:absolute;left:0;top:0;height:56px;cursor:pointer;touch-action:pan-x}
-.mv{position:absolute;top:62px;height:40px;min-height:0;padding:0 0 0 7px;border-radius:var(--radius-md);font-size:13px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;background:var(--panel)}.mv:is(.launch,.promo,.fork,.pin,.double,.flee,.ring,.mate,.reveal,.dance){background:color-mix(in srgb,var(--k) 34%,var(--canvas))}.mv.tight{padding:0;text-align:center;letter-spacing:-.04em}.mv[aria-current=true]{outline:2px solid var(--text);outline-offset:-2px}
+.mv{position:absolute;top:62px;height:40px;min-height:0;padding:0 0 0 7px;border-radius:var(--radius-md);font-size:13px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;background:var(--panel)}.mv:is(.launch,.grab,.promo,.fork,.pin,.double,.flee,.ring,.mate,.reveal,.dance){background:color-mix(in srgb,var(--k) 34%,var(--canvas))}.mv.tight{padding:0;text-align:center;letter-spacing:-.04em}.mv[aria-current=true]{outline:2px solid var(--text);outline-offset:-2px}
 .hd{position:absolute;top:62px;height:40px;width:16px;cursor:ew-resize;touch-action:none;z-index:2}.hd::after{content:"";position:absolute;right:5px;top:11px;height:18px;width:3px;border-radius:2px;background:var(--text);opacity:0}.hd.on::after,.hd:hover::after{opacity:.8}
 .sd{position:absolute;top:106px;height:20px;font-size:13px;line-height:20px;white-space:nowrap;color:var(--muted);border-top:2px solid var(--muted);direction:rtl}.sd.op{direction:ltr;overflow:hidden;text-overflow:clip}
 #ph{position:absolute;top:0;height:102px;width:2px;background:var(--text);pointer-events:none;z-index:3}#dm{position:absolute;top:0;height:102px;width:2px;background:var(--accent);pointer-events:none}#dm span{position:absolute;left:6px;top:0;font-size:13px;font-weight:700;line-height:18px;color:var(--accent);background:var(--canvas);padding:0 4px 0 0;white-space:nowrap}
@@ -3840,7 +3840,7 @@ function suggestCards(g, a, b) {
   const chase = all.length >= 4 && hypot(k1[0] - k0[0], k1[1] - k0[1]) >= 4, ring = [...checks].reverse().find(p => p.exits === 1 && p.closed.length >= 4);
   if (chase) checks.forEach(p => { cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
   all.forEach(p => { if (p.src.length > 1 && cards[p.i] !== 'launch' && !chase) cards[p.i] = 'double'; });
-  s.forEach(p => { if (p.mate) cards[p.i] = revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; });
+  s.forEach(p => { if (p.mate) cards[p.i] = revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
   return cards;
 }
 
@@ -3863,13 +3863,14 @@ const CARD = {
   flee: { n: '도망 실패', d: '도망치려다 막혀 튕겨 나오기' }, ring: { n: '불의 고리', d: '갈 곳이 차례로 불타며 좁혀 오기' },
   reveal: { n: '공개 메이트', d: '비켜서면 뒤에서 광선이 관통' }, mate: { n: '메이트', d: '숨 멈춤 뒤 마지막 한 방, 킹 기절' },
   promo: { n: '승격', d: '폰이 빛 속에서 변신. 퀸이 아니면 퀸인 척 속이기' },
+  grab: { n: '사냥', d: '얼어붙은 큰 기물을 한 방에 잡기' },
   double: { n: '더블 체크', d: '한 기물이 쏘고, 뒤에 숨은 기물이 이어서 쏘기' },
   fork: { n: '포크', d: '두 기물을 한꺼번에 노리기' }, pin: { n: '핀', d: '뒤의 기물 때문에 못 움직임' }
 };
 const defaultBeats = (p, card, first, hero, prevCard, tries = 2, op = null, rise = 3) => {
   let b = p.color === hero ? 1.5 : 2.5;
   if (prevCard === 'fork' || prevCard === 'pin') b += 2;
-  if (prevCard === 'flee') b = max(b, 1.5 + .5 * tries); if (prevCard === 'ring') b = max(b, 3); if (prevCard === 'double') b = max(b, 3.5); if (card === 'reveal' || card === 'mate') b = max(b, 3.5);
+  if (prevCard === 'flee') b = max(b, 1.5 + .5 * tries); if (prevCard === 'ring') b = max(b, 3); if (prevCard === 'double') b = max(b, 3.5); if (led(card)) b = max(b, 3.5);
   if (first) b = op.any ? openBeats(op, card, rise) : air(card) ? 8 : 4; else if (air(card)) b += rise + 1;
   return b;
 };
@@ -3895,14 +3896,14 @@ function buildScene(g, S) {
     const k = L.length, mating = card === 'reveal' || card === 'mate', closing = mating || (card === 'promo' && m.mate), at0 = L.at(-1)?.h ?? 0, capSq = m.captured ? (m.ep ? m.to[0] + m.from[1] : m.to) : null, cap = capSq ? at[capSq] : null;
     if (cap != null) { P[cap].cap = k; delete at[capSq]; }
     const pid = at[m.from]; delete at[m.from]; at[m.to] = pid;
-    const dur = air(card) ? .17 : mating ? .24 : min(.24, beats * beat * .8);
+    const dur = air(card) || card === 'grab' ? .17 : mating ? .24 : min(.24, beats * beat * .8);
     P[pid].moves.push({ k, a: sqC(m.from), b: sqC(m.to), h: T, d: dur });
     if (m.promo) P[pid].turn.push({ t: T, type: m.promo });
     if (m.castle) { const r = m.from[1], [f, t] = m.castle === 'k' ? ['h' + r, 'f' + r] : ['a' + r, 'd' + r], q = at[f]; delete at[f]; at[t] = q; P[q].moves.push({ k, a: sqC(f), b: sqC(t), h: T + beat / 4, d: dur }); }
     const pt = s => ({ sq: sqC(s), pid: at[s] });
     const burn = q => ({ sq: sqC(q.sq), by: sqC(q.by) }), run = card === 'flee' ? tryOrder(m, o.tries ?? 2).map((q, j) => ({ ...burn(q), t: T + (1 + j * .5) * beat, run: 1 })) : [];
     const fire = card === 'ring' ? m.closed.map((q, j) => ({ ...burn(q), t: T + (.75 + j * .155) * beat })) : closing ? m.closed.map((q, j) => ({ ...burn(q), t: T + (.8 + j * .15) * beat })) : run;
-    L.push({ fire, runs: run, tries: o.tries ?? 2, flight: m.flight && fire.length && !m.mate ? { sq: sqC(m.flight), t: fire.at(-1).t + .4 * beat } : null, lead: mating ? max(at0 + .4 * beat, T - clamp(beats - 1.75, 1.75, 3.5) * beat) : null, strike: m.check && card === 'move' ? m.src.map(sqC) : null, dbl: card === 'double' && m.src.length > 1 ? [...m.src].sort((p, q) => (q === m.to) - (p === m.to)).map(pt) : null, kind: card === 'promo' ? 'p' : air(card) ? (STYLE[m.sacType] ? m.sacType : 'q') : null, form: STYLE[m.sacType] ? m.sacType : 'q', trick: card === 'promo' && under(m), call: T - callTime(m.sacType), style: styleOf(m), fall: m.mate ? (closing ? [2.1 * beat, 3 * beat] : [1.5 * beat, 2.5 * beat]) : null, beams: card === 'reveal' ? revealed(m).map(sqC) : null, k, m, o, card, beats, h: T, d: dur, pid, cap, from: sqC(m.from), to: sqC(m.to), check: m.check ? sqC(m.king) : null, src: m.src.map(sqC), kingPid: K[m.color === 'w' ? 'b' : 'w'],
+    L.push({ fire, runs: run, tries: o.tries ?? 2, flight: m.flight && fire.length && !m.mate ? { sq: sqC(m.flight), t: fire.at(-1).t + .4 * beat } : null, lead: led(card) ? max(at0 + (card === 'grab' ? .5 : .4) * beat, T - clamp(beats - (card === 'grab' ? .5 : 1.75), 1.75, 3.5) * beat) : null, grab: card === 'grab' && cap != null, strike: m.check && card === 'move' ? m.src.map(sqC) : null, dbl: card === 'double' && m.src.length > 1 ? [...m.src].sort((p, q) => (q === m.to) - (p === m.to)).map(pt) : null, kind: card === 'promo' ? 'p' : air(card) ? (STYLE[m.sacType] ? m.sacType : 'q') : null, form: STYLE[m.sacType] ? m.sacType : 'q', trick: card === 'promo' && under(m), call: T - callTime(m.sacType), style: styleOf(m), fall: m.mate ? (closing ? [2.1 * beat, 3 * beat] : [1.5 * beat, 2.5 * beat]) : null, beams: card === 'reveal' ? revealed(m).map(sqC) : null, k, m, o, card, beats, h: T, d: dur, pid, cap, from: sqC(m.from), to: sqC(m.to), check: m.check ? sqC(m.king) : null, src: m.src.map(sqC), kingPid: K[m.color === 'w' ? 'b' : 'w'],
       fork: card === 'fork' && m.fork ? m.fork.map(pt) : null, pin: card === 'pin' && m.pin ? { a: pt(m.pin.pinned), b: pt(m.pin.behind) } : null,
       rise: air(card) ? riseOf(m, o) * beat : 0, eve: (i === a && op.any ? CALM : 1.5) * beat, height: o.height ?? (card === 'promo' ? 1.45 : styleOf(m).height), col: o.color || (card === 'promo' ? 'gold' : styleOf(m).col), hit: styleOf(m).hit, badge: o.badge ?? (card === 'launch' || (card === 'promo' && under(m)) ? '!!' : ''), worth: VAL[m.sacType] });
   }
@@ -3926,6 +3927,7 @@ function victimFaces(sc) {
       if (x.check) n++;
       f = x.m.mate ? 'fear' : x.check ? (n >= 6 ? 'blank' : 'fear') : air(x.card) || x.fork || x.pin ? 'fear' : n >= 4 ? 'cry' : n ? 'worry' : first && x.h < first.h ? null : 'calm';
     } else f = x.m.captured && VAL[x.m.captured] >= 5 ? 'smug' : n >= 5 ? 'cry' : n >= 2 ? 'pant' : n ? 'worry' : first && x.h < first.h ? null : 'calm';
+    if (!own && x.grab && !ov) { F.push({ t: x.lead, f: 'surprise', look: x.cap }, { t: x.h, f: 'cry', look: x.pid }); if (!x.m.mate) f = null; }
     if (!own && x.trick && !ov) { F.push({ t: x.call, f: 'surprise', look: x.pid }, { t: x.h, f: 'blank', look: x.pid }); if (!x.m.mate) f = null; }
     if (ov) f = ov; if (f) F.push({ t: x.h + (own ? -.06 : 0), f, look: own ? null : x.pid });
     if (x.m.mate && !own && !ov) F.push({ t: x.h + x.fall[1], f: 'ko' });
@@ -3945,19 +3947,19 @@ function wavesOf(sc) {
     if (x.kind && x.form === 'q') W.push({ t: x.h, c: x.to, col: 'teal', a: 1, sp: 13, w: 2, r: 14 }, { t: x.h + .16, c: x.to, col: 'mint', a: .4, sp: 11, w: .7, r: 9 });
     else if (x.kind) W.push({ t: x.h, c: x.to, col: x.hit, a: .3, sp: 11, w: .7, r: 2.6 }, { t: x.h, c: x.to, col: x.hit, a: x.form === 'n' ? .95 : .62, sp: x.form === 'n' ? 6 : 13, w: x.form === 'n' ? 2.4 : 5, r: x.form === 'n' ? 3.4 : 9.5, lane: x.style.shape, bold: 1.5 });
     else W.push({ t: x.h, c: x.to, col: x.check ? 'red' : x.fork || x.pin ? 'gold' : 'warm', a: x.check || x.fork || x.pin ? .55 : .28, sp: 11, w: 1.5, r: x.check || x.fork || x.pin ? 11 : 4 });
-    if (x.strike) W.push({ t: x.h + .09, c: x.check, col: 'red', a: x.strike.length > 1 ? .85 : .6, sp: 12, w: 1.4, r: x.strike.length > 1 ? 11 : 6 }); if (x.dbl) x.dbl.forEach((d, i) => W.push({ t: x.h + .1 + i * DOUBLE.second * beat, c: x.check, col: 'red', a: i ? .95 : .55, sp: 12, w: i ? 2 : 1.4, r: i ? 13 : 6 })); if (x.beams) W.push({ t: x.h + .16, c: x.check, col: 'red', a: .8, sp: 12, w: 2, r: 13 }); if (x.card === 'mate') W.push({ t: x.h + .1, c: x.check, col: 'red', a: .7, sp: 12, w: 1.8, r: 12 });
+    if (x.strike) W.push({ t: x.h + .09, c: x.check, col: 'red', a: x.strike.length > 1 ? .85 : .6, sp: 12, w: 1.4, r: x.strike.length > 1 ? 11 : 6 }); if (x.grab) W.push({ t: x.lead + .1, c: x.to, col: 'white', a: .35, sp: 9, w: .9, r: 3 }, { t: x.h, c: x.to, col: 'gold', a: .7, sp: 13, w: 3, r: 9, lane: x.style.shape, bold: 1.4 }, { t: x.h, c: x.to, col: 'gold', a: .45, sp: 11, w: 1.2, r: 5 }); if (x.dbl) x.dbl.forEach((d, i) => W.push({ t: x.h + .1 + i * DOUBLE.second * beat, c: x.check, col: 'red', a: i ? .95 : .55, sp: 12, w: i ? 2 : 1.4, r: i ? 13 : 6 })); if (x.beams) W.push({ t: x.h + .16, c: x.check, col: 'red', a: .8, sp: 12, w: 2, r: 13 }); if (x.card === 'mate') W.push({ t: x.h + .1, c: x.check, col: 'red', a: .7, sp: 12, w: 1.8, r: 12 });
   });
   for (let b = 0; b < sc.bars; b++) W.push({ t: sc.party + b * 4 * sc.beat, c: sc.S.side === 'b' ? [4, 4.75] : [4, 3.25], col: 'warm', a: b === 1 ? .9 : .5, sp: 11, w: 1.6, r: 9 });
   return W;
 }
 /* The piece is called by name when it is thrown and when it gives mate; the call ends as it lands */
-const CALLED = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }, callTime = k => SOUNDS[CALLED[k]]?.buf?.duration ?? 1.25, callFor = (card, m) => air(card) || card === 'mate' ? CALLED[m.sacType] || 'none' : 'none';
+const CALLED = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }, callTime = k => SOUNDS[CALLED[k]]?.buf?.duration ?? 1.25, callFor = (card, m) => air(card) || card === 'mate' || card === 'grab' ? CALLED[m.sacType] || 'none' : 'none';
 function soundsOf(sc) {
   const out = [];
   sc.L.forEach(x => {
     let id = x.o.sound ?? 'auto'; if (id === 'auto') id = callFor(x.card, x.m);
     const b = SOUNDS[id]?.buf; if (id === 'none' || !SOUNDS[id]) return;
-    const d = b ? b.duration : 1.4, at = air(x.card) || (x.card === 'mate' && BUILT_IN.includes(id)) ? x.h - d : x.h;
+    const d = b ? b.duration : 1.4, at = air(x.card) || ((x.card === 'mate' || x.grab) && BUILT_IN.includes(id)) ? x.h - d : x.h;
     out.push({ id, k: x.k, t: at + (x.o.soundShift || 0) / 1000, d });
   }); return out;
 }
@@ -3973,7 +3975,7 @@ function cameraKeys(sc) {
   const add = (t, f, ph, ro, e) => ks.push({ t, v: [...f, ph, ro], e });
   let cur = [4, 4.1, 13.4]; add(0, cur, 10, sc.rush.length ? -4 : -5, 'io'); if (sc.rush.length) add(sc.rushEnd, fit(4, 4.2, 9.6), 17, 4, 'in');
   L.forEach((x, i) => {
-    const sgn = i % 2 ? 1 : -1, kg = kingAt(x.h), near = hypot(kg[0] - x.to[0], kg[1] - x.to[1]) < 5.2, pts = [x.to];
+    const sgn = i % 2 ? 1 : -1, kg = kingAt(x.h), near = hypot(kg[0] - x.to[0], kg[1] - x.to[1]) < (x.grab ? 3.4 : 5.2), pts = [x.to];
     if (x.fork) pts.push(...x.fork.map(q => q.sq)); if (x.pin) pts.push(x.pin.a.sq, x.pin.b.sq); if (x.check) pts.push(x.check, ...x.src.filter(s => x.beams || x.src.length > 1 || hypot(s[0] - x.check[0], s[1] - x.check[1]) < 3.4)); if (near && x.m.color !== foe && !x.fork && !x.pin) pts.push(kg);
     const set = frame(pts, x.check ? 4.7 : 5.4); if (x.check && !x.beams && !x.fork && x.src.length < 2) { const q = v(x.check), f = fit(lerp(set[0], q[0], .3), lerp(set[1], q[1], .3), set[2]); set[0] = f[0]; set[1] = f[1]; }
     const hug = x.beams ? 0 : x.check ? .28 : .55, tight = x.beams ? set : x.dbl ? frame([x.to, x.check], 4.9) : fit(lerp(set[0], v(x.to)[0], hug), lerp(set[1], v(x.to)[1] - .2, hug), max(4.4, set[2] * (x.check ? .9 : .8)));
@@ -3983,7 +3985,8 @@ function cameraKeys(sc) {
       add(sc.op.any && !i ? r0 - .1 * beat : max(.9, r0 - 1.2 * beat), pre, 18, 2, 'io'); add(r0, [pre[0], pre[1], pre[2] * .95], 20, -2, 'io');
       if (wait) add(x.h - (x.kind === 'n' ? x.rise / 3 : .22), fit(pre[0], pre[1], pre[2] * .94), 21, -4, 'io'); else add(x.h - .2, fit(lerp(pre[0], v(x.to)[0], .5), v(x.to)[1] - .1, max(4.9, pre[2] * .82)), 23, -5, 'io');
     } else if (x.lead != null) {                                       // hold the breath on the king, then the blow
-      const pre = frame([x.from, x.to, kg], 6.4), t0 = max(ks.at(-1).t + .3, x.lead + .4); add(t0, pre, 20, 1, 'io'); if (x.h - .26 > t0 + .1) add(x.h - .26, fit(pre[0], pre[1], pre[2] * .96), 22, sgn * 2, 'io');
+      if (x.grab) { add(max(ks.at(-1).t + .12, x.lead + .28), frame([x.to], 4.3), 22, 3, 'out'); if (x.h - .9 > x.lead + .4) add(x.h - .9, frame([x.to], 4), 23, 1, 'io'); }
+      const pre = x.grab ? frame([x.from, x.to], 5) : frame([x.from, x.to, kg], 6.4), t0 = x.grab ? max(ks.at(-1).t + .2, x.h - .5) : max(ks.at(-1).t + .3, x.lead + .4); add(t0, pre, 20, 1, 'io'); if (x.h - .26 > t0 + .1) add(x.h - .26, fit(pre[0], pre[1], pre[2] * .96), 22, sgn * 2, 'io');
     } else { const mid = [lerp(cur[0], tight[0], .35), lerp(cur[1], tight[1], .35), lerp(cur[2], max(tight[2], 5.6), .5)]; add(max(ks.at(-1).t + .05, x.h - .12), i ? mid : frame([x.from, x.to], 7), 18, sgn, 'io'); }
     add(x.h, tight, 23, sgn * (air(x.card) ? 6 : 3.4), 'in'); add(x.h + .75 * beat, [set[0], set[1], set[2] * 1.05], 19, -sgn * 2, 'out');
     if (x.card === 'flee' || x.card === 'ring') add(x.h + 1.0 * beat, frame([kg, ...x.fire.map(q => q.sq)], 5), 21, sgn * 1.5, 'io');
@@ -3991,7 +3994,7 @@ function cameraKeys(sc) {
   });
   const last = L.at(-1);
   if (last.m.mate) { const k = last.check, close = frame([k], 4.7), f = last.fall[1] / beat, i = ks.findIndex(q => q.t > last.h + 1.2 * beat); if (i > 0) ks.splice(i); add(last.h + (last.beams ? 1.5 : 1.3) * beat, frame([k, ...(last.lead != null ? last.fire.map(q => q.sq) : [last.to])], last.lead != null ? 5 : 6), 20, -1, 'io'); if (!sc.party || last.h + (f + .9) * beat < sc.party - 1.3 * beat) add(last.h + (f + .9) * beat, close, 22, 3, 'io'); add(max(last.h + (f + .95) * beat, sc.fin - (sc.party ? 1.25 * beat : -.05)), [close[0], close[1], close[2] * .95], 22, 1, 'io'); }
-  else add(sc.fin - (sc.party ? 1.25 * beat : -.05), frame([last.to, ...(last.check ? [last.check] : [])], 6.4), 20, 1, 'io');
+  else add(sc.fin - (sc.party ? 1.25 * beat : -.05), frame([last.to, ...(last.check ? [last.check] : []), ...(last.grab && hypot(kingAt(last.h)[0] - last.to[0], kingAt(last.h)[1] - last.to[1]) < 3.4 ? [kingAt(last.h)] : [])], last.grab ? 5 : 6.4), 20, 1, 'io');
   if (sc.party) for (let b = 0; b < sc.bars; b++) {                  // the dance is filmed from the same side, close on every second bar
     const s = q => sc.party + (b * 4 + q) * beat, big = b % 3 === 1;
     if (big) { add(s(0), [4, 2.95, 7.6], 23, -2, 'in'); add(s(1), [4, 2.95, 8.2], 22, 0, 'out'); add(s(3.7), [4, 2.95, 7.6], 23, 3, 'io'); } else { add(s(0), [4, 3.1, b ? 10.6 : 11], 18, -2, 'io'); add(s(3.5), [4, 3.05, 10], 20, 2, 'io'); }
@@ -4004,7 +4007,7 @@ function cameraKeys(sc) {
 const CALM = .5;                                                      // beats: the short stop before a sacrifice rises
 /* How many earlier moves can be rushed through before ply a */
 const openOf = (S, a) => { const n = min(S.rush || 0, a); return { n, any: n > 0 }; };
-const openTail = (card, rise) => air(card) ? rise + CALM : card === 'reveal' || card === 'mate' ? 2 : CALM + .5;
+const openTail = (card, rise) => air(card) ? rise + CALM : led(card) ? 2 : CALM + .5;
 const openBeats = (op, card, rise) => openTail(card, rise) + op.n * .5 - .25 * min(4, floor(op.n / 2));
 const openMin = (op, card, rise) => openTail(card, rise) + 1;
 /* Gaps between the rushed moves, in beats: they start even and halve from the end until everything fits */
@@ -4041,6 +4044,7 @@ const STYLE = {
   n: { rise: 3, height: 1.3, drop: .17, col: 'pink', hit: 'pink', shake: 2, shape: 'jump' }
 };
 const air = card => card === 'launch' || card === 'promo';             // both hang in the air and land on the beat
+const led = card => card === 'reveal' || card === 'mate' || card === 'grab';   // the light goes out first, then the blow
 const under = m => !!m.promo && m.promo !== 'q';
 const styleOf = m => STYLE[m.sacType] || STYLE.q, riseOf = (m, o) => o?.rise ?? (o?.card === 'promo' ? under(m) ? 4 : 3 : styleOf(m).rise);
 /* Where the thrown piece c is at second t while the move m runs; null once it has landed for good */
@@ -4169,6 +4173,11 @@ function pieceBase(sc, p, t) {
     const u = (t - h + m.d) / m.d; if (u <= 0) break;
     if (u < 1) { const q = u ** 2.2; x = lerp(m.a[0], m.b[0], q); y = lerp(m.a[1], m.b[1], q); z = .9 * q * (1 - q) * (type === 'n' ? 2.4 : 1.1); act = .6; break; }
     [x, y] = m.b; const w = t - h; if (w < 1) sq += .6 * dcos(8, w, 26);
+  }
+  if (p.cap != null && L[p.cap].grab) {                              // the prey: pale and shaking, then off past the camera
+    const c = L[p.cap], w = t - c.h, v = w - .12;
+    if (w >= 0) { if (v > .85) return null; if (v < 0) return { p, type, x: x + .05 * sin(t * 160), y, z: 0, rot: 6 * sin(t * 120), sq: 2.6, al: 1, act: 1, gs: 1.08, white: .8 }; const s = c.k % 2 ? -1 : 1; return { p, type, x: x + s * 1.1 * v, y: y - .5 * v * (sc.S.side === 'b' ? -1 : 1), z: min(2.6, 5.5 * v), rot: 520 * v * s, sq: 0, al: clamp((.85 - v) / .25), act: 1, gs: 1.05 + 4.2 * v ** 1.3, white: .5 * exp(-8 * v) }; }
+    if (t > c.lead) { const u = clamp((t - c.lead) / .15), k = clamp((t - c.lead) / (c.h - c.lead)); x += (.014 + .03 * k) * u * sin(t * 104); y += .012 * u * sin(t * 91); sq += .28 * u * (1 + sin(t * 23) * .3); gs = 1 - .07 * u; white = .30 * u + .12 * k; const j = t - c.lead; if (j < .3) z += 1.5 * (j / .3) * (1 - j / .3); act = .5 * u; return { p, type, x, y, z, rot: 3 * sin(t * 61) * k, sq, al, act, gs, white }; }
   }
   if (p.cap != null && t >= L[p.cap].h) {
     const c = L[p.cap], w = t - c.h; if (w > 1.25) return null; const n = hypot(c.to[0] - c.from[0], c.to[1] - c.from[1]) || 1, side = c.k % 2 ? -1 : 1, dx = (c.to[0] - c.from[0]) / n, dy = (c.to[1] - c.from[1]) / n;
@@ -4313,7 +4322,7 @@ function render(cv, sc, t) {
     if (s) for (let i = 0; i < 22; i++) { const v = ((t - q0) * (.9 + .5 * (i % 3)) + i * .137) % 1, an = i * 2.399 + v * 1.5, r = 2.3 * (1 - v) ** 1.4 + .1, [X, Y, d] = P3(s.x + cos(an) * r, s.y + sin(an) * r * .8, s.z + .35 + (i % 5 - 2) * .22 * (1 - v)), R = .035 * F / d * (.5 + v); if (t < q0) break; c.fillStyle = css(mixc(col, [255, 255, 255], .5), u * clamp(v * 4)); c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); G.fillStyle = css(col, .6 * u * clamp(v * 4)); G.beginPath(); G.arc(X, Y, R * 2.2, 0, 7); G.fill(); }
     c.globalCompositeOperation = 'source-over';
   }
-  L.forEach(x => { const u = (t - x.h) / (air(x.card) ? .65 : .5); if (u < 0 || u >= 1) return; c.globalCompositeOperation = 'lighter'; const big = x.check || x.fork || x.pin ? 1 : .55, col = x.kind ? COL[x.hit] : x.check ? COL.red : x.fork || x.pin ? COL.gold : COL.warm; if (air(x.card)) { ring(x.to[0], x.to[1], .4 + eout(u) * 4, .30 * (1 - u) + .01, col, .8 * (1 - u)); ring(x.to[0], x.to[1], .4 + eout(clamp(u - .1)) * 5.9, .12 * (1 - u) + .01, [255, 255, 255], .7 * (1 - u)); } else ring(x.to[0], x.to[1], .4 + eout(u) * 2.6 * big, .16 * (1 - u) * big + .01, col, .65 * (1 - u) * big); c.globalCompositeOperation = 'source-over'; });
+  L.forEach(x => { const u = (t - x.h) / (air(x.card) ? .65 : .5); if (u < 0 || u >= 1) return; c.globalCompositeOperation = 'lighter'; const big = x.grab ? 1.5 : x.check || x.fork || x.pin ? 1 : .55, col = x.kind ? COL[x.hit] : x.grab ? COL.gold : x.check ? COL.red : x.fork || x.pin ? COL.gold : COL.warm; if (air(x.card)) { ring(x.to[0], x.to[1], .4 + eout(u) * 4, .30 * (1 - u) + .01, col, .8 * (1 - u)); ring(x.to[0], x.to[1], .4 + eout(clamp(u - .1)) * 5.9, .12 * (1 - u) + .01, [255, 255, 255], .7 * (1 - u)); } else ring(x.to[0], x.to[1], .4 + eout(u) * 2.6 * big, .16 * (1 - u) * big + .01, col, .65 * (1 - u) * big); c.globalCompositeOperation = 'source-over'; });
   if (now) {
     const stop = min(now.h + 1.4 * beat, next ? next.h - next.d : 1e9);
     if (now.check && !now.fork && !now.strike && !now.dbl) now.src.forEach((s, i) => { if (!now.beams || !now.beams.some(b => b + '' === s + '')) arrow(s, now.check, now.h + .10 + i * .15, now.m.mate ? now.h + (now.lead != null ? .8 * beat : now.fall[1]) : now.fire.length ? min(stop, now.fire[0].t) : stop); });
@@ -4332,6 +4341,7 @@ function render(cv, sc, t) {
     const w = t - now.h, k = now.check, n = hypot(k[0] - b[0], k[1] - b[1]), ux = (k[0] - b[0]) / n, uy = (k[1] - b[1]) / n, tip = lerp(.6, n, clamp(w / .16)), a = max(clamp(w / .03) * exp(-2.6 * max(0, w - .25)), .32 * (1 - clamp((w - now.fall[1]) / .3))), A = [b[0] + ux * .45, b[1] + uy * .45], B = [b[0] + ux * tip, b[1] + uy * tip], f = (.45 + .55 * a) * (1 + .1 * sin(t * 90));
     c.globalCompositeOperation = 'lighter'; stroke(G, A, B, .58 * f, COL.red, a); stroke(c, A, B, .46 * f, COL.red, .55 * a); c.globalCompositeOperation = 'source-over'; stroke(c, A, B, .26 * f, [255, 115, 64], .95 * a); stroke(c, A, B, .11 * f, [255, 247, 224], a); sparks(k, w - .16, 30, .7, 2.8, .32);
   });
+  if (now && now.grab) sparks(now.to, t - now.h - .02, 34, .7, 2.8, .30);
   if (now && now.card === 'mate') sparks(now.check, t - now.h - .06, 30, .7, 2.6, .30);
   // shadows
   const lift = lerp(.40, .17, cam.L), dn = cam.fl ? -1 : 1;
@@ -4355,15 +4365,15 @@ function render(cv, sc, t) {
         c.globalCompositeOperation = 'lighter'; stroke(G, A, B, .38 * f, col, .85 * a); stroke(c, A, B, .29 * f, col, .5 * a); c.globalCompositeOperation = 'source-over'; stroke(c, A, B, .17 * f, i ? [255, 104, 72] : [255, 208, 110], .95 * a); stroke(c, A, B, .07 * f, [255, 250, 236], a); sparks([k[0] + i * .013, k[1]], r.u - .08, i ? 30 : 16, .6, i ? 2.6 : 1.4, .28); });
       order.forEach(s => { if (s.p.id === now.kingPid || now.dbl.some(d => d.pid === s.p.id)) body(s); });
     }
-    const dead = !sc.party && now && now.m.mate && t > sc.end - 3 ? now : null, lit = ld || dead; if (lit && !nl) { c.globalCompositeOperation = 'lighter'; const ids = ld ? [ld.kingPid, ld.pid] : [dead.kingPid]; ids.forEach((id, i) => { const s = pos[id]; if (!s) return; const [X, Y, d] = P3(s.x, s.y), R = (i ? 1.05 : 1.2) * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R), col = i ? COL.gold : [140, 191, 255]; gr.addColorStop(0, css(col, .45 * D)); gr.addColorStop(.45, css(col, .2 * D)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); }); c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (ids.includes(s.p.id)) body(s); }); }
+    const dead = !sc.party && now && now.m.mate && t > sc.end - 3 ? now : null, lit = ld || dead; if (lit && !nl) { c.globalCompositeOperation = 'lighter'; const ids = ld ? [ld.grab ? ld.cap : ld.kingPid, ld.pid] : [dead.kingPid]; ids.forEach((id, i) => { const s = pos[id]; if (!s) return; const [X, Y, d] = P3(s.x, s.y), R = (i ? 1.05 : 1.2) * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R), col = i ? COL.gold : [140, 191, 255]; gr.addColorStop(0, css(col, .45 * D)); gr.addColorStop(.45, css(col, .2 * D)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); }); c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (ids.includes(s.p.id)) body(s); }); }
   }
   if (t < sc.rushEnd) { const r = sc.rush.find(r => t < r.h && t > r.h - r.d), s = r && pos[r.pid]; if (s) for (const [dt, al] of [[.016, .34], [.034, .18]]) { const g = pieceCore(sc, s.p, t - dt); if (g) { g.al = al; body(g); } } }
   // sweat
-  Object.entries(faces).forEach(([id, f]) => { if (f.sw < .5) return; const s = pos[id], [X, Y, d] = P3(s.x, s.y - lift * dn, s.z), u = F / d, n = Math.round(f.sw) * 2; for (let i = 0; i < n; i++) { if (f.sw < 1.5 && !i) continue; const ph = (t / (f.sw < 2.5 ? .62 : .42) + i * .37) % 1, sd = i % 2 ? 1 : -1, x = sd * (.30 + .34 * ph + .05 * i) * u, y = -(.50 + .55 * ph - .95 * ph * ph) * u; c.save(); c.translate(X + x * cam.ca - y * cam.sa, Y + x * cam.sa + y * cam.ca); c.rotate(sd * (30 + 60 * ph) * PI / 180); dropShape(c, .045 * u, clamp(ph / .12) * clamp((1 - ph) / .3)); c.restore(); } });
+  const prey = ld && ld.grab ? { [ld.cap]: { sw: 3 } } : {}; Object.entries({ ...faces, ...prey }).forEach(([id, f]) => { if (f.sw < .5) return; const s = pos[id], [X, Y, d] = P3(s.x, s.y - lift * dn, s.z), u = F / d, n = Math.round(f.sw) * 2; for (let i = 0; i < n; i++) { if (f.sw < 1.5 && !i) continue; const ph = (t / (f.sw < 2.5 ? .62 : .42) + i * .37) % 1, sd = i % 2 ? 1 : -1, x = sd * (.30 + .34 * ph + .05 * i) * u, y = -(.50 + .55 * ph - .95 * ph * ph) * u; c.save(); c.translate(X + x * cam.ca - y * cam.sa, Y + x * cam.sa + y * cam.ca); c.rotate(sd * (30 + 60 * ph) * PI / 180); dropShape(c, .045 * u, clamp(ph / .12) * clamp((1 - ph) / .3)); c.restore(); } });
   // badge
   if (now && now.badge) { const s = pos[now.pid]; if (s) { const pop = back((t - now.h - .03) / .24, 2.6) * clamp(((next ? next.h : sc.end) - t) / .1), [X0, Y0, d] = P3(s.x, s.y - lift * dn, s.z), u = F / d, r = .235 * u * pop, ox = .40 * u, oy = -.84 * u; let X = X0 + ox * cam.ca - oy * cam.sa, Y = Y0 + ox * cam.sa + oy * cam.ca; X = clamp(X, r * 1.2 + 14, W - r * 1.2 - 14); if (r > 1) { const col = now.badge === '!!' ? COL.teal : now.badge === '!' ? [92, 139, 176] : [240, 154, 88]; G.fillStyle = css(col, .55); G.beginPath(); G.arc(X, Y, r * 1.4, 0, 7); G.fill(); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(X, Y + r * .08, r * 1.07, 0, 7); c.fill(); c.fillStyle = css(col); c.beginPath(); c.arc(X, Y, r, 0, 7); c.fill(); c.lineWidth = r * .13; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#fff'; c.font = `900 ${r * 1.4}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.fillText(now.badge, X, Y + r * .5); } } }
   // loss number
-  if (set.numbers) L.forEach(x => { const pv = L[x.k - 1]; if (!pv || !air(pv.card) || x.cap !== pv.pid) return; const u = (t - x.h) / 1.05; if (u < 0 || u >= 1) return; const [X, Y, d] = P3(x.to[0], x.to[1] + .85 * dn), un = F / d, sz = .62 * un * back(u / .16, 2.4), al = clamp((1 - u) / .3); c.font = `900 ${sz}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; const y = Y - .55 * un * eout(u), xx = clamp(X, sz * .8, W - sz * .8); c.lineWidth = sz * .16; c.strokeStyle = `rgba(26,0,0,${.9 * al})`; c.strokeText('-' + VAL[x.m.captured], xx, y); c.fillStyle = `rgba(255,69,56,${al})`; c.fillText('-' + VAL[x.m.captured], xx, y); });
+  if (set.numbers) L.forEach(x => { const pv = L[x.k - 1]; if (!x.grab && (!pv || !air(pv.card) || x.cap !== pv.pid)) return; const u = (t - x.h - (x.grab ? .12 : 0)) / (x.grab ? 1.4 : 1.05); if (u < 0 || u >= 1) return; const [X, Y, d] = P3(x.to[0], x.to[1] + .85 * dn), un = F / d, sz = (x.grab ? 1.15 : .62) * un * back(u / .16, 2.4), al = clamp((1 - u) / .3); c.font = `900 ${sz}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; const y = Y - .55 * un * eout(u), xx = clamp(X, sz * .8, W - sz * .8); c.lineWidth = sz * .16; c.strokeStyle = `rgba(26,0,0,${.9 * al})`; c.strokeText('-' + VAL[x.m.captured], xx, y); c.fillStyle = `rgba(255,69,56,${al})`; c.fillText('-' + VAL[x.m.captured], xx, y); });
   // sparks and dust
   L.forEach(x => { if (!air(x.card)) return; const w = t - x.h; if (w < 0 || w > 1.2) return; PART.forEach(([an, vr, vz, sz, lf]) => { if (w > lf) return; const r = vr * (1 - exp(-2.6 * w)) / 2.6, [X, Y, d] = P3(x.to[0] + cos(an) * r, x.to[1] + sin(an) * r, .1 + vz * w * .4), R = sz * F / d * (1 - w / lf); c.fillStyle = css(mixc(COL[x.hit], [255, 255, 255], .6)); c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); G.fillStyle = css(COL[x.hit], .8); G.beginPath(); G.arc(X, Y, R * 2.4, 0, 7); G.fill(); }); });
   c.fillStyle = 'rgba(255,242,217,.16)'; DUST.forEach(([a, b, z, s], i) => { const [X, Y, d] = P3(a + .5 * sin(t * .4 + i), b + .4 * sin(t * .33 + i * 2), (z + t * .12 * s) % 3); c.beginPath(); c.arc(X, Y, .013 * F / d * s, 0, 7); c.fill(); });
@@ -4372,7 +4382,7 @@ function render(cv, sc, t) {
   G2.globalCompositeOperation = G3.globalCompositeOperation = 'copy'; G2.imageSmoothingQuality = G3.imageSmoothingQuality = 'high'; G2.drawImage(glowC, 0, 0, 68, 120); G3.drawImage(g2, 0, 0, 34, 60); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .34; c.drawImage(glowC, 0, 0, W, H); c.globalAlpha = .42; c.drawImage(g2, 0, 0, W, H); c.globalAlpha = .55; c.drawImage(g3, 0, 0, W, H); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   VIG = VIG || vignette(); c.drawImage(VIG, 0, 0, W, H);
   if (party) { const a = .22 * exp(-16 * (t - sc.party)); if (a > .01) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); } }
-  if (now && (air(now.card) || now.m.mate)) { const a = .30 * exp(-18 * (t - now.h)); if (a > .01) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); } }
+  if (now && (air(now.card) || now.m.mate || now.grab)) { const a = .30 * exp(-18 * (t - now.h)); if (a > .01) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); } }
 }
 function chains(g, u, hold) {                                        // two strands of links across the pinned piece, closed by a lock
   g.globalAlpha = hold; const link = (x, y, a, i) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); if (i % 2) g.ellipse(0, 0, 58, 34, 0, 0, 7); else g.ellipse(0, 0, 58, 13, 0, 0, 7); g.lineWidth = 38; g.strokeStyle = '#1d2226'; g.stroke(); g.lineWidth = 21; g.strokeStyle = '#d5dde0'; g.stroke(); g.restore(); };
@@ -4609,7 +4619,7 @@ function stepper(label, val, show, d, fn, lo, hi) { return line(label, el('div',
 function drawMoves() { $('moves').replaceChildren(...sc.L.map(x => { const b = el('button', { onclick: () => pick(x.m.i, true) }, el('i', { className: x.card }), el('b', { textContent: moveNo(x.m) }), el('span', { textContent: x.card === 'move' ? '' : CARD[x.card].n })); if (x.m.i === sel) b.setAttribute('aria-current', true); return b; })); }
 function drawAct() {
   if (sel < st.range[0] || sel > st.range[1]) sel = st.range[0]; const x = sc.L.find(x => x.m.i === sel), p = x.m, o = st.moves[sel] || {}, box = $('t-act'), i = sel, set = (k, v, t) => change(() => { if (v === undefined) delete M(i)[k]; else M(i)[k] = v; if (k === 'beats') delete M(i).auto; }, t && t + i);
-  const can = { move: 1, launch: p.type !== 'k', promo: !!p.promo, fork: !!p.fork, pin: !!p.pin, double: p.check && !p.mate && p.src.length > 1, flee: p.check && !p.mate && p.closed.length > 0, ring: p.check && !p.mate && p.closed.length > 2, mate: p.mate, reveal: p.mate && revealed(p).length > 0 }, press = (b, v) => (b.setAttribute('aria-pressed', v), b);
+  const can = { move: 1, launch: p.type !== 'k', promo: !!p.promo, fork: !!p.fork, pin: !!p.pin, double: p.check && !p.mate && p.src.length > 1, grab: !p.mate && ['q', 'r'].includes(p.captured), flee: p.check && !p.mate && p.closed.length > 0, ring: p.check && !p.mate && p.closed.length > 2, mate: p.mate, reveal: p.mate && revealed(p).length > 0 }, press = (b, v) => (b.setAttribute('aria-pressed', v), b);
   const go = (k, t, d, off) => { const b = el('button', { className: 'ic', ariaLabel: t, title: t, disabled: off, onclick: () => pick(i + d, true) }); b.append(icon(k)); return b; };
   const kids = [el('div', { className: 'mh' }, el('h2', { textContent: moveNo(p) }), go('prev', '이전 수', -1, i <= st.range[0]), go('next', '다음 수', 1, i >= st.range[1]))];
   kids.push(el('div', { className: 'pills' }, ...Object.entries(CARD).filter(([k]) => can[k]).map(([k, c]) => press(el('button', { title: c.d, onclick: () => { change(() => { M(i).card = k; delete M(i).rise; delete M(i).height; if (k !== 'flee') delete M(i).tries; delete M(i).beats; delete M(i).auto; }); seek(loopA(sc.L.find(q => q.m.i === i))); } }, ...(k === 'move' ? [] : [el('i', { className: k })]), c.n), x.card === k))));

@@ -7,6 +7,7 @@ const STYLE = {
   n: { rise: 3, height: 1.3, drop: .17, col: 'pink', hit: 'pink', shake: 2, shape: 'jump' }
 };
 const air = card => card === 'launch' || card === 'promo';             // both hang in the air and land on the beat
+const led = card => card === 'reveal' || card === 'mate' || card === 'grab';   // the light goes out first, then the blow
 const under = m => !!m.promo && m.promo !== 'q';
 const styleOf = m => STYLE[m.sacType] || STYLE.q, riseOf = (m, o) => o?.rise ?? (o?.card === 'promo' ? under(m) ? 4 : 3 : styleOf(m).rise);
 /* Where the thrown piece c is at second t while the move m runs; null once it has landed for good */
