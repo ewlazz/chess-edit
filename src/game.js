@@ -102,8 +102,9 @@ function suggestCards(g, a, b, marks, threats) {
   // a check is one quick strike, unless the king is really being chased across the board
   s.forEach(p => { if (isAlien(p)) cards[p.i] = 'alien'; });
   const all = s.filter(p => p.check && !p.mate && p.color === hero), checks = all.filter(p => !cards[p.i] && p.closed.length), k0 = all[0] && sqC(all[0].king), k1 = all.length && sqC(all.at(-1).king);
+  const shot = s.find(p => cards[p.i] === 'alien'); if (shot) all.forEach(p => { if (p.i > shot.i && !cards[p.i] && isLaser(p)) cards[p.i] = 'laser'; });
   const chase = all.length >= 4 && hypot(k1[0] - k0[0], k1[1] - k0[1]) >= 4, ring = [...checks].reverse().find(p => p.exits === 1 && p.closed.length >= 4);
-  if (chase) checks.forEach(p => { cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
+  if (chase) checks.forEach(p => { if (cards[p.i] !== 'laser') cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
   all.forEach(p => { if (p.src.length > 1 && cards[p.i] !== 'launch' && !chase) cards[p.i] = 'double'; });
   s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
   if (threats) s.filter(p => p.color === hero && threats[p.i] && (!cards[p.i] || cards[p.i] === 'fork' || cards[p.i] === 'pin')).slice(-3).forEach(p => { cards[p.i] = 'threat'; });
