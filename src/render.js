@@ -26,11 +26,13 @@ function punch(sc, t, dec = 8) {                                    // how hard 
   const s = t + sc.songAt, K = sc.S.kicks; if (K && K.length) { let lo = 0, hi = K.length - 1, j = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (K[m].t <= s) { j = m; lo = m + 1; } else hi = m - 1; } return j < 0 ? 0 : K[j].v * exp(-dec * (s - K[j].t)); }
   const u = ((t - sc.align.h) / sc.beat % 1 + 1) % 1 * sc.beat; return .7 * exp(-dec * u);
 }
-function camAt(sc, t) {
+function camAt(sc, t, near = 0) {
   const ks = sc.keys; let i = 0; while (i < ks.length - 2 && t >= ks[i + 1].t) i++;
   const a = ks[i], b = ks[i + 1], u0 = clamp((t - a.t) / max(1e-3, b.t - a.t)), u = b.e === 'in' ? u0 ** 2.4 : b.e === 'out' ? eout(u0, 3.4) : ss(u0), v = a.v.map((q, j) => lerp(q, b.v[j], u));
+  if (near) { const z = sc.L.at(-1), k = z.check || z.to, q = sc.S.side === 'b' ? [8 - k[0], 8 - k[1]] : k, w = t - sc.flash.at; [q[0], q[1] - .35, 4.2 - .9 * w, 20, 5 - 8 * w].forEach((n, i) => { v[i] = lerp(v[i], n, near); }); }
   v[2] *= 1 - .022 * punch(sc, t); let sx = 4 * sin(t * 1.7), sy = 5 * sin(t * 1.3), sr = 0;
   sc.L.forEach(x => { const w = x.card === 'launch' ? 1.7 : x.lead != null ? 2 : x.m.mate ? 1.4 : .5, d = t - x.h; if (d >= 0 && d < .9) { const q = w * exp(-6.5 * d); sx += q * sin(d * 70) * 15; sy += q * sin(d * 82) * 20; sr += q * sin(d * 57) * .8; }
+    if (!x.k) sc.rush.forEach(r => { const e = t - r.h; if (e >= 0 && e < .3) { const q = (3 + 9 * r.u) * exp(-12 * e); sx += q * sin(e * 90 + r.h * 9); sy += q * sin(e * 110); } });
     x.runs.forEach(r => { const e = t - r.t; if (e >= 0 && e < .4) { sx += 6 * exp(-9 * e) * sin(e * 80); sy += 6 * exp(-9 * e) * sin(e * 95); } });
     if (x.card === 'launch' && t > x.h - x.rise && t < x.h) { const r = clamp((t - x.h + x.rise) / .9); sx += r * 3.2 * sin(t * 91); sy += r * 3.2 * sin(t * 77); } });
   const ph = v[3] * PI / 180, an = (v[4] + sr) * PI / 180, cp = cos(ph), sp = sin(ph), ca = cos(an), sa = sin(an), fl = sc.S.side === 'b', D = v[2], ox = W / 2 + sx, oy = H * .49 + sy;
@@ -39,13 +41,14 @@ function camAt(sc, t) {
 }
 function pieceCore(sc, p, t) {
   let [x, y] = p.sq, z = 0, rot = 0, sq = 0, al = 1, act = 0; const { beat, L } = sc;
+  if (p.gone && t > sc.rushEnd + .5) return null; if (sc.rush.length && t < sc.rushEnd + .5) { const r = rushAt(p, t); if (!r) return null; ({ x, y, z, rot, sq, al } = r); }
   let type = p.type; p.turn.forEach(q => { if (t >= q.t) type = q.type; });
   for (const m of p.moves) {
     const c = L[m.k], h = m.h;
     if (c.card === 'launch' && c.pid === p.id) {
       const q0 = h - c.rise, q1 = h - .17, hx = m.b[0] - .12, hy = m.b[1] + .25;
-      if (t < q0 - 2 * beat) break;
-      if (t < q1) { const tr = clamp((t - q0 + 1.5 * beat) / .6); const u = ss((t - q0) / (q1 - q0)), w = ss((t - q0 - .15) / (q1 - q0 - .15)); x = lerp(x, hx, w) + .012 * tr * sin(t * 97); y = lerp(y, hy, w) + .012 * tr * sin(t * 83); z = c.height * u; rot = -9 * u * sin((t - q0) * 4.2); act = max(u, .25 * tr); for (let i = 0; i < 4; i++) { const w2 = t - q0 + (4 - i) * beat * .5; if (w2 >= 0 && w2 < .4) sq += .4 * dcos(9, w2, 24); } break; }
+      if (t < q0 - (c.eve > 1.4 * beat ? 2 * beat : c.eve)) break;
+      if (t < q1) { const tr = clamp((t - q0 + c.eve) / .6); const u = ss((t - q0) / (q1 - q0)), w = ss((t - q0 - .15) / (q1 - q0 - .15)); x = lerp(x, hx, w) + .012 * tr * sin(t * 97); y = lerp(y, hy, w) + .012 * tr * sin(t * 83); z = c.height * u; rot = -9 * u * sin((t - q0) * 4.2); act = max(u, .25 * tr); for (let i = 0; i < 4; i++) { const w2 = t - q0 + (4 - i) * beat * .5; if ((4 - i) * beat * .5 > c.eve + .5 * beat) continue; if (w2 >= 0 && w2 < .4) sq += .4 * dcos(9, w2, 24); } break; }
       if (t < h) { const v = (t - q1) / .17; z = c.height * (1 - v ** 2.2) + .25 * sin(PI * v); x = lerp(hx, m.b[0], v); y = lerp(hy, m.b[1], v); rot = 10 * (1 - v); act = 1; break; }
       [x, y] = m.b; const w = t - h; if (w < 1) sq += 1.15 * dcos(8, w, 24); act = exp(-2 * w); continue;
     }
@@ -95,7 +98,7 @@ function faceAt(sc, c, t, pos) {
   const Fs = sc.faces[c]; let i = 0; while (i < Fs.length - 1 && Fs[i + 1].t <= t) i++;
   const cur = Fs[i], pr = Fs[max(0, i - 1)], u = ss((t - cur.t) / .13), A = faceVec(pr.f), B = faceVec(cur.f), f = {}; FK.forEach(k => f[k] = lerp(A[k], B[k], u)); f.xx = B.xx && u > .5; f.bub = B.bub;
   const w = t - cur.t; if (cur.f === 'fear' || cur.f === 'surprise') f.es += .26 * exp(-6 * w); if (f.tg > .5 && !f.xx) { f.mo += .2 * sin(t * 18); f.ld += .06 * sin(t * 13); }
-  f.px = 0; f.py = 0; let look = null; for (let j = i; j >= 0 && !look; j--) if (Fs[j].look != null) look = Fs[j].look;
+  f.px = 0; f.py = 0; let look = null; const run = t < sc.rushEnd && sc.rush.find(r => t < r.h + .02); if (run && run.pid !== pos.me.p.id) look = run.pid; for (let j = i; j >= 0 && !look; j--) if (Fs[j].look != null) look = Fs[j].look;
   if (look != null && !['blank', 'smug', 'sleep', 'ko'].includes(cur.f)) { const q = pos[look] || null; if (q) { let dx = q.x - pos.me.x, dy = pos.me.y - q.y - q.z * .55; if (sc.S.side === 'b') { dx = -dx; dy = -(pos.me.y - q.y) - q.z * .55; } const n = hypot(dx, dy) || 1; f.px = dx / n * .76; f.py = dy / n * .76; } }
   const ck = sc.L.find(x => x.fire.length && x.check && x.kingPid === pos.me.p.id && t >= x.h && t < (sc.L[x.k + 1] ? sc.L[x.k + 1].h - sc.L[x.k + 1].d : sc.end + 9));
   if (ck && !f.xx) {
@@ -128,14 +131,15 @@ function drawFace(g, f, t, white) {
 }
 function dropShape(g, r, a) { g.beginPath(); g.moveTo(0, -r * 1.9); g.bezierCurveTo(r * .5, -r, r, -r * .5, r, r * .1); g.bezierCurveTo(r, r * 1.3, -r, r * 1.3, -r, r * .1); g.bezierCurveTo(-r, -r * .5, -r * .5, -r, 0, -r * 1.9); g.fillStyle = `rgba(115,204,255,${a})`; g.fill(); g.lineWidth = r * .22; g.strokeStyle = `rgba(30,64,97,${a * .9})`; g.stroke(); }
 
-function render(cv, sc, t) {
-  const c = cv.getContext('2d'), S = cv.width / W, set = sc.S, cam = camAt(sc, t), P3 = cam.p, kk = punch(sc, t, 7), { L, beat } = sc;
+function render(cv, sc, t) { drawScene(cv, sc, sceneTime(sc, t), closeUp(sc, t)); rewindLook(cv.getContext('2d'), cv, sc, t); }
+function drawScene(cv, sc, t, near = 0) {
+  const c = cv.getContext('2d'), S = cv.width / W, set = sc.S, cam = camAt(sc, t, near), P3 = cam.p, kk = punch(sc, t, 7), { L, beat } = sc;
   c.setTransform(S, 0, 0, S, 0, 0); G.setTransform(GW / W, 0, 0, GW / W, 0, 0); G.globalCompositeOperation = 'source-over'; G.globalAlpha = 1; G.fillStyle = '#000'; G.fillRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
-  const party = sc.party && t >= sc.party, dancing = sc.party && t >= sc.party - 1.25 * beat; let cur = -1; if (!party) L.forEach(x => { if (x.h <= t) cur = x.k; }); const now = L[cur], next = L[cur + 1], nl = L.find(x => x.card === 'launch' && t > x.h - x.rise - 1.6 * beat && t < x.h), ld = L.find(x => x.lead != null && t > x.lead && t < x.h);
+  const party = sc.party && t >= sc.party, dancing = !near && sc.party && t >= sc.party - 1.25 * beat; let cur = -1; if (!party) L.forEach(x => { if (x.h <= t) cur = x.k; }); const now = L[cur], next = L[cur + 1], nl = L.find(x => x.card === 'launch' && t > x.h - x.rise - x.eve - .02 && t < x.h), ld = L.find(x => x.lead != null && t > x.lead && t < x.h);
   const hold = now ? clamp(((next ? next.h - next.d * .5 : sc.party ? sc.party - .3 : sc.end + 9) - t) / .12) : 0;                       // effects of the last move fade as the next one starts
   // darkness: only the actors stay lit while a sacrifice hangs in the air
-  let D = .38 * (1 - ss((t + .02) / .35)); if (nl) D = max(D, .70 * clamp((t - nl.h + nl.rise + 1.2 * beat) / .22) * clamp((nl.h - t) / .02)); if (ld) D = max(D, .74 * clamp((t - ld.lead) / .25) * clamp((ld.h - t) / .03)); if (t > sc.end - .3) D = max(D, .5 * clamp((t - sc.end + .3) / .3));
-  const lc = nl ? COL[nl.col] : null, acc = lc && t > nl.h - nl.rise - 1.2 * beat ? lc : now && now.check ? COL.red : now && now.card === 'launch' ? COL.teal : now && (now.fork || now.pin) ? COL.gold : party ? COL[HUES[floor((t - sc.party) / beat) % 3]] : [120, 150, 130];
+  let D = sc.op.any ? 0 : .38 * (1 - ss((t + .02) / .35)); if (nl) D = max(D, .70 * clamp((t - nl.h + nl.rise + nl.eve - (sc.op.any && !nl.k ? 0 : .3 * beat)) / (sc.op.any && !nl.k ? .06 : .22)) * clamp((nl.h - t) / .02)); if (ld) D = max(D, .74 * clamp((t - ld.lead) / .25) * clamp((ld.h - t) / .03)); if (t > sc.end - .3) D = max(D, .5 * clamp((t - sc.end + .3) / .3));
+  const lc = nl ? COL[nl.col] : null, acc = lc && t > nl.h - nl.rise - nl.eve * .8 ? lc : now && now.check ? COL.red : now && now.card === 'launch' ? COL.teal : now && (now.fork || now.pin) ? COL.gold : party ? COL[HUES[floor((t - sc.party) / beat) % 3]] : [120, 150, 130];
   // backdrop
   { const [X, Y] = P3(4, 4), q = c.createRadialGradient(X, Y, 0, X, Y, 1500), b0 = [7, 9, 10]; q.addColorStop(0, css(mixc(b0, mixc([77, 107, 102], acc, .45), (.42 + .22 * kk) * (1 - .62 * D)))); q.addColorStop(1, css(b0)); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = q; c.fillRect(0, 0, W, H); }
   const poly = (g, pts, f) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = f; g.fill(); };
@@ -150,7 +154,8 @@ function render(cv, sc, t) {
   if (now) { const w = t - now.h, la = now.card === 'launch'; add(now.from, COL.yel, .42); add(now.to, la ? COL.teal : COL.yel, la ? .8 : .45); if (now.check) add(now.check, COL.red, .8 + .15 * sin(w * 16));
     if (now.fork) now.fork.forEach((q, i) => { const v = w - .1 - i * beat * .5; if (v > 0 && !(now.check && q.sq + '' === now.check + '')) add(q.sq, COL.red, (.52 + .30 * exp(-5 * v) + .22 * (floor(w / beat) % now.fork.length === i ? 1 : 0)) * hold); });
     if (now.pin) { const v = clamp((w - .1) / .12) * hold; add(now.pin.a.sq, COL.gold, .55 * v); add(now.pin.b.sq, COL.red, .6 * v); } }
-  if (nl) { const a = clamp((t - nl.h + nl.rise + 1.5 * beat) / .2); add(nl.from, COL.gold, .75 * a); if (!now || now.to + '' !== nl.to + '') add(nl.to, COL.red, .4 * a); }
+  if (t < sc.rushEnd + .05) { const r = sc.rush.findLast(r => r.h <= t); if (r) { add(r.from, COL.yel, .32); add(r.to, COL.yel, .5); } }
+  if (nl) { const a = clamp((t - nl.h + nl.rise + nl.eve) / .2); add(nl.from, COL.gold, .75 * a); if (!now || now.to + '' !== nl.to + '') add(nl.to, COL.red, .4 * a); }
   const N = 6, dots = sc.waves.map(w => { const d = t - w.t; return d >= 0 && d < w.r / w.sp + .25 ? { ...w, d, f: d * w.sp } : null; }).filter(Boolean);
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
     const q = gp([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]); if (max(q[0][0], q[1][0], q[2][0], q[3][0]) < -40 || min(q[0][0], q[1][0], q[2][0], q[3][0]) > W + 40 || max(q[0][1], q[1][1], q[2][1], q[3][1]) < -40 || min(q[0][1], q[1][1], q[2][1], q[3][1]) > H + 40) continue;
@@ -181,9 +186,9 @@ function render(cv, sc, t) {
     if (t < t0 || t >= t1) return; const al = clamp((t1 - t) / .1), g = 1 - 2 ** (-10 * clamp((t - t0) / .24)), dx = b[0] - a[0], dy = b[1] - a[1], n = hypot(dx, dy), ux = dx / n, uy = dy / n, tip = max(.75, (n - .3) * g), hb = tip - .36;
     both(gp([[-w, .34], [-w, hb], [-.22, hb], [0, tip], [.22, hb], [w, hb], [w, .34]].map(([s, v]) => [a[0] + ux * v - uy * s, a[1] + uy * v + ux * s])), col, .94 * al, .5 * al);
   };
-  const st = sc.P.map(p => pieceAt(sc, p, t)).filter(Boolean), pos = {}; st.forEach(s => pos[s.p.id] = s);
+  const st = sc.P.map(p => near ? pieceCore(sc, p, t) : pieceAt(sc, p, t)).filter(Boolean), pos = {}; st.forEach(s => pos[s.p.id] = s);
   // ---- the hanging sacrifice
-  if (nl) { arrow(nl.from, nl.to, nl.h - nl.rise - 1.5 * beat, nl.h - nl.rise + .1); const q0 = nl.h - nl.rise, s = pos[nl.pid], u = ss((t - q0) / .9);
+  if (nl) { arrow(nl.from, nl.to, nl.h - nl.rise - nl.eve, nl.h - nl.rise + .1); const q0 = nl.h - nl.rise, s = pos[nl.pid], u = ss((t - q0) / .9);
     if (t > q0 && s) { const col = COL[nl.col]; c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 14; i++) { const an = 2 * PI * i / 14 + t * 1.1, l = (3.2 + 1.2 * sin(i * 2.3 + t * 7)) * u, A = P3(s.x + cos(an) * .55, s.y + sin(an) * .55), B = P3(s.x + cos(an - .1) * l, s.y + sin(an - .1) * l), C2 = P3(s.x + cos(an + .1) * l, s.y + sin(an + .1) * l); if (l < .6) continue; const O = P3(s.x, s.y), gr = c.createRadialGradient(O[0], O[1], 0, O[0], O[1], l * F / O[2]); gr.addColorStop(0, css(col, .36 * u)); gr.addColorStop(1, css(col, 0)); poly(c, [A, B, C2], gr); poly(G, [A, B, C2], css(col, .10 * u)); }
       for (let i = 0; i < 3; i++) { const v = ((t - q0) * 1.7 + i / 3) % 1; ring(s.x, s.y, 2.6 * (1 - v) + .45, .05, col, .55 * v * u); } c.globalCompositeOperation = 'source-over'; } }
@@ -220,6 +225,7 @@ function render(cv, sc, t) {
     if (nl) { const kg = pos[vk], q = pos[nl.pid]; c.globalCompositeOperation = 'lighter'; for (const [s, r, col] of [[kg, 1, [140, 191, 255]], [q, 1.35, lc]]) if (s) { const [X, Y, d] = P3(s.x, s.y), R = r * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, css(col, .42 * D)); gr.addColorStop(.45, css(col, .2 * D)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); } c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (s.p.id === vk || s.p.id === nl.pid) body(s); }); }
     const dead = !sc.party && now && now.m.mate && t > sc.end - 3 ? now : null, lit = ld || dead; if (lit && !nl) { c.globalCompositeOperation = 'lighter'; const ids = ld ? [ld.kingPid, ld.pid] : [dead.kingPid]; ids.forEach((id, i) => { const s = pos[id]; if (!s) return; const [X, Y, d] = P3(s.x, s.y), R = (i ? 1.05 : 1.2) * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R), col = i ? COL.gold : [140, 191, 255]; gr.addColorStop(0, css(col, .45 * D)); gr.addColorStop(.45, css(col, .2 * D)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); }); c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (ids.includes(s.p.id)) body(s); }); }
   }
+  if (t < sc.rushEnd) { const r = sc.rush.find(r => t < r.h && t > r.h - r.d), s = r && pos[r.pid]; if (s) for (const [dt, al] of [[.016, .34], [.034, .18]]) { const g = pieceCore(sc, s.p, t - dt); if (g) { g.al = al; body(g); } } }
   // sweat
   Object.entries(faces).forEach(([id, f]) => { if (f.sw < .5) return; const s = pos[id], [X, Y, d] = P3(s.x, s.y - lift * dn, s.z), u = F / d, n = Math.round(f.sw) * 2; for (let i = 0; i < n; i++) { if (f.sw < 1.5 && !i) continue; const ph = (t / (f.sw < 2.5 ? .62 : .42) + i * .37) % 1, sd = i % 2 ? 1 : -1, x = sd * (.30 + .34 * ph + .05 * i) * u, y = -(.50 + .55 * ph - .95 * ph * ph) * u; c.save(); c.translate(X + x * cam.ca - y * cam.sa, Y + x * cam.sa + y * cam.ca); c.rotate(sd * (30 + 60 * ph) * PI / 180); dropShape(c, .045 * u, clamp(ph / .12) * clamp((1 - ph) / .3)); c.restore(); } });
   // badge

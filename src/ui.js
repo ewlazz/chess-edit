@@ -4,7 +4,7 @@ const SAMPLES = ['1. d4 e6 2. Nf3 f5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6 Bxf6 6. e4 fx
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1',
   '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0'];
 const LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
-const fresh = pgn => ({ v: 3, dance: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: .25 });
+const fresh = pgn => ({ v: 3, dance: 0, open: 'none', pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: .25 });
 let st = fresh(SAMPLES[0]), game, sc, sel = 0, tab = 'act', T = 0, playing = false, looping = false, dirty = true, past = [], tag = '', tagT = 0, base = null, stopAt = 1e9, touched = false, pps = 50;
 const moveNo = p => (floor(p.i / 2) + 1) + (p.color === 'w' ? '. ' : '… ') + p.san, sec = t => floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'), M = i => (st.moves[i] = st.moves[i] || {});
 
@@ -20,7 +20,7 @@ function done() { made = null; base = JSON.stringify(st); try { localStorage.set
 function undo() { if (!past.length) return; st = JSON.parse(past.pop()); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); }
 function openPgn(text, keep) {
   const g = readPgn(text); game = g; if (keep) return; const s = fresh(text.trim());
-  st = { ...st, pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = g.plies[st.range[1]].mate ? 3 : 0; assign(true); matchMate();
+  st = { ...st, pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = g.plies[st.range[1]].mate ? 3 : 0; st.open = 'both'; assign(true); matchMate();
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card) ?? st.range[0]; T = 0;
 }
 const laterDrops = x => song.info.drops.map(d => d - sc.songAt).filter(d => d > sc.align.h + 8 * sc.beat && x.beats + (d - x.h) / sc.beat >= (x.lead != null ? 2 : x.rise ? x.rise / sc.beat + 1.5 : .5) && abs(d - x.h) <= 8.1 * sc.beat).sort((a, b) => abs(a - x.h) - abs(b - x.h));
@@ -35,7 +35,7 @@ function play(from) {
   if (looping) { const x = sc.L.find(x => x.m.i === sel); if (x && (T < loopA(x) || T >= loopB(x) - .05)) T = loopA(x); }
   startAudio(sc, T); playing = true; $('playT').textContent = '멈춤'; $('playI').setAttribute('d', 'M3 1h4v16H3zM11 1h4v16h-4z');
 }
-const loopA = x => max(0, x.h - max(1.2, x.card === 'launch' ? x.rise + 1.5 * sc.beat : x.lead != null ? x.h - x.lead + .3 : 0)), loopB = x => min(sc.end, x.h + (sc.L[x.k + 1] ? max(1.4, sc.L[x.k + 1].h - x.h) : 9));
+const loopA = x => !x.k && sc.op.any ? 0 : max(0, x.h - max(1.2, x.card === 'launch' ? x.rise + 1.5 * sc.beat : x.lead != null ? x.h - x.lead + .3 : 0)), loopB = x => min(sc.end, x.h + (sc.L[x.k + 1] ? max(1.4, sc.L[x.k + 1].h - x.h) : 9));
 function pause() { stopAudio(); playing = false; stopAt = 1e9; dirty = true; $('playT').textContent = '재생'; $('playI').setAttribute('d', 'M4 1l13 8-13 8z'); }
 function seek(t) { if (job) return; touched = true; const was = playing; if (was) pause(); T = clamp(t, 0, sc.end); dirty = true; if (was) play(); }
 let res = 720, slow = 0, last = 0, gap = 16;
@@ -77,7 +77,9 @@ function drawAct() {
   const go = (k, t, d, off) => { const b = el('button', { className: 'ic', ariaLabel: t, title: t, disabled: off, onclick: () => pick(i + d, true) }); b.append(icon(k)); return b; };
   const kids = [el('div', { className: 'mh' }, el('h2', { textContent: moveNo(p) }), go('prev', '이전 수', -1, i <= st.range[0]), go('next', '다음 수', 1, i >= st.range[1]))];
   kids.push(el('div', { className: 'pills' }, ...Object.entries(CARD).filter(([k]) => can[k]).map(([k, c]) => press(el('button', { title: c.d, onclick: () => { change(() => { M(i).card = k; if (k !== 'launch') delete M(i).rise; if (k !== 'flee') delete M(i).tries; delete M(i).beats; }); seek(loopA(sc.L.find(q => q.m.i === i))); } }, ...(k === 'move' ? [] : [el('i', { className: k })]), c.n), x.card === k))));
-  const bt = v => String(+v.toFixed(2)) + '박'; kids.push(stepper('앞 수와의 간격', x.beats, bt, .5, v => set('beats', v, 'b'), x.card === 'launch' ? (o.rise ?? 3) + 1.5 : .5, 24));
+  const first = i === st.range[0], op = sc.op, low = max(x.card === 'launch' ? (o.rise ?? 3) + 1.5 : .5, first && op.any ? Math.ceil(openMin(op, x.card, o.rise ?? 3) * 2) / 2 : 0);
+  if (first) { const s = el('select', { id: 'opn', ariaLabel: '오프닝', onchange: e => { change(() => { st.open = e.target.value; delete M(i).beats; }); if (!playing) { seek(0); play(0); } } }, ...Object.entries(OPEN).filter(([k]) => (i > 0 || k === 'none' || k === 'flash') && (st.range[1] > i || k === 'none' || k === 'rush')).map(([k, n]) => el('option', { value: k, textContent: n }))); s.value = op.rush && op.flash ? 'both' : op.rush ? 'rush' : op.flash ? 'flash' : 'none'; kids.push(line('오프닝', s)); }
+  const bt = v => String(+v.toFixed(2)) + '박'; kids.push(stepper(first ? '첫 수까지' : '앞 수와의 간격', x.beats, bt, .5, v => set('beats', v, 'b'), low, 24));
   if (x.card === 'launch') kids.push(stepper('떠 있는 시간', o.rise ?? 3, bt, .5, v => change(() => { const m = M(i); m.rise = v; m.beats = max(x.beats, v + 1.5); }, 'r' + i), 1, 8), stepper('높이', x.height, v => v.toFixed(2), .25, v => set('height', v, 'h'), .75, 2.5),
     line('빛', el('div', { className: 'sw' }, ...[['gold', '금색'], ['teal', '청록'], ['red', '빨강'], ['pink', '분홍']].map(([k, n]) => press(el('button', { ariaLabel: n, title: n, style: `--s:${css(COL[k])}`, onclick: () => set('color', k) }, el('i')), x.col === k)))));
   if (x.card === 'flee' && p.closed.length > 1) kids.push(stepper('도망 시도', min(x.tries, p.closed.length), v => v + '번', 1, v => set('tries', v, 't'), 1, min(3, p.closed.length)));
@@ -87,7 +89,7 @@ function drawAct() {
   if (sc.sounds.some(s => s.k === x.k)) { const r = el('input', { type: 'range', id: 'shift', ariaLabel: '효과음 시점', min: -600, max: 600, step: 20, value: o.soundShift || 0 }), ou = el('output', { className: 'v', textContent: ((o.soundShift || 0) / 1000).toFixed(2) + '초' }); r.oninput = () => { ou.textContent = (r.value / 1000).toFixed(2) + '초'; }; r.onchange = () => set('soundShift', +r.value || undefined); kids.push(line('효과음 시점', r, ou)); }
   const bd = el('select', { id: 'bdg', ariaLabel: '기물 옆 표시', onchange: e => set('badge', e.target.value) }, ...[['', '없음'], ['!!', '!!'], ['!', '!'], ['?', '?']].map(([v, n]) => el('option', { value: v, textContent: n }))); bd.value = x.badge; kids.push(line('기물 옆 표시', bd));
   const cur = o.face || 'auto', fk = [['auto', { n: '자동' }], ...Object.entries(FACES)]; kids.push(el('div', { className: 'fh', textContent: `${sc.foe === 'w' ? '백' : '흑'} 킹 표정` }), el('div', { id: 'faces' }, ...fk.map(([k, f]) => { const b = press(el('button', { onclick: () => { set('face', k === 'auto' ? undefined : k); if (!playing) seek(x.h + .3); } }), cur === k); b.append(faceChip(k === 'auto' ? faceName(sc.faces[sc.foe], x.h + .02) : k), f.n); return b; })));
-  const id = document.activeElement?.id, top = $('panel').scrollTop; box.replaceChildren(...kids); $('panel').scrollTop = top; if (id && ['snd', 'bdg', 'shift'].includes(id)) $(id)?.focus();
+  const id = document.activeElement?.id, top = $('panel').scrollTop; box.replaceChildren(...kids); $('panel').scrollTop = top; if (id && ['snd', 'bdg', 'shift', 'opn'].includes(id)) $(id)?.focus();
 }
 function faceChip(k) { const c = mk(112, 112), g = c.getContext('2d'); g.scale(.2, .2); g.translate(-170, -205); g.drawImage(IMG[sc.foe + 'k'], 0, 0, 900, 900); drawFace(g, { ...faceVec(k), px: 0, py: 0 }, 1.3, sc.foe === 'w'); return c; }
 function drawLook() { ['side', 'hero', 'light', 'dark', 'bright'].forEach(k => { $(k).value = st[k]; }); $('bright').nextElementSibling.textContent = pct(st.bright); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).checked = st[k]; }); }
@@ -101,11 +103,12 @@ function drawTime() {
     const a = k ? sc.L[k - 1].h : 0, X = a * pps + 1, wd = (x.h - a) * pps - 2, b = el('button', { className: 'mv ' + (x.card === 'move' ? '' : x.card) + (wd < 46 ? ' tight' : ''), textContent: wd > 30 ? x.m.san : '', title: moveNo(x.m), ariaLabel: moveNo(x.m), onclick: () => pick(x.m.i, true) }); Object.assign(b.style, { left: X + 'px', width: wd + 'px' }); if (x.m.i === sel) b.setAttribute('aria-current', true); kids.push(b);
     const hd = el('div', { className: 'hd' + (x.m.i === sel ? ' on' : '') }); hd.style.left = x.h * pps - 15 + 'px'; hd.onpointerdown = e => dragBeat(e, x, hd); kids.push(hd);
   });
-  sc.sounds.forEach(s => { const d = el('div', { className: 'sd', textContent: SOUNDS[s.id].n }); Object.assign(d.style, { left: s.t * pps + 'px', width: s.d * pps + 'px' }); kids.push(d); }); if (sc.party) { const a = sc.L.at(-1).h, b = el('button', { className: 'mv dance', textContent: `춤 ${sc.bars}마디`, onclick: () => { pick(st.range[1], true); seek(sc.party + .2); } }); Object.assign(b.style, { left: sc.party * pps + 1 + 'px', width: (sc.end - sc.party) * pps - 2 + 'px' }); kids.push(b); }
+  sc.sounds.forEach(s => { const d = el('div', { className: 'sd', textContent: SOUNDS[s.id].n }); Object.assign(d.style, { left: s.t * pps + 'px', width: s.d * pps + 'px' }); kids.push(d); }); const mark = (t0, t1, n) => { const d = el('div', { className: 'sd op', textContent: n }); Object.assign(d.style, { left: t0 * pps + 'px', width: (t1 - t0) * pps - 3 + 'px' }); kids.push(d); }; if (sc.flash) mark(0, sc.flash.end, '결과'); if (sc.rush.length) mark(sc.rush[0].h - sc.rush[0].d, sc.rushEnd, '몰아치기');
+  if (sc.party) { const a = sc.L.at(-1).h, b = el('button', { className: 'mv dance', textContent: `춤 ${sc.bars}마디`, onclick: () => { pick(st.range[1], true); seek(sc.party + .2); } }); Object.assign(b.style, { left: sc.party * pps + 1 + 'px', width: (sc.end - sc.party) * pps - 2 + 'px' }); kids.push(b); }
   $('mvs').replaceChildren(...kids);
 }
 function dragBeat(e, x, hd) {                                        // pull the edge of a move to give it more or fewer beats
-  e.preventDefault(); if (playing) pause(); commit(); const x0 = e.clientX, b0 = x.beats, lo = x.card === 'launch' ? (st.moves[x.m.i]?.rise ?? 3) + 1.5 : .5, scale = pps; let last = b0; sel = x.m.i;
+  e.preventDefault(); if (playing) pause(); commit(); const x0 = e.clientX, b0 = x.beats, lo = max(x.card === 'launch' ? (st.moves[x.m.i]?.rise ?? 3) + 1.5 : .5, !x.k && sc.op.any ? Math.ceil(openMin(sc.op, x.card, st.moves[x.m.i]?.rise ?? 3) * 2) / 2 : 0), scale = pps; let last = b0; sel = x.m.i;
   const mv = ev => { const v = clamp(Math.round((b0 + (ev.clientX - x0) / scale / sc.beat) * 2) / 2, lo, 24); if (v === last) return; last = v; M(x.m.i).beats = v; build(); T = min(sc.end, sc.L[x.k].h); drawTime(); };
   const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (last === b0) past.pop(); done(); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }

@@ -3,14 +3,14 @@ const HUES = ['teal', 'gold', 'pink'];
 function planDance(sc) {                                             // who stands where, in the viewer's own left and right
   const { P, L, K, hero, S, party } = sc, fl = S.side === 'b', at = (x, y) => fl ? [8 - x, 8 - y] : [x, y], seen = p => fl ? [8 - p[0], 8 - p[1]] : p, D = {};
   const base = {}; P.forEach(p => { base[p.id] = pieceCore(sc, p, party - 1.25 * sc.beat); });
-  const mine = P.filter(p => p.color === hero && p.id !== K[hero]), typeOf = p => p.turn.at(-1)?.type || p.type, thrown = L.filter(x => x.card === 'launch' && x.m.color === hero && P[x.pid].cap != null).sort((a, b) => b.worth - a.worth)[0];
+  const mine = P.filter(p => !p.gone && p.color === hero && p.id !== K[hero]), typeOf = p => p.turn.at(-1)?.type || p.type, thrown = L.filter(x => x.card === 'launch' && x.m.color === hero && P[x.pid].cap != null).sort((a, b) => b.worth - a.worth)[0];
   const star = thrown ? P[thrown.pid] : [...mine].sort((a, b) => VAL[typeOf(b)] - VAL[typeOf(a)])[0], put = (p, x, y, gs = 1) => { D[p.id] = { x, y, gs, type: typeOf(p), from: base[p.id] ? seen([base[p.id].x, base[p.id].y]) : null, late: !base[p.id] }; };
   put(P[K[hero]], star ? 3.35 : 4, 3.25, 1.42); D[K[hero]].lead = -1; if (star) { put(star, 4.65, 3.25, 1.32); D[star.id].lead = 1; }
   const rest = mine.filter(p => p !== star), where = p => base[p.id] ? seen([base[p.id].x, base[p.id].y]) : [4, 4], pawns = rest.filter(p => typeOf(p) === 'p').sort((a, b) => where(a)[0] - where(b)[0]), big = rest.filter(p => typeOf(p) !== 'p').sort((a, b) => VAL[typeOf(b)] - VAL[typeOf(a)]);
   pawns.forEach((p, i) => put(p, 4 + (i - (pawns.length - 1) / 2) * min(.86, 5.6 / max(1, pawns.length - 1)), 1.5));
   const slots = [[1.95, 4.05], [6.05, 4.05], [1.55, 2.75], [6.45, 2.75], [4, 4.75], [2.95, 4.85], [5.05, 4.85], [1.1, 4.9], [6.9, 4.9]];
   big.forEach(p => { const w = where(p), i = slots.map((s, i) => [hypot(s[0] - w[0], s[1] - w[1]) + i * .25, i]).sort((a, b) => a[0] - b[0])[0]; if (i) { const s = slots.splice(i[1], 1)[0]; put(p, s[0], s[1]); } });
-  const crowd = P.filter(p => p.color !== hero && p.id !== K[sc.foe] && base[p.id]).sort((a, b) => where(a)[0] - where(b)[0]); crowd.forEach((p, i) => { const back = i % 2 && crowd.length > 8, n = crowd.length > 8 ? Math.ceil(crowd.length / 2) : crowd.length, j = crowd.length > 8 ? i >> 1 : i; put(p, 4 + (j - (n - 1) / 2) * .92 + (back ? .4 : 0), back ? 7.45 : 6.55); D[p.id].crowd = 1; });
+  const crowd = P.filter(p => !p.gone && p.color !== hero && p.id !== K[sc.foe] && base[p.id]).sort((a, b) => where(a)[0] - where(b)[0]); crowd.forEach((p, i) => { const back = i % 2 && crowd.length > 8, n = crowd.length > 8 ? Math.ceil(crowd.length / 2) : crowd.length, j = crowd.length > 8 ? i >> 1 : i; put(p, 4 + (j - (n - 1) / 2) * .92 + (back ? .4 : 0), back ? 7.45 : 6.55); D[p.id].crowd = 1; });
   put(P[K[sc.foe]], 6.85, .62); D[K[sc.foe]].out = 1; sc.star = star ? star.id : null; sc.dancers = D; sc.seat = at;
 }
 const seenFrom = (sc, p) => sc.S.side === 'b' ? [8 - p[0], 8 - p[1]] : p;
