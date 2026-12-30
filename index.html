@@ -3875,12 +3875,12 @@ function tryOrder(m, n) {
 }
 function buildScene(g, S) {
   const [a, b] = S.range, hero = S.hero === 'auto' ? heroOf(g, a, b) : S.hero, foe = hero === 'w' ? 'b' : 'w', beat = 60 / S.bpm;
-  const op = openOf(S, a, b), o0 = S.moves[a] || {}, c0 = o0.card || 'move', rise0 = o0.rise ?? 3, lo0 = op.any ? openMin(op, c0, rise0) : 0, hit0 = max(lo0, c0 === 'launch' ? rise0 + 1.5 : .5, o0.beats ?? defaultBeats(g.plies[a], c0, true, hero, null, 2, op, rise0)) * beat;
-  const flashEnd = op.flash ? FLASH * beat : 0, rushEnd = op.rush ? hit0 - openTail(c0, rise0) * beat : 0, before = op.rush ? rushGaps((rushEnd - flashEnd - .1 * beat) / beat, a).length : 0;
+  const op = openOf(S, a), o0 = S.moves[a] || {}, c0 = o0.card || 'move', rise0 = o0.rise ?? 3, lo0 = op.any ? openMin(op, c0, rise0) : 0, hit0 = max(lo0, c0 === 'launch' ? rise0 + 1.5 : .5, o0.beats ?? defaultBeats(g.plies[a], c0, true, hero, null, 2, op, rise0)) * beat;
+  const rushEnd = op.any ? hit0 - openTail(c0, rise0) * beat : 0, before = op.any ? rushGaps(rushEnd / beat, op.n).length : 0;
   const start = new Chess(g.plies[a - before].before), P = [], at = {};
   start.board().flat().filter(Boolean).forEach(q => { at[q.square] = P.length; P.push({ id: P.length, color: q.color, type: q.type, sq: sqC(q.square), moves: [], cap: null, turn: [] }); });
   const K = { w: P.findIndex(p => p.type === 'k' && p.color === 'w'), b: P.findIndex(p => p.type === 'k' && p.color === 'b') };
-  const rush = before ? planRush(g, a, P, at, flashEnd + .1 * beat, rushEnd, beat) : [];
+  const rush = before ? planRush(g, a, P, at, op.n, 0, rushEnd, beat) : [];
   let T = 0, prevCard = null, prevTries = 2; const L = [];
   for (let i = a; i <= b; i++) {
     const m = g.plies[i], o = S.moves[i] || {}, card = o.card || 'move';
@@ -3902,8 +3902,7 @@ function buildScene(g, S) {
   }
   const align = L.find(x => x.m.i === S.align) || L.find(x => x.card === 'launch') || (L.at(-1).m.mate ? L.at(-1) : L.find(x => x.card !== 'move')) || L.at(-1);
   const fin0 = T + (L.at(-1).m.mate ? 7 : 4) * beat, bars = S.dance || 0, ready = T + (L.at(-1).fall ? L.at(-1).fall[1] + beat : 3 * beat), party = bars ? align.h + Math.ceil((ready - align.h) / (4 * beat) - .02) * 4 * beat : 0, end = bars ? party + bars * 4 * beat : fin0;
-  const sc = { P, L, K, op, rush, rushEnd: rush.length ? rushEnd : 0, flash: null, hero, foe, beat, end, party, bars, fin: bars ? party : fin0, align, S, songAt: S.drop - align.h };
-  if (op.flash) { const z = L.at(-1); sc.flash = { at: z.fall ? z.h + z.fall[1] - .17 : z.h - .05, hold: .9 * beat, end: flashEnd }; }
+  const sc = { P, L, K, op, rush, rushEnd: rush.length ? rushEnd : 0, hero, foe, beat, end, party, bars, fin: bars ? party : fin0, align, S, songAt: S.drop - align.h };
   sc.faces = { [foe]: victimFaces(sc), [hero]: heroFaces(sc) }; sc.keys = cameraKeys(sc); sc.waves = wavesOf(sc); sc.sounds = soundsOf(sc);
   if (party) planDance(sc);
   return sc;
@@ -3961,7 +3960,7 @@ function cameraKeys(sc) {
   };
   const fit = (x, y, D) => { const hw = .318 * D - .45, hh = .565 * D - 1.9; return [hw >= 4 ? 4 : clamp(x, hw, 8 - hw), hh >= 4 ? 4 : clamp(y, hh, 8 - hh), D]; };
   const add = (t, f, ph, ro, e) => ks.push({ t, v: [...f, ph, ro], e });
-  let cur = [4, 4.1, 13.4]; add(sc.flash ? sc.flash.end : 0, cur, 10, sc.rush.length ? -4 : -5, 'io'); if (sc.rush.length) add(sc.rushEnd, fit(4, 4.2, 9.6), 17, 4, 'in');
+  let cur = [4, 4.1, 13.4]; add(0, cur, 10, sc.rush.length ? -4 : -5, 'io'); if (sc.rush.length) add(sc.rushEnd, fit(4, 4.2, 9.6), 17, 4, 'in');
   L.forEach((x, i) => {
     const sgn = i % 2 ? 1 : -1, kg = kingAt(x.h), near = hypot(kg[0] - x.to[0], kg[1] - x.to[1]) < 5.2, pts = [x.to];
     if (x.fork) pts.push(...x.fork.map(q => q.sq)); if (x.pin) pts.push(x.pin.a.sq, x.pin.b.sq); if (x.check) pts.push(x.check, ...x.src); if (near && x.m.color !== foe && !x.fork && !x.pin) pts.push(kg);
@@ -3969,7 +3968,7 @@ function cameraKeys(sc) {
     if (x.card === 'launch') {
       const pre = frame([x.from, x.to, ...(near ? [kg] : [])], 6.4), r0 = x.h - x.rise;
       if (i === 0 && !sc.op.any) add(max(.5, r0 - 4 * beat), fit(4.2, 4.2, 12.2), 12, -3, 'io');
-      add(sc.op.any && !i ? r0 - .15 * beat : max(.9, r0 - 1.2 * beat), pre, 18, 2, 'io'); add(r0, [pre[0], pre[1], pre[2] * .95], 20, -2, 'io');
+      add(sc.op.any && !i ? r0 - .1 * beat : max(.9, r0 - 1.2 * beat), pre, 18, 2, 'io'); add(r0, [pre[0], pre[1], pre[2] * .95], 20, -2, 'io');
       add(x.h - .2, fit(lerp(pre[0], v(x.to)[0], .5), v(x.to)[1] - .1, max(5.2, pre[2] * .82)), 23, -5, 'io');
     } else if (x.lead != null) {                                       // hold the breath on the king, then the blow
       const pre = frame([x.from, x.to, kg], 6.4), t0 = max(ks.at(-1).t + .3, x.lead + .4); add(t0, pre, 20, 1, 'io'); if (x.h - .26 > t0 + .1) add(x.h - .26, fit(pre[0], pre[1], pre[2] * .96), 22, sgn * 2, 'io');
@@ -3990,22 +3989,21 @@ function cameraKeys(sc) {
 }
 
 /* ---------- 2b. Opening: the first seconds, before the first staged move ---------- */
-const OPEN = { none: '없음', rush: '몰아치기', flash: '결과 먼저', both: '결과 먼저 + 몰아치기' };
-const FLASH = 1.5, CALM = .9;                                        // beats: result and rewind; the stop before a sacrifice rises
-/* What can really be shown: rushing needs earlier moves, a result needs something after the first move */
-const openOf = (S, a, b) => { const o = S.open || 'none', rush = (o === 'rush' || o === 'both') && a > 0, flash = (o === 'flash' || o === 'both') && b > a; return { rush, flash, any: rush || flash }; };
-const openTail = (card, rise) => card === 'launch' ? rise + CALM : card === 'reveal' || card === 'mate' ? 2 : CALM;
-const openBeats = (op, card, rise) => Math.ceil((openTail(card, rise) + (op.flash ? FLASH : 0) + (op.rush ? 2.6 : .6)) * 2 - .3) / 2;
-const openMin = (op, card, rise) => openTail(card, rise) + (op.flash ? FLASH : 0) + (op.rush ? 1 : 0);
-/* Gaps between the rushed moves, in beats: half a beat each, then twice and four times as fast towards the end */
+const CALM = .5;                                                      // beats: the short stop before a sacrifice rises
+/* How many earlier moves can be rushed through before ply a */
+const openOf = (S, a) => { const n = min(S.rush || 0, a); return { n, any: n > 0 }; };
+const openTail = (card, rise) => card === 'launch' ? rise + CALM : card === 'reveal' || card === 'mate' ? 2 : CALM + .5;
+const openBeats = (op, card, rise) => openTail(card, rise) + op.n * .5 - .25 * min(4, floor(op.n / 2));
+const openMin = (op, card, rise) => openTail(card, rise) + 1;
+/* Gaps between the rushed moves, in beats: they start even and halve from the end until everything fits */
 function rushGaps(room, n) {
-  const g = Array(min(n, 40)).fill(.5), sum = () => g.reduce((s, v) => s + v, 0);
-  for (const [to, most] of [[.25, 8], [.125, 4]]) for (let i = g.length - 1, k = 0; i >= 0 && k < most && sum() > room; i--, k++) g[i] = to;
-  while (g.length && sum() > room) g.shift(); return g;
+  const g = Array(n).fill(1), sum = () => g.reduce((s, v) => s + v, 0);
+  for (const [to, most] of [[.5, n], [.25, n], [.125, 4]]) for (let i = g.length - 1, k = 0; i >= 0 && k < most && sum() > room + .01; i--, k++) g[i] = to;
+  while (g.length && sum() > room + .01) g.shift(); return g;
 }
 /* Play the moves before ply a in quick time. Fills in the pieces' early squares and returns the list of moves. */
-function planRush(g, a, P, at, from, to, beat) {
-  const gaps = rushGaps((to - from) / beat, a), n = gaps.length, out = []; let T = to; const hits = []; for (let i = n - 1; i >= 0; i--) { hits[i] = T; T -= gaps[i] * beat; }
+function planRush(g, a, P, at, count, from, to, beat) {
+  const gaps = rushGaps((to - from) / beat, count), n = gaps.length, out = []; let T = to; const hits = []; for (let i = n - 1; i >= 0; i--) { hits[i] = T; T -= gaps[i] * beat; }
   for (let i = 0; i < n; i++) {
     const m = g.plies[a - n + i], h = hits[i], d = min(.14, gaps[i] * beat * .85), capSq = m.captured ? (m.ep ? m.to[0] + m.from[1] : m.to) : null, A = sqC(m.from), B = sqC(m.to);
     if (capSq) { P[at[capSq]].gone = { t: h, dx: B[0] - A[0], dy: B[1] - A[1], s: i % 2 ? -1 : 1 }; delete at[capSq]; }
@@ -4020,22 +4018,6 @@ function rushAt(p, t) {                                              // where a 
   let [x, y] = p.rush ? p.rush[0].a : p.sq, z = 0, sq = 0;
   for (const m of p.rush || []) { const u = (t - m.h + m.d) / m.d; if (u <= 0) break; if (u < 1) { const q = u ** 1.6; x = lerp(m.a[0], m.b[0], q); y = lerp(m.a[1], m.b[1], q); z = 1.1 * u * (1 - u); sq = 0; break; } [x, y] = m.b; const w = t - m.h; sq = w < .5 ? .5 * dcos(11, w, 32) : 0; }
   return { x, y, z, rot: 0, sq, al: 1 };
-}
-/* The result is shown close up: the king fills the frame, then the film tears back */
-const closeUp = (sc, t) => sc.flash && t < sc.flash.hold + .06 ? clamp((sc.flash.hold + .06 - t) / .06) : 0;
-/* The picture at second t of the film may come from another moment of the scene */
-function sceneTime(sc, t) {
-  if (!sc.flash || t >= sc.flash.end) return t; const f = sc.flash;
-  return t < f.hold ? f.at + t : lerp(f.at + f.hold, f.end, ss((t - f.hold) / (f.end - f.hold)));
-}
-function rewindLook(c, cv, sc, t) {                                  // torn lines while the film runs backwards, and a blink at the cut
-  const f = sc.flash; if (!f || t > f.end + .25) return; const S = cv.width / W;
-  if (t >= f.hold && t < f.end) {
-    const u = (t - f.hold) / (f.end - f.hold), a = sin(PI * clamp(u * .9 + .1)), fr = floor(t * 60); c.setTransform(1, 0, 0, 1, 0, 0);
-    for (let i = 0; i < 12; i++) { const y = floor((i * 137 + fr * 61) % 1900 * S), h = floor((24 + (i * 53 + fr * 17) % 130) * S), dx = sin(i * 5.1 + fr * 1.7) * 90 * a * S; if (y + h < cv.height) c.drawImage(cv, 0, y, cv.width, h, dx, y, cv.width, h); }
-    c.setTransform(S, 0, 0, S, 0, 0); c.fillStyle = `rgba(205,228,255,${.12 * a})`; c.fillRect(0, 0, W, H); c.fillStyle = `rgba(0,0,0,${.30 * a})`; for (let y = fr * 7 % 12; y < H; y += 12) c.fillRect(0, y, W, 5); const by = (1 - u) * (H + 300) - 200; c.fillStyle = `rgba(255,255,255,${.16 * a})`; c.fillRect(0, by, W, 130);
-  }
-  const w = t - f.end, k = w >= 0 ? .55 * exp(-16 * w) : 0; if (k > .01) { c.setTransform(S, 0, 0, S, 0, 0); c.fillStyle = `rgba(255,255,255,${k})`; c.fillRect(0, 0, W, H); }
 }
 
 /* ---------- 3. Render: draw the scene at any moment t ---------- */
@@ -4066,10 +4048,9 @@ function punch(sc, t, dec = 8) {                                    // how hard 
   const s = t + sc.songAt, K = sc.S.kicks; if (K && K.length) { let lo = 0, hi = K.length - 1, j = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (K[m].t <= s) { j = m; lo = m + 1; } else hi = m - 1; } return j < 0 ? 0 : K[j].v * exp(-dec * (s - K[j].t)); }
   const u = ((t - sc.align.h) / sc.beat % 1 + 1) % 1 * sc.beat; return .7 * exp(-dec * u);
 }
-function camAt(sc, t, near = 0) {
+function camAt(sc, t) {
   const ks = sc.keys; let i = 0; while (i < ks.length - 2 && t >= ks[i + 1].t) i++;
   const a = ks[i], b = ks[i + 1], u0 = clamp((t - a.t) / max(1e-3, b.t - a.t)), u = b.e === 'in' ? u0 ** 2.4 : b.e === 'out' ? eout(u0, 3.4) : ss(u0), v = a.v.map((q, j) => lerp(q, b.v[j], u));
-  if (near) { const z = sc.L.at(-1), k = z.check || z.to, q = sc.S.side === 'b' ? [8 - k[0], 8 - k[1]] : k, w = t - sc.flash.at; [q[0], q[1] - .35, 4.2 - .9 * w, 20, 5 - 8 * w].forEach((n, i) => { v[i] = lerp(v[i], n, near); }); }
   v[2] *= 1 - .022 * punch(sc, t); let sx = 4 * sin(t * 1.7), sy = 5 * sin(t * 1.3), sr = 0;
   sc.L.forEach(x => { const w = x.card === 'launch' ? 1.7 : x.lead != null ? 2 : x.m.mate ? 1.4 : .5, d = t - x.h; if (d >= 0 && d < .9) { const q = w * exp(-6.5 * d); sx += q * sin(d * 70) * 15; sy += q * sin(d * 82) * 20; sr += q * sin(d * 57) * .8; }
     if (!x.k) sc.rush.forEach(r => { const e = t - r.h; if (e >= 0 && e < .3) { const q = (3 + 9 * r.u) * exp(-12 * e); sx += q * sin(e * 90 + r.h * 9); sy += q * sin(e * 110); } });
@@ -4171,11 +4152,10 @@ function drawFace(g, f, t, white) {
 }
 function dropShape(g, r, a) { g.beginPath(); g.moveTo(0, -r * 1.9); g.bezierCurveTo(r * .5, -r, r, -r * .5, r, r * .1); g.bezierCurveTo(r, r * 1.3, -r, r * 1.3, -r, r * .1); g.bezierCurveTo(-r, -r * .5, -r * .5, -r, 0, -r * 1.9); g.fillStyle = `rgba(115,204,255,${a})`; g.fill(); g.lineWidth = r * .22; g.strokeStyle = `rgba(30,64,97,${a * .9})`; g.stroke(); }
 
-function render(cv, sc, t) { drawScene(cv, sc, sceneTime(sc, t), closeUp(sc, t)); rewindLook(cv.getContext('2d'), cv, sc, t); }
-function drawScene(cv, sc, t, near = 0) {
-  const c = cv.getContext('2d'), S = cv.width / W, set = sc.S, cam = camAt(sc, t, near), P3 = cam.p, kk = punch(sc, t, 7), { L, beat } = sc;
+function render(cv, sc, t) {
+  const c = cv.getContext('2d'), S = cv.width / W, set = sc.S, cam = camAt(sc, t), P3 = cam.p, kk = punch(sc, t, 7), { L, beat } = sc;
   c.setTransform(S, 0, 0, S, 0, 0); G.setTransform(GW / W, 0, 0, GW / W, 0, 0); G.globalCompositeOperation = 'source-over'; G.globalAlpha = 1; G.fillStyle = '#000'; G.fillRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
-  const party = sc.party && t >= sc.party, dancing = !near && sc.party && t >= sc.party - 1.25 * beat; let cur = -1; if (!party) L.forEach(x => { if (x.h <= t) cur = x.k; }); const now = L[cur], next = L[cur + 1], nl = L.find(x => x.card === 'launch' && t > x.h - x.rise - x.eve - .02 && t < x.h), ld = L.find(x => x.lead != null && t > x.lead && t < x.h);
+  const party = sc.party && t >= sc.party, dancing = sc.party && t >= sc.party - 1.25 * beat; let cur = -1; if (!party) L.forEach(x => { if (x.h <= t) cur = x.k; }); const now = L[cur], next = L[cur + 1], nl = L.find(x => x.card === 'launch' && t > x.h - x.rise - x.eve - .02 && t < x.h), ld = L.find(x => x.lead != null && t > x.lead && t < x.h);
   const hold = now ? clamp(((next ? next.h - next.d * .5 : sc.party ? sc.party - .3 : sc.end + 9) - t) / .12) : 0;                       // effects of the last move fade as the next one starts
   // darkness: only the actors stay lit while a sacrifice hangs in the air
   let D = sc.op.any ? 0 : .38 * (1 - ss((t + .02) / .35)); if (nl) D = max(D, .70 * clamp((t - nl.h + nl.rise + nl.eve - (sc.op.any && !nl.k ? 0 : .3 * beat)) / (sc.op.any && !nl.k ? .06 : .22)) * clamp((nl.h - t) / .02)); if (ld) D = max(D, .74 * clamp((t - ld.lead) / .25) * clamp((ld.h - t) / .03)); if (t > sc.end - .3) D = max(D, .5 * clamp((t - sc.end + .3) / .3));
@@ -4226,7 +4206,7 @@ function drawScene(cv, sc, t, near = 0) {
     if (t < t0 || t >= t1) return; const al = clamp((t1 - t) / .1), g = 1 - 2 ** (-10 * clamp((t - t0) / .24)), dx = b[0] - a[0], dy = b[1] - a[1], n = hypot(dx, dy), ux = dx / n, uy = dy / n, tip = max(.75, (n - .3) * g), hb = tip - .36;
     both(gp([[-w, .34], [-w, hb], [-.22, hb], [0, tip], [.22, hb], [w, hb], [w, .34]].map(([s, v]) => [a[0] + ux * v - uy * s, a[1] + uy * v + ux * s])), col, .94 * al, .5 * al);
   };
-  const st = sc.P.map(p => near ? pieceCore(sc, p, t) : pieceAt(sc, p, t)).filter(Boolean), pos = {}; st.forEach(s => pos[s.p.id] = s);
+  const st = sc.P.map(p => pieceAt(sc, p, t)).filter(Boolean), pos = {}; st.forEach(s => pos[s.p.id] = s);
   // ---- the hanging sacrifice
   if (nl) { arrow(nl.from, nl.to, nl.h - nl.rise - nl.eve, nl.h - nl.rise + .1); const q0 = nl.h - nl.rise, s = pos[nl.pid], u = ss((t - q0) / .9);
     if (t > q0 && s) { const col = COL[nl.col]; c.globalCompositeOperation = 'lighter';
@@ -4432,8 +4412,8 @@ const $ = i => document.getElementById(i), el = (t, p = {}, ...k) => { const e =
 const SAMPLES = ['1. d4 e6 2. Nf3 f5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6 Bxf6 6. e4 fxe4 7. Nxe4 b6 8. Ne5 O-O 9. Bd3 Bb7 10. Qh5 Qe7 11. Qxh7+ Kxh7 12. Nxf6+ Kh6 13. Neg4+ Kg5 14. h4+ Kf4 15. g3+ Kf3 16. Be2+ Kg2 17. Rh2+ Kg1 18. Kd2# 1-0',
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1',
   '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0'];
-const LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
-const fresh = pgn => ({ v: 3, dance: 0, open: 'none', pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: .25 });
+const RUSH = 5, LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
+const fresh = pgn => ({ v: 4, dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: .25 });
 let st = fresh(SAMPLES[0]), game, sc, sel = 0, tab = 'act', T = 0, playing = false, looping = false, dirty = true, past = [], tag = '', tagT = 0, base = null, stopAt = 1e9, touched = false, pps = 50;
 const moveNo = p => (floor(p.i / 2) + 1) + (p.color === 'w' ? '. ' : '… ') + p.san, sec = t => floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'), M = i => (st.moves[i] = st.moves[i] || {});
 
@@ -4449,7 +4429,7 @@ function done() { made = null; base = JSON.stringify(st); try { localStorage.set
 function undo() { if (!past.length) return; st = JSON.parse(past.pop()); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); }
 function openPgn(text, keep) {
   const g = readPgn(text); game = g; if (keep) return; const s = fresh(text.trim());
-  st = { ...st, pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = g.plies[st.range[1]].mate ? 3 : 0; st.open = 'both'; assign(true); matchMate();
+  st = { ...st, pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = g.plies[st.range[1]].mate ? 3 : 0; st.rush = RUSH; assign(true); matchMate();
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card) ?? st.range[0]; T = 0;
 }
 const laterDrops = x => song.info.drops.map(d => d - sc.songAt).filter(d => d > sc.align.h + 8 * sc.beat && x.beats + (d - x.h) / sc.beat >= (x.lead != null ? 2 : x.rise ? x.rise / sc.beat + 1.5 : .5) && abs(d - x.h) <= 8.1 * sc.beat).sort((a, b) => abs(a - x.h) - abs(b - x.h));
@@ -4507,7 +4487,7 @@ function drawAct() {
   const kids = [el('div', { className: 'mh' }, el('h2', { textContent: moveNo(p) }), go('prev', '이전 수', -1, i <= st.range[0]), go('next', '다음 수', 1, i >= st.range[1]))];
   kids.push(el('div', { className: 'pills' }, ...Object.entries(CARD).filter(([k]) => can[k]).map(([k, c]) => press(el('button', { title: c.d, onclick: () => { change(() => { M(i).card = k; if (k !== 'launch') delete M(i).rise; if (k !== 'flee') delete M(i).tries; delete M(i).beats; }); seek(loopA(sc.L.find(q => q.m.i === i))); } }, ...(k === 'move' ? [] : [el('i', { className: k })]), c.n), x.card === k))));
   const first = i === st.range[0], op = sc.op, low = max(x.card === 'launch' ? (o.rise ?? 3) + 1.5 : .5, first && op.any ? Math.ceil(openMin(op, x.card, o.rise ?? 3) * 2) / 2 : 0);
-  if (first) { const s = el('select', { id: 'opn', ariaLabel: '오프닝', onchange: e => { change(() => { st.open = e.target.value; delete M(i).beats; }); if (!playing) { seek(0); play(0); } } }, ...Object.entries(OPEN).filter(([k]) => (i > 0 || k === 'none' || k === 'flash') && (st.range[1] > i || k === 'none' || k === 'rush')).map(([k, n]) => el('option', { value: k, textContent: n }))); s.value = op.rush && op.flash ? 'both' : op.rush ? 'rush' : op.flash ? 'flash' : 'none'; kids.push(line('오프닝', s)); }
+  if (first && i > 0) kids.push(stepper('빠르게 지나갈 수', op.n, v => v ? v + '수' : '없음', 1, v => { change(() => { st.rush = v; delete M(i).beats; }, 'rush'); if (!playing) seek(0); }, 0, min(i, 12)));
   const bt = v => String(+v.toFixed(2)) + '박'; kids.push(stepper(first ? '첫 수까지' : '앞 수와의 간격', x.beats, bt, .5, v => set('beats', v, 'b'), low, 24));
   if (x.card === 'launch') kids.push(stepper('떠 있는 시간', o.rise ?? 3, bt, .5, v => change(() => { const m = M(i); m.rise = v; m.beats = max(x.beats, v + 1.5); }, 'r' + i), 1, 8), stepper('높이', x.height, v => v.toFixed(2), .25, v => set('height', v, 'h'), .75, 2.5),
     line('빛', el('div', { className: 'sw' }, ...[['gold', '금색'], ['teal', '청록'], ['red', '빨강'], ['pink', '분홍']].map(([k, n]) => press(el('button', { ariaLabel: n, title: n, style: `--s:${css(COL[k])}`, onclick: () => set('color', k) }, el('i')), x.col === k)))));
@@ -4518,7 +4498,7 @@ function drawAct() {
   if (sc.sounds.some(s => s.k === x.k)) { const r = el('input', { type: 'range', id: 'shift', ariaLabel: '효과음 시점', min: -600, max: 600, step: 20, value: o.soundShift || 0 }), ou = el('output', { className: 'v', textContent: ((o.soundShift || 0) / 1000).toFixed(2) + '초' }); r.oninput = () => { ou.textContent = (r.value / 1000).toFixed(2) + '초'; }; r.onchange = () => set('soundShift', +r.value || undefined); kids.push(line('효과음 시점', r, ou)); }
   const bd = el('select', { id: 'bdg', ariaLabel: '기물 옆 표시', onchange: e => set('badge', e.target.value) }, ...[['', '없음'], ['!!', '!!'], ['!', '!'], ['?', '?']].map(([v, n]) => el('option', { value: v, textContent: n }))); bd.value = x.badge; kids.push(line('기물 옆 표시', bd));
   const cur = o.face || 'auto', fk = [['auto', { n: '자동' }], ...Object.entries(FACES)]; kids.push(el('div', { className: 'fh', textContent: `${sc.foe === 'w' ? '백' : '흑'} 킹 표정` }), el('div', { id: 'faces' }, ...fk.map(([k, f]) => { const b = press(el('button', { onclick: () => { set('face', k === 'auto' ? undefined : k); if (!playing) seek(x.h + .3); } }), cur === k); b.append(faceChip(k === 'auto' ? faceName(sc.faces[sc.foe], x.h + .02) : k), f.n); return b; })));
-  const id = document.activeElement?.id, top = $('panel').scrollTop; box.replaceChildren(...kids); $('panel').scrollTop = top; if (id && ['snd', 'bdg', 'shift', 'opn'].includes(id)) $(id)?.focus();
+  const id = document.activeElement?.id, top = $('panel').scrollTop; box.replaceChildren(...kids); $('panel').scrollTop = top; if (id && ['snd', 'bdg', 'shift'].includes(id)) $(id)?.focus();
 }
 function faceChip(k) { const c = mk(112, 112), g = c.getContext('2d'); g.scale(.2, .2); g.translate(-170, -205); g.drawImage(IMG[sc.foe + 'k'], 0, 0, 900, 900); drawFace(g, { ...faceVec(k), px: 0, py: 0 }, 1.3, sc.foe === 'w'); return c; }
 function drawLook() { ['side', 'hero', 'light', 'dark', 'bright'].forEach(k => { $(k).value = st[k]; }); $('bright').nextElementSibling.textContent = pct(st.bright); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).checked = st[k]; }); }
@@ -4532,7 +4512,7 @@ function drawTime() {
     const a = k ? sc.L[k - 1].h : 0, X = a * pps + 1, wd = (x.h - a) * pps - 2, b = el('button', { className: 'mv ' + (x.card === 'move' ? '' : x.card) + (wd < 46 ? ' tight' : ''), textContent: wd > 30 ? x.m.san : '', title: moveNo(x.m), ariaLabel: moveNo(x.m), onclick: () => pick(x.m.i, true) }); Object.assign(b.style, { left: X + 'px', width: wd + 'px' }); if (x.m.i === sel) b.setAttribute('aria-current', true); kids.push(b);
     const hd = el('div', { className: 'hd' + (x.m.i === sel ? ' on' : '') }); hd.style.left = x.h * pps - 15 + 'px'; hd.onpointerdown = e => dragBeat(e, x, hd); kids.push(hd);
   });
-  sc.sounds.forEach(s => { const d = el('div', { className: 'sd', textContent: SOUNDS[s.id].n }); Object.assign(d.style, { left: s.t * pps + 'px', width: s.d * pps + 'px' }); kids.push(d); }); const mark = (t0, t1, n) => { const d = el('div', { className: 'sd op', textContent: n }); Object.assign(d.style, { left: t0 * pps + 'px', width: (t1 - t0) * pps - 3 + 'px' }); kids.push(d); }; if (sc.flash) mark(0, sc.flash.end, '결과'); if (sc.rush.length) mark(sc.rush[0].h - sc.rush[0].d, sc.rushEnd, '몰아치기');
+  sc.sounds.forEach(s => { const d = el('div', { className: 'sd', textContent: SOUNDS[s.id].n }); Object.assign(d.style, { left: s.t * pps + 'px', width: s.d * pps + 'px' }); kids.push(d); }); const mark = (t0, t1, n) => { const d = el('div', { className: 'sd op', textContent: n }); Object.assign(d.style, { left: t0 * pps + 'px', width: (t1 - t0) * pps - 3 + 'px' }); kids.push(d); }; if (sc.rush.length) mark(0, sc.rushEnd, sc.rush.length + '수');
   if (sc.party) { const a = sc.L.at(-1).h, b = el('button', { className: 'mv dance', textContent: `춤 ${sc.bars}마디`, onclick: () => { pick(st.range[1], true); seek(sc.party + .2); } }); Object.assign(b.style, { left: sc.party * pps + 1 + 'px', width: (sc.end - sc.party) * pps - 2 + 'px' }); kids.push(b); }
   $('mvs').replaceChildren(...kids);
 }
@@ -4588,7 +4568,8 @@ async function start(d) {
   if (!d?.st) d = null;
   let s = d && d.st; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   await loadPieces(ASSET.pieces); song = plainBeat(s?.bpm || 110);
-  try { if (!s) throw 0; st = { ...fresh(''), ...s }; openPgn(st.pgn, true); if (!(st.range?.[1] < game.plies.length)) throw 0; if (st.v < 3) { if (st.v < 2) assign(); if (game.plies[st.range[1]].mate) st.dance = 3; st.v = 3; } } catch (e) { st = fresh(SAMPLES[0]); openPgn(st.pgn); }
+  try { if (!s) throw 0; st = { ...fresh(''), ...s }; openPgn(st.pgn, true); if (!(st.range?.[1] < game.plies.length)) throw 0; if (st.v < 3) { if (st.v < 2) assign(); if (game.plies[st.range[1]].mate) st.dance = 3; st.v = 3; }
+    if (st.v < 4) { st.rush = st.open && st.open !== 'none' ? RUSH : 0; if (st.rush) delete st.moves[st.range[0]]?.beats; delete st.open; st.v = 4; } } catch (e) { st = fresh(SAMPLES[0]); openPgn(st.pgn); }
   if (d) { sel = d.sel ?? sel; tab = d.tab || tab; } else if (s) sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card && i >= st.range[0]) ?? st.range[0];
   base = JSON.stringify(st); build(); T = d?.T ?? max(0, sc.align.h - .55); touched = !!d; draw(); requestAnimationFrame(frame); document.fonts?.ready.then(() => { dirty = true; });
   await Promise.all(['queen', 'rook'].map(async k => { try { SOUNDS[k].buf = await decode(bytesOf(SOUNDS[k].src)); } catch (e) { } }));

@@ -33,12 +33,12 @@ function tryOrder(m, n) {
 }
 function buildScene(g, S) {
   const [a, b] = S.range, hero = S.hero === 'auto' ? heroOf(g, a, b) : S.hero, foe = hero === 'w' ? 'b' : 'w', beat = 60 / S.bpm;
-  const op = openOf(S, a, b), o0 = S.moves[a] || {}, c0 = o0.card || 'move', rise0 = o0.rise ?? 3, lo0 = op.any ? openMin(op, c0, rise0) : 0, hit0 = max(lo0, c0 === 'launch' ? rise0 + 1.5 : .5, o0.beats ?? defaultBeats(g.plies[a], c0, true, hero, null, 2, op, rise0)) * beat;
-  const flashEnd = op.flash ? FLASH * beat : 0, rushEnd = op.rush ? hit0 - openTail(c0, rise0) * beat : 0, before = op.rush ? rushGaps((rushEnd - flashEnd - .1 * beat) / beat, a).length : 0;
+  const op = openOf(S, a), o0 = S.moves[a] || {}, c0 = o0.card || 'move', rise0 = o0.rise ?? 3, lo0 = op.any ? openMin(op, c0, rise0) : 0, hit0 = max(lo0, c0 === 'launch' ? rise0 + 1.5 : .5, o0.beats ?? defaultBeats(g.plies[a], c0, true, hero, null, 2, op, rise0)) * beat;
+  const rushEnd = op.any ? hit0 - openTail(c0, rise0) * beat : 0, before = op.any ? rushGaps(rushEnd / beat, op.n).length : 0;
   const start = new Chess(g.plies[a - before].before), P = [], at = {};
   start.board().flat().filter(Boolean).forEach(q => { at[q.square] = P.length; P.push({ id: P.length, color: q.color, type: q.type, sq: sqC(q.square), moves: [], cap: null, turn: [] }); });
   const K = { w: P.findIndex(p => p.type === 'k' && p.color === 'w'), b: P.findIndex(p => p.type === 'k' && p.color === 'b') };
-  const rush = before ? planRush(g, a, P, at, flashEnd + .1 * beat, rushEnd, beat) : [];
+  const rush = before ? planRush(g, a, P, at, op.n, 0, rushEnd, beat) : [];
   let T = 0, prevCard = null, prevTries = 2; const L = [];
   for (let i = a; i <= b; i++) {
     const m = g.plies[i], o = S.moves[i] || {}, card = o.card || 'move';
@@ -60,8 +60,7 @@ function buildScene(g, S) {
   }
   const align = L.find(x => x.m.i === S.align) || L.find(x => x.card === 'launch') || (L.at(-1).m.mate ? L.at(-1) : L.find(x => x.card !== 'move')) || L.at(-1);
   const fin0 = T + (L.at(-1).m.mate ? 7 : 4) * beat, bars = S.dance || 0, ready = T + (L.at(-1).fall ? L.at(-1).fall[1] + beat : 3 * beat), party = bars ? align.h + Math.ceil((ready - align.h) / (4 * beat) - .02) * 4 * beat : 0, end = bars ? party + bars * 4 * beat : fin0;
-  const sc = { P, L, K, op, rush, rushEnd: rush.length ? rushEnd : 0, flash: null, hero, foe, beat, end, party, bars, fin: bars ? party : fin0, align, S, songAt: S.drop - align.h };
-  if (op.flash) { const z = L.at(-1); sc.flash = { at: z.fall ? z.h + z.fall[1] - .17 : z.h - .05, hold: .9 * beat, end: flashEnd }; }
+  const sc = { P, L, K, op, rush, rushEnd: rush.length ? rushEnd : 0, hero, foe, beat, end, party, bars, fin: bars ? party : fin0, align, S, songAt: S.drop - align.h };
   sc.faces = { [foe]: victimFaces(sc), [hero]: heroFaces(sc) }; sc.keys = cameraKeys(sc); sc.waves = wavesOf(sc); sc.sounds = soundsOf(sc);
   if (party) planDance(sc);
   return sc;
@@ -119,7 +118,7 @@ function cameraKeys(sc) {
   };
   const fit = (x, y, D) => { const hw = .318 * D - .45, hh = .565 * D - 1.9; return [hw >= 4 ? 4 : clamp(x, hw, 8 - hw), hh >= 4 ? 4 : clamp(y, hh, 8 - hh), D]; };
   const add = (t, f, ph, ro, e) => ks.push({ t, v: [...f, ph, ro], e });
-  let cur = [4, 4.1, 13.4]; add(sc.flash ? sc.flash.end : 0, cur, 10, sc.rush.length ? -4 : -5, 'io'); if (sc.rush.length) add(sc.rushEnd, fit(4, 4.2, 9.6), 17, 4, 'in');
+  let cur = [4, 4.1, 13.4]; add(0, cur, 10, sc.rush.length ? -4 : -5, 'io'); if (sc.rush.length) add(sc.rushEnd, fit(4, 4.2, 9.6), 17, 4, 'in');
   L.forEach((x, i) => {
     const sgn = i % 2 ? 1 : -1, kg = kingAt(x.h), near = hypot(kg[0] - x.to[0], kg[1] - x.to[1]) < 5.2, pts = [x.to];
     if (x.fork) pts.push(...x.fork.map(q => q.sq)); if (x.pin) pts.push(x.pin.a.sq, x.pin.b.sq); if (x.check) pts.push(x.check, ...x.src); if (near && x.m.color !== foe && !x.fork && !x.pin) pts.push(kg);
@@ -127,7 +126,7 @@ function cameraKeys(sc) {
     if (x.card === 'launch') {
       const pre = frame([x.from, x.to, ...(near ? [kg] : [])], 6.4), r0 = x.h - x.rise;
       if (i === 0 && !sc.op.any) add(max(.5, r0 - 4 * beat), fit(4.2, 4.2, 12.2), 12, -3, 'io');
-      add(sc.op.any && !i ? r0 - .15 * beat : max(.9, r0 - 1.2 * beat), pre, 18, 2, 'io'); add(r0, [pre[0], pre[1], pre[2] * .95], 20, -2, 'io');
+      add(sc.op.any && !i ? r0 - .1 * beat : max(.9, r0 - 1.2 * beat), pre, 18, 2, 'io'); add(r0, [pre[0], pre[1], pre[2] * .95], 20, -2, 'io');
       add(x.h - .2, fit(lerp(pre[0], v(x.to)[0], .5), v(x.to)[1] - .1, max(5.2, pre[2] * .82)), 23, -5, 'io');
     } else if (x.lead != null) {                                       // hold the breath on the king, then the blow
       const pre = frame([x.from, x.to, kg], 6.4), t0 = max(ks.at(-1).t + .3, x.lead + .4); add(t0, pre, 20, 1, 'io'); if (x.h - .26 > t0 + .1) add(x.h - .26, fit(pre[0], pre[1], pre[2] * .96), 22, sgn * 2, 'io');

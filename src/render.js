@@ -26,10 +26,9 @@ function punch(sc, t, dec = 8) {                                    // how hard 
   const s = t + sc.songAt, K = sc.S.kicks; if (K && K.length) { let lo = 0, hi = K.length - 1, j = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (K[m].t <= s) { j = m; lo = m + 1; } else hi = m - 1; } return j < 0 ? 0 : K[j].v * exp(-dec * (s - K[j].t)); }
   const u = ((t - sc.align.h) / sc.beat % 1 + 1) % 1 * sc.beat; return .7 * exp(-dec * u);
 }
-function camAt(sc, t, near = 0) {
+function camAt(sc, t) {
   const ks = sc.keys; let i = 0; while (i < ks.length - 2 && t >= ks[i + 1].t) i++;
   const a = ks[i], b = ks[i + 1], u0 = clamp((t - a.t) / max(1e-3, b.t - a.t)), u = b.e === 'in' ? u0 ** 2.4 : b.e === 'out' ? eout(u0, 3.4) : ss(u0), v = a.v.map((q, j) => lerp(q, b.v[j], u));
-  if (near) { const z = sc.L.at(-1), k = z.check || z.to, q = sc.S.side === 'b' ? [8 - k[0], 8 - k[1]] : k, w = t - sc.flash.at; [q[0], q[1] - .35, 4.2 - .9 * w, 20, 5 - 8 * w].forEach((n, i) => { v[i] = lerp(v[i], n, near); }); }
   v[2] *= 1 - .022 * punch(sc, t); let sx = 4 * sin(t * 1.7), sy = 5 * sin(t * 1.3), sr = 0;
   sc.L.forEach(x => { const w = x.card === 'launch' ? 1.7 : x.lead != null ? 2 : x.m.mate ? 1.4 : .5, d = t - x.h; if (d >= 0 && d < .9) { const q = w * exp(-6.5 * d); sx += q * sin(d * 70) * 15; sy += q * sin(d * 82) * 20; sr += q * sin(d * 57) * .8; }
     if (!x.k) sc.rush.forEach(r => { const e = t - r.h; if (e >= 0 && e < .3) { const q = (3 + 9 * r.u) * exp(-12 * e); sx += q * sin(e * 90 + r.h * 9); sy += q * sin(e * 110); } });
@@ -131,11 +130,10 @@ function drawFace(g, f, t, white) {
 }
 function dropShape(g, r, a) { g.beginPath(); g.moveTo(0, -r * 1.9); g.bezierCurveTo(r * .5, -r, r, -r * .5, r, r * .1); g.bezierCurveTo(r, r * 1.3, -r, r * 1.3, -r, r * .1); g.bezierCurveTo(-r, -r * .5, -r * .5, -r, 0, -r * 1.9); g.fillStyle = `rgba(115,204,255,${a})`; g.fill(); g.lineWidth = r * .22; g.strokeStyle = `rgba(30,64,97,${a * .9})`; g.stroke(); }
 
-function render(cv, sc, t) { drawScene(cv, sc, sceneTime(sc, t), closeUp(sc, t)); rewindLook(cv.getContext('2d'), cv, sc, t); }
-function drawScene(cv, sc, t, near = 0) {
-  const c = cv.getContext('2d'), S = cv.width / W, set = sc.S, cam = camAt(sc, t, near), P3 = cam.p, kk = punch(sc, t, 7), { L, beat } = sc;
+function render(cv, sc, t) {
+  const c = cv.getContext('2d'), S = cv.width / W, set = sc.S, cam = camAt(sc, t), P3 = cam.p, kk = punch(sc, t, 7), { L, beat } = sc;
   c.setTransform(S, 0, 0, S, 0, 0); G.setTransform(GW / W, 0, 0, GW / W, 0, 0); G.globalCompositeOperation = 'source-over'; G.globalAlpha = 1; G.fillStyle = '#000'; G.fillRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
-  const party = sc.party && t >= sc.party, dancing = !near && sc.party && t >= sc.party - 1.25 * beat; let cur = -1; if (!party) L.forEach(x => { if (x.h <= t) cur = x.k; }); const now = L[cur], next = L[cur + 1], nl = L.find(x => x.card === 'launch' && t > x.h - x.rise - x.eve - .02 && t < x.h), ld = L.find(x => x.lead != null && t > x.lead && t < x.h);
+  const party = sc.party && t >= sc.party, dancing = sc.party && t >= sc.party - 1.25 * beat; let cur = -1; if (!party) L.forEach(x => { if (x.h <= t) cur = x.k; }); const now = L[cur], next = L[cur + 1], nl = L.find(x => x.card === 'launch' && t > x.h - x.rise - x.eve - .02 && t < x.h), ld = L.find(x => x.lead != null && t > x.lead && t < x.h);
   const hold = now ? clamp(((next ? next.h - next.d * .5 : sc.party ? sc.party - .3 : sc.end + 9) - t) / .12) : 0;                       // effects of the last move fade as the next one starts
   // darkness: only the actors stay lit while a sacrifice hangs in the air
   let D = sc.op.any ? 0 : .38 * (1 - ss((t + .02) / .35)); if (nl) D = max(D, .70 * clamp((t - nl.h + nl.rise + nl.eve - (sc.op.any && !nl.k ? 0 : .3 * beat)) / (sc.op.any && !nl.k ? .06 : .22)) * clamp((nl.h - t) / .02)); if (ld) D = max(D, .74 * clamp((t - ld.lead) / .25) * clamp((ld.h - t) / .03)); if (t > sc.end - .3) D = max(D, .5 * clamp((t - sc.end + .3) / .3));
@@ -186,7 +184,7 @@ function drawScene(cv, sc, t, near = 0) {
     if (t < t0 || t >= t1) return; const al = clamp((t1 - t) / .1), g = 1 - 2 ** (-10 * clamp((t - t0) / .24)), dx = b[0] - a[0], dy = b[1] - a[1], n = hypot(dx, dy), ux = dx / n, uy = dy / n, tip = max(.75, (n - .3) * g), hb = tip - .36;
     both(gp([[-w, .34], [-w, hb], [-.22, hb], [0, tip], [.22, hb], [w, hb], [w, .34]].map(([s, v]) => [a[0] + ux * v - uy * s, a[1] + uy * v + ux * s])), col, .94 * al, .5 * al);
   };
-  const st = sc.P.map(p => near ? pieceCore(sc, p, t) : pieceAt(sc, p, t)).filter(Boolean), pos = {}; st.forEach(s => pos[s.p.id] = s);
+  const st = sc.P.map(p => pieceAt(sc, p, t)).filter(Boolean), pos = {}; st.forEach(s => pos[s.p.id] = s);
   // ---- the hanging sacrifice
   if (nl) { arrow(nl.from, nl.to, nl.h - nl.rise - nl.eve, nl.h - nl.rise + .1); const q0 = nl.h - nl.rise, s = pos[nl.pid], u = ss((t - q0) / .9);
     if (t > q0 && s) { const col = COL[nl.col]; c.globalCompositeOperation = 'lighter';
