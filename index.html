@@ -4686,11 +4686,13 @@ function plainBeat(bpm) {                                            // a simple
   const buf = audio().createBuffer(1, d.length, sr); buf.copyToChannel(d, 0); return { name: null, buf, peaks: peaksOf(buf), info: { bpm, drops: [drop], kicks } };
 }
 const SOFT = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 4, a = Math.abs(x), k = .82; return Math.sign(x) * (a < k ? a : k + (.97 - k) * Math.tanh((a - k) / (.97 - k))); });
+const CALL = .65;                                                      // how loud a call sits on top of the full song
 /* Song, effects and ducking, wired into a live or an offline context: second t of the edit sounds at t0 */
 function wire(ac, sc, t, t0) {
   const under = sc.L.filter(x => x.cut && x.full);
-  const S = sc.S, stop = [], out = ac.createDynamicsCompressor(); out.threshold.value = -3; out.ratio.value = 20; out.attack.value = .002; out.release.value = .08; // undo the compressor's own boost, then round off whatever still sticks out
-  const trim = ac.createGain(), clip = ac.createWaveShaper(); trim.gain.value = .9 / 4; clip.curve = SOFT; out.connect(trim); trim.connect(clip); clip.connect(ac.destination);
+  const S = sc.S, stop = [], press = () => { const c = ac.createDynamicsCompressor(); c.threshold.value = -3; c.ratio.value = 20; c.attack.value = .002; c.release.value = .08; return c; }, out = press(), call = press();   // the song and the calls are levelled apart, so a call never pushes the song down
+  // undo the compressor's own boost, then round off whatever still sticks out
+  const trim = ac.createGain(), clip = ac.createWaveShaper(); trim.gain.value = .9 / 4; clip.curve = SOFT; const loud = ac.createGain(); loud.gain.value = CALL; out.connect(trim); call.connect(loud); loud.connect(trim); trim.connect(clip); clip.connect(ac.destination);
   const mg = ac.createGain(), fade = ac.createGain(), when = x => t0 + max(0, x - t), cut = ac.createGain(), lp = under.length ? ac.createBiquadFilter() : null; if (lp) { lp.type = 'lowpass'; lp.frequency.value = 2e4; lp.Q.value = .5; mg.connect(lp); lp.connect(cut); } else mg.connect(cut); cut.connect(fade); fade.connect(out); const vol = S.musicVol;
   const spans = sc.sounds.filter(s => SOUNDS[s.id].buf), inside = spans.some(s => t >= s.t && t < s.t + s.d); mg.gain.setValueAtTime(inside ? vol * S.duck : vol, t0);
   spans.forEach(s => { if (s.t + s.d <= t) return; if (s.t > t) { mg.gain.setValueAtTime(vol, when(s.t - .04)); mg.gain.linearRampToValueAtTime(vol * S.duck, when(s.t)); } mg.gain.setValueAtTime(vol * S.duck, when(s.t + s.d - .012)); mg.gain.linearRampToValueAtTime(vol, when(s.t + s.d)); });
@@ -4699,8 +4701,8 @@ function wire(ac, sc, t, t0) {
   fade.gain.setValueAtTime(t > sc.end - 1.2 ? max(0, (sc.end - t) / 1.2) : 1, t0); if (t < sc.end - 1.2) fade.gain.setValueAtTime(1, when(sc.end - 1.2)); fade.gain.linearRampToValueAtTime(0, when(sc.end)); }
   const play = (buf, at, to, off0 = 0) => { const n = ac.createBufferSource(); n.buffer = buf; n.connect(to); const off = off0 + max(0, t - at); if (off < buf.duration) { n.start(when(at), off); stop.push(n); } };
   if (song) { const at = -sc.songAt; at >= 0 ? play(song.buf, at, mg) : play(song.buf, 0, mg, sc.songAt); }
-  spans.forEach(s => { if (s.t + s.d <= t) return; const g = ac.createGain(); g.gain.value = 4.4 * S.sfxVol; g.connect(out); play(SOUNDS[s.id].buf, s.t, g); });
-  return { t0, t, stop, out };
+  spans.forEach(s => { if (s.t + s.d <= t) return; const g = ac.createGain(); g.gain.value = 4.4 * S.sfxVol; g.connect(call); play(SOUNDS[s.id].buf, s.t, g); });
+  return { t0, t, stop, out: clip };
 }
 /* Play the edit from second t. The audio clock drives the picture. */
 let live = null;
@@ -4808,7 +4810,7 @@ function tidyWorks() { const w = workNow(); if (w && w.fresh && SAMPLES.includes
 async function openWork(w) {
   if (job) return; clearTimeout(saving); const old = workNow(); if (old && old.st) keepWork(old); const me = ++turn, to = JSON.parse(JSON.stringify(w.st)), s = to.songId && to.songId !== song.id ? await fetchSong(to.songId).catch(() => null) : null; if (me !== turn || job) return; if (playing) pause(); commit();
   if (evals.pgn !== to.pgn) evals = { pgn: null, E: {} };
-  st = { ...fresh(to.pgn), ...to, work: w.id }; game = readPgn(st.pgn); if (s) song = s; else if (!st.songId) song = plainBeat(st.bpm); else if (st.songId !== song.id) plain();
+  st = fullSong({ ...fresh(to.pgn), ...to, work: w.id }); game = readPgn(st.pgn); if (s) song = s; else if (!st.songId) song = plainBeat(st.bpm); else if (st.songId !== song.id) plain();
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card && i >= st.range[0]) ?? st.range[0]; T = 0; touched = true; done(); T = min(sc.end, sc.align.h + .2); dirty = true; $('panel').scrollTop = 0; gradeGame();
 }
 let sureW = null;
@@ -4828,8 +4830,9 @@ const SAMPLES = ['1. d4 e6 2. Nf3 f5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6 Bxf6 6. e4 fx
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1',
   '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0',
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. Re1 O-O 6. c3 Qe7 7. d4 exd4 8. e5 Ng4 9. cxd4 Nxd4 10. Nxd4 Qh4 11. Nf3 Qxf2+ 12. Kh1 Qg1+ 13. Nxg1 Nf2# 0-1'];
+const fullSong = s => { if (s.v < 5) { if (s.duck === .25) s.duck = 1; s.v = 5; } return s; };   // the song used to drop to a quarter under every call; only a level set by hand stays
 const RUSH = 5, LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
-const fresh = pgn => ({ v: 4, work: null, seam: 0, slow: 0, marks: 'none', dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: .25 });
+const fresh = pgn => ({ v: 5, work: null, seam: 0, slow: 0, marks: 'none', dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: 1 });
 let st = fresh(SAMPLES[0]), game, sc, sel = 0, tab = 'act', T = 0, playing = false, looping = false, dirty = true, past = [], tag = '', tagT = 0, base = null, stopAt = 1e9, touched = false, pps = 50;
 const moveNo = p => (floor(p.i / 2) + 1) + (p.color === 'w' ? '. ' : '… ') + p.san, sec = t => floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'), M = i => (st.moves[i] = st.moves[i] || {});
 
@@ -5021,7 +5024,7 @@ async function start(d) {
   let s = d && d.st; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   await loadPieces(ASSET.pieces); await openWorks(); song = plainBeat(s?.bpm || 110);
   try { if (!s) throw 0; st = { ...fresh(''), ...s }; openPgn(st.pgn, true); if (!(st.range?.[1] < game.plies.length)) throw 0; if (st.v < 3) { if (st.v < 2) assign(); if (game.plies[st.range[1]].mate) st.dance = 3; st.v = 3; }
-    if (st.v < 4) { st.rush = st.open && st.open !== 'none' ? RUSH : 0; if (st.rush) delete st.moves[st.range[0]]?.beats; delete st.open; st.v = 4; } } catch (e) { st = { ...fresh(SAMPLES[0]), songId: s?.songId }; openPgn(st.pgn); laid = layout(); }
+    if (st.v < 4) { st.rush = st.open && st.open !== 'none' ? RUSH : 0; if (st.rush) delete st.moves[st.range[0]]?.beats; delete st.open; st.v = 4; } fullSong(st); } catch (e) { st = { ...fresh(SAMPLES[0]), songId: s?.songId }; openPgn(st.pgn); laid = layout(); }
   if (d) { sel = d.sel ?? sel; tab = d.tab || tab; } else if (s) sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card && i >= st.range[0]) ?? st.range[0];
   base = JSON.stringify(st); build(); T = d?.T ?? max(0, sc.align.h - .55); touched = !!d; draw(); requestAnimationFrame(frame); document.fonts?.ready.then(() => { dirty = true; });
   await Promise.all(BUILT_IN.map(async k => { try { SOUNDS[k].buf = await decode(bytesOf(SOUNDS[k].src)); } catch (e) { } }));
