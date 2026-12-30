@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 ASSETS = ROOT / "assets"
-PARTS = ["game", "scene", "grade", "opening", "throw", "idle", "moments", "render", "dance", "audio", "save", "songs", "works", "ui"]
+PARTS = ["game", "scene", "grade", "opening", "throw", "idle", "moments", "alien", "render", "dance", "audio", "save", "songs", "works", "ui"]
 
 
 def read(path):
@@ -37,7 +37,7 @@ def assets_js():
         for k in ("queen", "rook", "bishop", "knight")
     )
     book = json.dumps(read(ASSETS / "book.txt").strip())
-    return "const ASSET = {\n  pieces: {\n" + pieces + "  },\n" + sounds + ",\n  book: " + book + "\n};"
+    return "const ASSET = {\n  pieces: {\n" + pieces + "    alien: " + json.dumps(data_uri(ASSETS / "alien.png", "image/png")) + ",\n  },\n" + sounds + ",\n  book: " + book + "\n};"
 
 
 def main():

@@ -1,6 +1,6 @@
 /* ---------- 1b. Grades: Stockfish looks at every position on show, and each move gets a mark ---------- */
 /* marks: book, !!, !, best, good, ?!, ?, ?? . A move with no choice gets none. */
-const MARK = { book: '책 수', '!!': '탁월한 수', '!': '훌륭한 수', best: '최선', good: '좋은 수', '?!': '부정확한 수', '?': '실수', '??': '블런더' }, LOUD = ['!!', '!', '?', '??'];
+const MARK = { book: '책 수', '!!': '탁월한 수', '!': '훌륭한 수', best: '최선', good: '좋은 수', '?!': '부정확한 수', '?': '실수', '??': '블런더', alien: '에일리언' }, LOUD = ['alien', '!!', '!', '?', '??'];
 const markOf = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }, spot = fen => markOf(fen.split(' ').slice(0, 4).join(' '));   // same as tools/make-book.cjs
 const BOOK = new Set(new Uint32Array(bytesOf0(ASSET.book)));
 function bytesOf0(b64) { const b = atob(b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
@@ -66,11 +66,12 @@ function graded() {                                             // marks appear;
 const evalText = i => { const a = evals.E[i + 1], p = game.plies[i]; if (p.mate) return '메이트'; if (!a) return ''; const s = p.color === 'w' ? flipped(a[0]) : a[0]; return typeof s === 'string' ? `${s[1] === '-' ? '흑' : '백'} ${s.replace(/\D/g, '')}수 메이트` : (s > 0 ? '+' : s < 0 ? '−' : '') + (abs(s) / 100).toFixed(1); };
 const bestText = i => { const a = evals.E[i], p = game.plies[i]; if (!a || !a[1] || a[1] === p.from + p.to + (p.promo || '')) return ''; try { return new Chess(p.before).move({ from: a[1].slice(0, 2), to: a[1].slice(2, 4), promotion: a[1][4] }).san; } catch (e) { return ''; } };
 /* The mark itself: a coloured disc with a sign drawn on it */
-const MCOL = { '!!': [34, 201, 189], '!': [92, 139, 190], best: [124, 178, 74], good: [96, 142, 88], book: [168, 126, 92], '?!': [235, 184, 62], '?': [236, 140, 70], '??': [202, 38, 32] };
+const MCOL = { '!!': [34, 201, 189], '!': [92, 139, 190], best: [124, 178, 74], good: [96, 142, 88], book: [168, 126, 92], '?!': [235, 184, 62], '?': [236, 140, 70], '??': [202, 38, 32], alien: [34, 201, 189] };
 function drawMark(c, G, code, X, Y, r, al = 1, glow = .12) {
   const col = MCOL[code]; if (!col || r <= 1 || al <= .01) return; const disc = (g, y, q, f) => { g.fillStyle = f; g.beginPath(); g.arc(X, y, q, 0, 7); g.fill(); };
-  disc(G, Y, r * 1.15, `rgba(0,0,0,${al})`); disc(G, Y, r * 1.4, css(col, glow * al)); c.save(); c.globalAlpha = al; disc(c, Y + r * .08, r * 1.07, 'rgba(0,0,0,.35)'); disc(c, Y, r, css(col)); c.lineWidth = r * .13; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#fff'; c.translate(X, Y); c.scale(r, r);
-  if (code === 'best') { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, q = i % 2 ? .27 : .62; c.lineTo(q * cos(a), q * sin(a)); } c.closePath(); c.fill(); }
+  disc(G, Y, r * 1.15, `rgba(0,0,0,${al})`); disc(G, Y, r * 1.4, css(col, glow * al)); if (code === 'alien') disc(G, Y, r * 1.12, `rgba(0,0,0,${al})`); c.save(); c.globalAlpha = al; disc(c, Y + r * .08, r * 1.07, 'rgba(0,0,0,.35)'); disc(c, Y, r, css(col)); c.lineWidth = r * .13; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#fff'; c.translate(X, Y); c.scale(r, r);
+  if (code === 'alien') { c.beginPath(); c.arc(0, 0, .98, 0, 7); c.fillStyle = '#000'; c.fill(); if (IMG.alien) { c.save(); c.clip(); c.drawImage(IMG.alien, -.91, -.9, 1.82, 1.82); c.restore(); } c.lineWidth = .1; c.strokeStyle = css(COL.mint); c.stroke(); }
+  else if (code === 'best') { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, q = i % 2 ? .27 : .62; c.lineTo(q * cos(a), q * sin(a)); } c.closePath(); c.fill(); }
   else if (code === 'good') { c.beginPath(); c.moveTo(-.38, .04); c.lineTo(-.1, .32); c.lineTo(.42, -.3); c.lineWidth = .2; c.lineCap = c.lineJoin = 'round'; c.stroke(); }
   else if (code === 'book') { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * .05, -.3); c.quadraticCurveTo(s * .3, -.46, s * .58, -.34); c.lineTo(s * .58, .3); c.quadraticCurveTo(s * .3, .18, s * .05, .36); c.closePath(); c.fill(); } }
   else { const fs = code.length > 1 ? 1.14 : 1.36; c.font = `900 ${fs}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.fillText(code, 0, fs * .36); }

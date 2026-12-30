@@ -2,7 +2,7 @@
 /* localStorage holds the edit on screen; IndexedDB work:id holds one record per edit, { id, name, st, at, n, sec, shot } */
 let works = [], saving = 0;
 const newId = () => 'w' + Date.now().toString(36) + floor(Math.random() * 1296).toString(36), workNow = () => works.find(w => w.id === st.work);
-const NAMES = ['라스커 vs 토머스', '라스커 함정', '블랙번 함정', '오페라 게임', '그레코 스머더드'];
+const NAMES = ['라스커 vs 토머스', '라스커 함정', '블랙번 함정', '오페라 게임', '그레코 스머더드', '에일리언 갬빗'];
 const nameOf = () => { const i = SAMPLES.indexOf(st.pgn), a = game.white !== '백' ? game.white : '', b = game.black !== '흑' ? game.black : ''; if (i >= 0) return NAMES[i]; if (a || b) return `${a || '백'} vs ${b || '흑'}`; const p = game.plies; return `1. ${p[0].san}${p[1] ? ' ' + p[1].san : ''}${p.length > 2 ? ' … ' + p.at(-1).san : ''}`; };
 function noteWork() {                                                // put the edit on screen into its record
   if (!st.work) { st.work = newId(); base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } } let w = workNow(); if (!w) works.push(w = { id: st.work, name: nameOf(), at: Date.now() });

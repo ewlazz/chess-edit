@@ -44,14 +44,14 @@ function camAt(sc, t, hang = 0) {
 function pieceCore(sc, p, t) { const s = pieceBase(sc, p, t); if (!s || (sc.party && t >= sc.party)) return s; p.at = [s.x, s.y]; const f = fidget(sc, p, t); s.x += f.x; s.y += f.y; s.z += f.z; s.rot += f.rot; s.sq += f.sq; s.act = max(s.act, f.act); return s; }
 const m0 = p => p.spot || p.sq;                                      // where a piece stands right now, set just before its effects run
 function pieceBase(sc, p, t) {
-  let [x, y] = p.sq, z = 0, rot = 0, sq = 0, al = 1, act = 0, gs = 1, white = 0; const { beat, L } = sc;
+  let [x, y] = p.sq, z = 0, rot = 0, sq = 0, al = 1, act = 0, gs = 1, white = 0, ship = 0; const { beat, L } = sc;
   if (p.gone && t > sc.rushEnd + .5) return null; if (sc.rush.length && t < sc.rushEnd + .5) { const r = rushAt(p, t); if (!r) return null; ({ x, y, z, rot, sq, al } = r); }
   let type = p.type; p.turn.forEach(q => { if (t >= q.t) type = q.type; });
   for (const m of p.moves) {
     const c = L[m.k], h = m.h;
     if (air(c.card) && c.pid === p.id) {
       if (t < h - c.rise - (c.eve > 1.4 * beat ? 2 * beat : c.eve)) break;
-      const r = throwAt(c, m, t, beat, sc.S.side === 'b'); ({ x, y, z, rot, act } = r); sq += r.sq; if (r.type) { type = r.type; gs = r.gs; white = r.white || 0; } if (t < h) break; continue;
+      const r = throwAt(c, m, t, beat, sc.S.side === 'b'); ({ x, y, z, rot, act } = r); sq += r.sq; if (r.ship != null) { ship = r.ship; al = r.al ?? 1; gs = r.gs ?? 1; white = r.white || 0; } else if (c.kind === 'a') { gs = r.gs ?? 1; white = r.white || 0; } if (r.type) { type = r.type; gs = r.gs; white = r.white || 0; } if (t < h) break; continue;
     }
     if (c.lead != null && c.pid === p.id) {                            // leans back trembling, then jumps
       if (t < c.lead) break; const T1 = h - c.leap, u0 = ss((t - c.lead) / max(.1, T1 - c.lead)), n = hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]) || 1, bx = -(m.b[0] - m.a[0]) / n * .12, by = -(m.b[1] - m.a[1]) / n * .12;
@@ -86,7 +86,7 @@ function pieceBase(sc, p, t) {
       x += (r.sq[0] - c.check[0]) * .5 * u; y += (r.sq[1] - c.check[1]) * .5 * u; rot += (r.sq[0] - c.check[0]) * 16 * u * (sc.S.side === 'b' ? -1 : 1); if (v >= 0) { x += .035 * exp(-9 * v) * sin(v * 150); sq += .8 * exp(-12 * v) * cos(40 * v); }
     }
     if (p.id === c.kingPid && c.m.mate) {
-      const [a, b] = c.fall; if (w < .36) z += 2.4 * (w / .36) * (1 - w / .36); if (w < a) x += .03 * exp(-2 * w) * sin(w * 110); if (c.walls) continue; const u = clamp((w - a) / (b - a)), s = (c.to[0] > x ? -1 : 1) * (sc.S.side === 'b' ? -1 : 1); rot += 7 * sin(u * 9) * (1 - u) + s * 88 * u ** 2.6; if (w > b) { rot = s * (88 - 10 * exp(-6 * (w - b)) * abs(sin(13 * (w - b)))); sq += .8 * dcos(8, w - b, 25); }
+      const [a, b] = c.fall; if (w < .36) z += 2.4 * (w / .36) * (1 - w / .36); if (w < a) x += .03 * exp(-2 * w) * sin(w * 110); if (c.walls || c.taken) continue; const u = clamp((w - a) / (b - a)), s = (c.to[0] > x ? -1 : 1) * (sc.S.side === 'b' ? -1 : 1); rot += 7 * sin(u * 9) * (1 - u) + s * 88 * u ** 2.6; if (w > b) { rot = s * (88 - 10 * exp(-6 * (w - b)) * abs(sin(13 * (w - b)))); sq += .8 * dcos(8, w - b, 25); }
     }
     if (c.dbl) { const j = c.dbl.findIndex(q => q.pid === p.id), v = w - DOUBLE.second * beat; if (j === 1 && v > -.35 * beat && v < .3) { const u = (v + .35 * beat) / (.35 * beat); if (u < 1) z += .9 * u * (1 - u) * 4 * .4; else sq += .9 * dcos(8, v, 26); } if (j >= 0 && w < DOUBLE.end * beat) act = max(act, j ? clamp((v + .3) / .2) : .8); if (p.id === c.kingPid && v >= 0) { if (v < .32) { z += 2.4 * (v / .32) * (1 - v / .32); rot += 9 * sin(PI * v / .32); } else if (v < .9) sq += .8 * dcos(8, v - .32, 25); } }
     if (c.fork) { const j = c.fork.findIndex(q => q.pid === p.id); if (j >= 0) { const v = w - .10 - j * beat * .5; if (v > 0) { if (v < .3) z += 1.7 * (v / .3) * (1 - v / .3); x += .022 * sin(t * 84 + j) * exp(-.5 * v); } } if (p.id === c.pid) { act = max(act, .55 + .3 * sin(w / beat * PI) ** 2); } }
@@ -100,7 +100,7 @@ function pieceBase(sc, p, t) {
     }
   }
   z += thud(sc, p, x, y, t); sq += .12 * punch(sc, t, 11);
-  const out = { p, type, x, y, z, rot, sq, al, act, gs, white }; pressed(sc, p, out, t); return out;
+  const out = { p, type, x, y, z, rot, sq, al, act, gs, white, ship }; pressed(sc, p, out, t); const last = L.at(-1); return last.taken && p.id === last.kingPid ? takenAt(last.taken, out, t) : out;
 }
 const faceName = (Fs, t) => { let r = Fs[0].f; for (const f of Fs) if (f.t <= t) r = f.f; return r; };
 function faceAt(sc, c, t, pos) {
@@ -153,7 +153,8 @@ function render(cv, sc, real) {
   // darkness: only the actors stay lit while a sacrifice hangs in the air
   let D = sc.op.any || sc.seam ? 0 : .38 * (1 - ss((t + .02) / .35)); if (nl) D = max(D, .70 * clamp((t - nl.h + nl.rise + nl.eve - (sc.op.any && !nl.k ? 0 : .3 * beat)) / (sc.op.any && !nl.k ? .06 : .22)) * clamp((nl.h - t) / .02)); if (ld) D = max(D, .74 * clamp((t - ld.lead) / .25) * clamp((ld.h - t) / .03)); if (D > .5) D += .13 * hang; if (gone) D = max(D, .62 * ss((t - gone.h - .1 * beat) / (1.1 * beat)) * (next && next.kind ? max(.55, drained(gone, next, t)) : 1)); if (!sc.seam && t > sc.end - .3) D = max(D, .5 * clamp((t - sc.end + .3) / .3));
   const dl = doubleLook(sc, now, t); if (dl) D = max(D, dl.dark);
-  const lc = nl ? COL[nl.col] : null, acc = lc && t > nl.h - nl.rise - nl.eve * .8 ? lc : now && now.check ? COL.red : now && now.kind ? COL[now.hit] : now && (now.fork || now.pin || now.threat) ? COL.gold : party ? COL[HUES[floor((t - sc.party) / beat) % 3]] : [120, 150, 130];
+  const lc = nl ? COL[nl.col] : null; let acc = lc && t > nl.h - nl.rise - nl.eve * .8 ? lc : now && now.check ? COL.red : now && now.kind ? COL[now.hit] : now && (now.fork || now.pin || now.threat) ? COL.gold : party ? COL[HUES[floor((t - sc.party) / beat) % 3]] : [120, 150, 130], glowA = alienLight(sc, t);
+  if (glowA) acc = mixc(acc, COL.teal, .75 * glowA);
   // backdrop
   { const [X, Y] = P3(4, 4), q = c.createRadialGradient(X, Y, 0, X, Y, 1500), b0 = [7, 9, 10]; q.addColorStop(0, css(mixc(b0, mixc([77, 107, 102], acc, .45), (.42 + .22 * kk) * (1 - .62 * D)))); q.addColorStop(1, css(b0)); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = q; c.fillRect(0, 0, W, H); }
   const poly = (g, pts, f) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = f; g.fill(); };
@@ -197,7 +198,7 @@ function render(cv, sc, real) {
   if (now && now.fire.length) {
     const cool = now.fall ? (1 - .55 * clamp((t - now.h - now.fall[1]) / .5)) * hold : hold;
     now.fire.forEach(r => { const w = t - r.t; if (w < 0) return; const hot = exp(-5 * w), q = box(r.sq);
-      poly(c, q, css(mixc([112, 12, 6], [255, 230, 190], hot), (.86 + .1 * hot) * cool)); poly(G, q, css(COL.red, (.20 + .75 * hot) * cool)); c.fillStyle = css(mixc([255, 77, 31], [255, 255, 230], hot), .95 * cool); c.fill(cells(r.sq, (m, n) => .050 + .026 * sin(m * 2.1 + n * 3.7 + t * 9) + .030 * hot)); });
+      poly(c, q, css(mixc(glowA ? [3, 62, 60] : [112, 12, 6], [255, 230, 190], hot), (.86 + .1 * hot) * cool)); poly(G, q, css(glowA ? COL.teal : COL.red, (.20 + .75 * hot) * cool)); c.fillStyle = css(mixc(glowA ? [52, 236, 220] : [255, 77, 31], [255, 255, 230], hot), .95 * cool); c.fill(cells(r.sq, (m, n) => .050 + .026 * sin(m * 2.1 + n * 3.7 + t * 9) + .030 * hot)); });
     if (now.flight && t > now.flight.t) { const w = t - now.flight.t, g = back(w / .18, 1.6), e = .55 + .45 * cos(w * 13), q = now.flight.sq; poly(c, box(q), css([92, 66, 8], .55 * clamp(g) * hold)); c.fillStyle = css(COL.gold, .95 * hold); c.fill(cells(q, (m, n) => (.080 - .055 * max(abs((m + .5) / M6 - .5), abs((n + .5) / M6 - .5)) * (1.6 - e)) * g)); poly(G, box(q), css(COL.gold, .5 * e * hold)); }
   }
   const arrow = (a, b, t0, t1, col = COL.red, w = .088) => {
@@ -207,7 +208,7 @@ function render(cv, sc, real) {
   const st = sc.P.map(p => pieceAt(sc, p, t)).filter(Boolean), pos = {}; st.forEach(s => pos[s.p.id] = s);
   // ---- the hanging sacrifice
   if (nl) { arrow(nl.from, nl.to, nl.h - nl.rise - nl.eve, nl.h - nl.rise + .1); const q0 = nl.h - nl.rise, s = pos[nl.pid], u = ss((t - q0) / .9);
-    if (t > q0 && s) { const col = COL[nl.col]; c.globalCompositeOperation = 'lighter';
+    if (t > q0 && s && nl.kind !== 'a') { const col = COL[nl.col]; c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 14; i++) { const an = 2 * PI * i / 14 + t * 1.1, l = (3.2 + 1.2 * sin(i * 2.3 + t * 7)) * u, A = P3(s.x + cos(an) * .55, s.y + sin(an) * .55), B = P3(s.x + cos(an - .1) * l, s.y + sin(an - .1) * l), C2 = P3(s.x + cos(an + .1) * l, s.y + sin(an + .1) * l); if (l < .6) continue; const O = P3(s.x, s.y), gr = c.createRadialGradient(O[0], O[1], 0, O[0], O[1], l * F / O[2]); gr.addColorStop(0, css(col, .36 * u)); gr.addColorStop(1, css(col, 0)); poly(c, [A, B, C2], gr); poly(G, [A, B, C2], css(col, .10 * u)); }
       for (let i = 0; i < 3; i++) { const v = ((t - q0) * 1.7 + i / 3) % 1; ring(s.x, s.y, 2.6 * (1 - v) + .45, .05, col, .55 * v * u); } c.globalCompositeOperation = 'source-over'; } }
   if (nl && nl.kind === 'p') {                                        // a shaft of light over the last square, and sparks drawn into it
@@ -241,9 +242,9 @@ function render(cv, sc, real) {
   if (now && now.walls || ld && ld.walls) drawWalls(sc, now && now.walls ? now : ld, t, P3, c, G, false);
   // shadows
   const lift = lerp(.40, .17, cam.L), dn = cam.fl ? -1 : 1;
-  st.forEach(s => { const z = max(0, s.z), k = 1.267 * .99 * (1 + .1 * z) * (s.gs || 1), sx = s.x + (.05 + .2 * z) * dn, sy = s.y - (.05 + .26 * z) * dn, O = P3(sx, sy), X = P3(sx + .02, sy), Y = P3(sx, sy + .02); c.save(); c.globalAlpha = .62 * s.al / (1 + .45 * z); c.transform((X[0] - O[0]) * 50 * dn, (X[1] - O[1]) * 50 * dn, (O[0] - Y[0]) * 50 * dn, (O[1] - Y[1]) * 50 * dn, O[0], O[1]); c.rotate(s.rot * PI / 180); c.drawImage(SIL[s.p.color + s.type], -k / 2, -k / 2, k, k); c.restore(); });
+  st.forEach(s => { const z = max(0, s.z), k = 1.267 * .99 * (1 + .1 * z) * (s.gs || 1), sx = s.x + (.05 + .2 * z) * dn, sy = s.y - (.05 + .26 * z) * dn, O = P3(sx, sy), X = P3(sx + .02, sy), Y = P3(sx, sy + .02); c.save(); c.globalAlpha = .62 * s.al / (1 + .45 * z) * (1 - .75 * (s.ship || 0)); c.transform((X[0] - O[0]) * 50 * dn, (X[1] - O[1]) * 50 * dn, (O[0] - Y[0]) * 50 * dn, (O[1] - Y[1]) * 50 * dn, O[0], O[1]); c.rotate(s.rot * PI / 180); c.drawImage(SIL[s.p.color + s.type], -k / 2, -k / 2, k, k); c.restore(); });
   // pieces stand towards the camera
-  const place = (s, g, fn, grow = 1) => { const [X, Y, d] = P3(s.x, s.y - lift * dn, s.z), z = F / d * .99 * grow * (s.gs || 1); g.save(); g.translate(X, Y); g.rotate(cam.an); g.scale(1 + .15 * s.sq, 1 - .20 * s.sq); g.translate(0, -.42 * z); g.rotate(s.rot * PI / 180); g.translate(0, .42 * z); g.translate(-.5 * z, -.903 * z); g.scale(z / 900, z / 900); fn(g); g.restore(); };
+  const place = (s, g, fn, grow = 1) => { const [X, Y, d] = P3(s.x, s.y - lift * dn, s.z), z = F / d * .99 * grow * (s.gs || 1); g.save(); g.translate(X, s.ship ? lerp(Y, hoverY(P3(s.x, s.y)[1], F / d) + .25 * F / d, s.ship) : Y); g.rotate(cam.an); g.scale(1 + .15 * s.sq, 1 - .20 * s.sq); g.translate(0, -.42 * z); g.rotate(s.rot * PI / 180); g.translate(0, .42 * z); g.translate(-.5 * z, -.903 * z); g.scale(z / 900, z / 900); fn(g); g.restore(); };
   const faces = {}; st.forEach(s => { if (s.p.type === 'k' && (s.p.color === sc.foe ? set.faceFoe : set.faceHero)) faces[s.p.id] = faceAt(sc, s.p.color, t, { ...pos, me: s }); });
   const body = (s, g = c) => place(s, g, q => { q.globalAlpha = clamp(s.al); q.drawImage(IMG[s.p.color + s.type], 0, 0, 900, 900); if (s.white > .02) { q.globalAlpha = clamp(s.al) * clamp(s.white); q.drawImage(tint(s.p.color + s.type, 'white'), 0, 0, 900, 900); q.globalAlpha = clamp(s.al); } if (faces[s.p.id]) drawFace(q, faces[s.p.id], t, s.p.color === 'w'); if (dancing && s.p.id === sc.K[sc.hero]) shades(q, sc, t); q.globalAlpha = 1; });
   const vk = sc.K[sc.foe], order = [...st].sort((a, b) => ((a.z > .12 && a.p.id !== vk ? 2 : a.p.id === vk ? 1 : 0) - (b.z > .12 && b.p.id !== vk ? 2 : b.p.id === vk ? 1 : 0)) || (b.y - a.y) * dn);
@@ -267,11 +268,13 @@ function render(cv, sc, real) {
     }
     const dead = !sc.party && now && now.m.mate && t > sc.end - 3 ? now : null, lit = ld || dead || gone; if (lit && !nl) { c.globalCompositeOperation = 'lighter'; const ids = ld ? [ld.grab ? ld.cap : ld.kingPid, ld.pid, ...(ld.walls || []).map(q => q.pid)] : dead ? [dead.kingPid] : [vk], come = ld ? ss((t - ld.lead) / .4) : 1; ids.forEach((id, i) => { const s = pos[id]; if (!s) return; const [X, Y, d] = P3(s.x, s.y), R = (i ? 1.05 : 1.2) * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R), col = i ? COL.gold : [140, 191, 255], q = i ? come : 1; gr.addColorStop(0, css(col, .45 * D * q)); gr.addColorStop(.45, css(col, .2 * D * q)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); }); c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (s.p.id === ids[0]) body(s); else if (ids.includes(s.p.id)) { if (come > 0) body(come < 1 ? { ...s, al: s.al * come } : s); } else if (gone && !ld && s.p.id === gone.pid) { const k = clamp((1.9 - (t - gone.h) / beat) / .4); if (k > 0) body({ ...s, al: s.al * k }); } }); }
   }
+  if (glowA) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = css(COL.teal, .34 * glowA); c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
+  drawSaucer(sc, t, P3, c, G, () => order.forEach(s => { if (s.ship > .01 && s.al > .02) body(s); }));
   if (t < sc.rushEnd) { const r = sc.rush.find(r => t < r.h && t > r.h - r.d), s = r && pos[r.pid]; if (s) for (const [dt, al] of [[.016, .34], [.034, .18]]) { const g = pieceCore(sc, s.p, t - dt); if (g) { g.al = al; body(g); } } }
   // sweat
   const prey = ld && ld.grab ? { [ld.cap]: { sw: 3 } } : {}; Object.entries({ ...faces, ...prey }).forEach(([id, f]) => { if (f.sw < .5) return; const s = pos[id], [X, Y, d] = P3(s.x, s.y - lift * dn, s.z), u = F / d, n = Math.round(f.sw) * 2; for (let i = 0; i < n; i++) { if (f.sw < 1.5 && !i) continue; const ph = (t / (f.sw < 2.5 ? .62 : .42) + i * .37) % 1, sd = i % 2 ? 1 : -1, x = sd * (.30 + .34 * ph + .05 * i) * u, y = -(.50 + .55 * ph - .95 * ph * ph) * u; c.save(); c.translate(X + x * cam.ca - y * cam.sa, Y + x * cam.sa + y * cam.ca); c.rotate(sd * (30 + 60 * ph) * PI / 180); dropShape(c, .045 * u, clamp(ph / .12) * clamp((1 - ph) / .3)); c.restore(); } });
   // badge
-  const pin = (s, code, pop, al = 1) => { const quiet = !LOUD.includes(code), low = code[0] === '?', [X0, Y0, d] = P3(s.x, s.y - lift * dn, s.z), u = F / d, r = (quiet || low ? .19 : .235) * u * pop, ox = (low ? .47 : .40) * u * (s.p.id === now?.pid && now.threat && now.threat.some(q => q.a + '' === now.to + '' && (q.b[0] - q.a[0]) * dn > 0) ? -1 : 1), oy = (low ? -.56 : -.84) * u, X = X0 + ox * cam.ca - oy * cam.sa, Y = Y0 + ox * cam.sa + oy * cam.ca; drawMark(c, G, code, clamp(X, r * 1.2 + 14, W - r * 1.2 - 14), Y, r, al, quiet || low ? .12 : code === '!' ? .25 : .55); };
+  const pin = (s, code, pop, al = 1) => { const quiet = !LOUD.includes(code), low = code[0] === '?', big = code === 'alien', [X0, Y0, d] = P3(s.x, s.y - lift * dn, s.z), u = F / d, r = (big ? .33 : quiet || low ? .19 : .235) * u * pop, ox = (low ? .47 : big ? .46 : .40) * u * (s.p.id === now?.pid && now.threat && now.threat.some(q => q.a + '' === now.to + '' && (q.b[0] - q.a[0]) * dn > 0) ? -1 : 1), oy = (low ? -.56 : big ? -.92 : -.84) * u, X = X0 + ox * cam.ca - oy * cam.sa, Y = Y0 + ox * cam.sa + oy * cam.ca; drawMark(c, G, code, clamp(X, r * 1.2 + 14, W - r * 1.2 - 14), Y, r, al, quiet || low ? .12 : code === '!' ? .25 : .55); };
   if (sc.S.grades && t < sc.rushEnd + .3) sc.rush.forEach((q, j) => { const code = sc.S.grades[q.i], w = t - q.h, s = pos[q.pid]; if (!code || !s || w < 0 || w > .62 || t >= (s.p.gone?.t ?? 1e9) || (sc.S.marks === 'key' && !LOUD.includes(code)) || sc.rush.some((z, k) => k > j && z.pid === q.pid && t >= z.h - z.d)) return; pin(s, code, 1.6 * back(w / .1, 2), clamp((.62 - w) / .16)); });   // the run-up: marks pop one after another
   if (now && now.badge && !(gone && ld) && pos[now.pid]) pin(pos[now.pid], now.badge, back((t - now.h - .03) / .24, now.badge[0] === '?' ? 1.6 : 2.6) * clamp(((next ? next.h : sc.end) - t) / .1) * (gone ? clamp((1.9 - (t - gone.h) / beat) / .3) : 1));
   // loss number

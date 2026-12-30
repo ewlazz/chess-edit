@@ -100,6 +100,7 @@ function suggestCards(g, a, b, marks, threats) {
   let shown = 0;
   s.forEach(p => { if (cards[p.i] || p.mate || shown > 3) return; if (p.fork) { cards[p.i] = 'fork'; shown++; } else if (p.pin) { cards[p.i] = 'pin'; shown++; } });
   // a check is one quick strike, unless the king is really being chased across the board
+  s.forEach(p => { if (isAlien(p)) cards[p.i] = 'alien'; });
   const all = s.filter(p => p.check && !p.mate && p.color === hero), checks = all.filter(p => !cards[p.i] && p.closed.length), k0 = all[0] && sqC(all[0].king), k1 = all.length && sqC(all.at(-1).king);
   const chase = all.length >= 4 && hypot(k1[0] - k0[0], k1[1] - k0[1]) >= 4, ring = [...checks].reverse().find(p => p.exits === 1 && p.closed.length >= 4);
   if (chase) checks.forEach(p => { cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
