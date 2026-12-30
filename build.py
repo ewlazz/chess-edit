@@ -34,7 +34,7 @@ def assets_js():
     )
     sounds = ",\n".join(
         f"  {k}: {json.dumps(data_uri(ASSETS / 'sounds' / f'the-{k}.mp3', 'audio/mpeg'))}"
-        for k in ("queen", "rook")
+        for k in ("queen", "rook", "bishop", "knight")
     )
     return "const ASSET = {\n  pieces: {\n" + pieces + "  },\n" + sounds + "\n};"
 

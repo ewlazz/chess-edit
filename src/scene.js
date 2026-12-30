@@ -99,12 +99,14 @@ function wavesOf(sc) {
   for (let b = 0; b < sc.bars; b++) W.push({ t: sc.party + b * 4 * sc.beat, c: sc.S.side === 'b' ? [4, 4.75] : [4, 3.25], col: 'warm', a: b === 1 ? .9 : .5, sp: 11, w: 1.6, r: 9 });
   return W;
 }
+/* The piece is called by name when it is thrown and when it gives mate; the call ends as it lands */
+const CALLED = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }, callFor = (card, m) => card === 'launch' || card === 'mate' ? CALLED[m.sacType] || 'none' : 'none';
 function soundsOf(sc) {
   const out = [];
   sc.L.forEach(x => {
-    let id = x.o.sound ?? 'auto'; if (id === 'auto') id = x.card === 'launch' ? { q: 'queen', r: 'rook' }[x.m.sacType] || 'none' : 'none';
+    let id = x.o.sound ?? 'auto'; if (id === 'auto') id = callFor(x.card, x.m);
     const b = SOUNDS[id]?.buf; if (id === 'none' || !SOUNDS[id]) return;
-    const d = b ? b.duration : 1.4, at = x.card === 'launch' ? x.h - d : x.h;
+    const d = b ? b.duration : 1.4, at = x.card === 'launch' || (x.card === 'mate' && BUILT_IN.includes(id)) ? x.h - d : x.h;
     out.push({ id, k: x.k, t: at + (x.o.soundShift || 0) / 1000, d });
   }); return out;
 }

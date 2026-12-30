@@ -1,5 +1,6 @@
 /* ---------- 4. Sound: tempo and drop finding, playback in step with the picture ---------- */
-const SOUNDS = { queen: { n: 'the queen', src: ASSET.queen, buf: null }, rook: { n: 'the rook', src: ASSET.rook, buf: null } };
+const SOUNDS = { queen: { n: 'the queen', src: ASSET.queen, buf: null }, rook: { n: 'the rook', src: ASSET.rook, buf: null }, bishop: { n: 'the bishop', src: ASSET.bishop, buf: null }, knight: { n: 'the knight', src: ASSET.knight, buf: null } };
+const BUILT_IN = Object.keys(SOUNDS);
 let AC = null, song = null;                                         // song = { name, buf, peaks, info }
 const audio = () => (AC = AC || new (window.AudioContext || window.webkitAudioContext)());
 const bytesOf = uri => { const b = atob(uri.split(',')[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
