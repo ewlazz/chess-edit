@@ -1,0 +1,165 @@
+/* ---------- 5. Page: state, panels, timeline ---------- */
+const $ = i => document.getElementById(i), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); k.forEach(x => e.append(x)); return e; };
+const SAMPLES = ['1. d4 e6 2. Nf3 f5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6 Bxf6 6. e4 fxe4 7. Nxe4 b6 8. Ne5 O-O 9. Bd3 Bb7 10. Qh5 Qe7 11. Qxh7+ Kxh7 12. Nxf6+ Kh6 13. Neg4+ Kg5 14. h4+ Kf4 15. g3+ Kf3 16. Be2+ Kg2 17. Rh2+ Kg1 18. Kd2# 1-0',
+  '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1',
+  '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0'];
+const LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
+const fresh = pgn => ({ v: 3, dance: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: .25 });
+let st = fresh(SAMPLES[0]), game, sc, sel = 0, tab = 'act', T = 0, playing = false, looping = false, dirty = true, past = [], tag = '', tagT = 0, base = null, stopAt = 1e9, touched = false, pps = 50;
+const moveNo = p => (floor(p.i / 2) + 1) + (p.color === 'w' ? '. ' : '… ') + p.san, sec = t => floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'), M = i => (st.moves[i] = st.moves[i] || {});
+
+function build() {
+  sc = buildScene(game, { ...st, drop: st.drop ?? song.info.drops[0] ?? 0, kicks: song.info.kicks }); T = min(T, sc.end); dirty = true;
+  $('sum').textContent = `${st.range[1] - st.range[0] + 1}수 · ${sc.end.toFixed(1)}초`;
+}
+function commit(k) {                                                 // remember the state before a change, joining quick repeats
+  const now = Date.now(); if (!(k && k === tag && now - tagT < 900)) { past.push(base); if (past.length > 60) past.shift(); } tag = k || ''; tagT = now;
+}
+function change(fn, k) { commit(k); fn(); done(); }
+function done() { made = null; base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); draw(); if (was) play(); }
+function undo() { if (!past.length) return; st = JSON.parse(past.pop()); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); }
+function openPgn(text, keep) {
+  const g = readPgn(text); game = g; if (keep) return; const s = fresh(text.trim());
+  st = { ...st, pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = g.plies[st.range[1]].mate ? 3 : 0; assign(true); matchMate();
+  sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card) ?? st.range[0]; T = 0;
+}
+const laterDrops = x => song.info.drops.map(d => d - sc.songAt).filter(d => d > sc.align.h + 8 * sc.beat && x.beats + (d - x.h) / sc.beat >= (x.lead != null ? 2 : x.rise ? x.rise / sc.beat + 1.5 : .5) && abs(d - x.h) <= 8.1 * sc.beat).sort((a, b) => abs(a - x.h) - abs(b - x.h));
+const ontoDrop = (x, d) => { const b = x.beats + (d - x.h) / sc.beat, r = Math.round(b * 2) / 2; M(x.m.i).beats = abs(b - r) < .12 ? r : b; };
+function matchMate() { if (!song) return; build(); const x = sc.L.at(-1), d = x.m.mate && sc.align !== x && laterDrops(x)[0]; if (d) ontoDrop(x, d); }   // let the mate land on the next drop
+function assign(all) { const c = suggestCards(game, ...st.range); if (all) Object.values(st.moves).forEach(m => delete m.card); for (let i = st.range[0]; i <= st.range[1]; i++) if (c[i] && (all || !st.moves[i]?.card)) M(i).card = c[i]; }
+
+/* playback */
+function play(from) {
+  if (job) return;
+  audio().resume?.(); if (!touched) { T = 0; touched = true; } if (from != null) T = from; if (T >= sc.end - .05) T = 0;
+  if (looping) { const x = sc.L.find(x => x.m.i === sel); if (x && (T < loopA(x) || T >= loopB(x) - .05)) T = loopA(x); }
+  startAudio(sc, T); playing = true; $('playT').textContent = '멈춤'; $('playI').setAttribute('d', 'M3 1h4v16H3zM11 1h4v16h-4z');
+}
+const loopA = x => max(0, x.h - max(1.2, x.card === 'launch' ? x.rise + 1.5 * sc.beat : x.lead != null ? x.h - x.lead + .3 : 0)), loopB = x => min(sc.end, x.h + (sc.L[x.k + 1] ? max(1.4, sc.L[x.k + 1].h - x.h) : 9));
+function pause() { stopAudio(); playing = false; stopAt = 1e9; dirty = true; $('playT').textContent = '재생'; $('playI').setAttribute('d', 'M4 1l13 8-13 8z'); }
+function seek(t) { if (job) return; touched = true; const was = playing; if (was) pause(); T = clamp(t, 0, sc.end); dirty = true; if (was) play(); }
+let res = 720, slow = 0, last = 0, gap = 16;
+function frame(now) {
+  requestAnimationFrame(frame); if (playing) gap = gap * .95 + min(100, now - last) * .05; last = now;
+  if (playing) { T = audioTime(); const x = looping && sc.L.find(x => x.m.i === sel); if (x && T >= loopB(x)) { stopAudio(); T = loopA(x); startAudio(sc, T); } else if (T >= min(sc.end, stopAt)) { const e = T >= sc.end; pause(); if (e) T = sc.end; } dirty = true; }
+  if (job || !dirty || document.hidden) return; dirty = false; const cv = $('view'), w = playing ? res : 1080; if (cv.width !== w) { cv.width = w; cv.height = w * 16 / 9; }
+  const a = performance.now(); render(cv, sc, T); const d = performance.now() - a; if (playing) { slow = slow * .9 + d * .1; if ((slow > 13 || gap > 26) && res > 405) { res = res > 540 ? 540 : 405; slow = 6; gap = 16; } }
+  $('clock').textContent = `${sec(T)} / ${sec(sc.end)}`; const px = T * pps, tl = $('tl'); $('ph').style.transform = `translateX(${px}px)`; if (playing && (px < tl.scrollLeft || px > tl.scrollLeft + tl.clientWidth - 60)) tl.scrollLeft = px - 60;
+}
+/* drawing the page */
+function draw() {
+  document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-selected', b.dataset.tab === tab); $('t-' + b.dataset.tab).hidden = b.dataset.tab !== tab; });
+  $('undo').disabled = !past.length; ({ pgn: drawPgn, song: drawSong, act: drawAct, look: drawLook, save: drawSave })[tab](); drawTime();
+}
+function drawPgn() {
+  if (document.activeElement !== $('pgn')) $('pgn').value = st.pgn; const o = (id, v) => { $(id).replaceChildren(...game.plies.map(p => el('option', { value: p.i, textContent: moveNo(p) }))); $(id).value = v; }; o('from', st.range[0]); o('to', st.range[1]);
+  $('list').replaceChildren(...game.plies.map(p => { const on = p.i >= st.range[0] && p.i <= st.range[1], b = el('button', { textContent: p.color === 'w' ? moveNo(p) : p.san, className: on ? 'in ' + (st.moves[p.i]?.card || '') : '', onclick: () => { if (on) pick(p.i, true); else change(() => { p.i < st.range[0] ? st.range[0] = p.i : st.range[1] = p.i; assign(); }); } }); if (on && p.i === sel) b.setAttribute('aria-current', true); return b; }));
+}
+const pct = v => Math.round(v * 100) + '%', dropNow = () => st.drop ?? song.info.drops[0] ?? 0;
+function drawSong() {
+  $('songN').textContent = song.name || '기본 비트'; $('songX').hidden = !song.name; $('dropT').textContent = sec(dropNow()); if (document.activeElement !== $('bpm')) $('bpm').value = st.bpm;
+  ['musicVol', 'sfxVol', 'duck'].forEach(k => { $(k).value = st[k]; $(k).nextElementSibling.textContent = pct(st[k]); });
+  $('cands').replaceChildren(...song.info.drops.map((d, i) => { const b = el('button', { textContent: `후보 ${i + 1} · ${sec(d)}`, onclick: () => change(() => { st.drop = d; }) }); b.setAttribute('aria-pressed', abs(d - dropNow()) < .02); return b; }));
+  const mine = Object.entries(SOUNDS).filter(([k]) => !['queen', 'rook'].includes(k)); $('lib').replaceChildren(...(mine.length ? mine.map(([k, s]) => el('span', { className: 'row' }, s.n, el('button', { textContent: '지우기', onclick: () => { delete SOUNDS[k]; saveSounds(); change(() => Object.values(st.moves).forEach(m => { if (m.sound === k) delete m.sound; })); } }))) : [el('span', { className: 'dim', textContent: 'the queen과 the rook은 기본으로 들어 있어요.' })]));
+  const cv = $('full'), w = cv.clientWidth, h = 92, dp = min(2, devicePixelRatio || 1); if (!w) return; cv.width = w * dp; cv.height = h * dp; const c = cv.getContext('2d'); c.scale(dp, dp); const D = song.buf.duration, a = sc.songAt, b = a + sc.end; c.fillStyle = '#1d2f26'; c.fillRect(a / D * w, 0, (b - a) / D * w, h);
+  for (let x = 0; x < w; x++) { const i0 = floor(x / w * song.peaks.length), i1 = max(i0 + 1, floor((x + 1) / w * song.peaks.length)); let m = 0; for (let i = i0; i < i1; i++) m = max(m, song.peaks[i]); const s = x / w * D; c.fillStyle = s >= a && s <= b ? '#eef0da' : '#5d7365'; c.fillRect(x, h / 2 - m * 40, 1, m * 80 + 1); } c.fillStyle = '#ff5a40'; c.fillRect(dropNow() / D * w - 1, 0, 3, h);
+}
+function stepper(label, val, show, d, fn, lo, hi) { return el('div', { className: 'f' }, el('span', { className: 'lab', textContent: label }), el('div', { className: 'step' }, el('button', { textContent: '−', ariaLabel: label + ' 줄이기', disabled: val <= lo, onclick: () => fn(max(lo, val - d)) }), el('output', { textContent: show(val) }), el('button', { textContent: '+', ariaLabel: label + ' 늘리기', disabled: val >= hi, onclick: () => fn(min(hi, val + d)) }))); }
+function drawAct() {
+  if (sel < st.range[0] || sel > st.range[1]) sel = st.range[0]; const x = sc.L.find(x => x.m.i === sel), p = x.m, o = st.moves[sel] || {}, box = $('t-act'), i = sel, top = box.scrollTop, set = (k, v, t) => change(() => { if (v === undefined) delete M(i)[k]; else M(i)[k] = v; }, t && t + i);
+  const can = { move: 1, launch: p.type !== 'k', fork: !!p.fork, pin: !!p.pin, flee: p.check && !p.mate && p.closed.length > 0, ring: p.check && !p.mate && p.closed.length > 2, mate: p.mate, reveal: p.mate && revealed(p).length > 0 }, press = (b, v) => (b.setAttribute('aria-pressed', v), b);
+  const kids = [el('div', { className: 'row' }, el('button', { textContent: '이전 수', disabled: i <= st.range[0], onclick: () => pick(i - 1, true) }), el('h2', { textContent: moveNo(p), className: 'grow', style: 'text-align:center' }), el('button', { textContent: '다음 수', disabled: i >= st.range[1], onclick: () => pick(i + 1, true) }))];
+  kids.push(el('div', { className: 'cards' }, ...Object.entries(CARD).filter(([k]) => can[k]).map(([k, c]) => press(el('button', { className: k, onclick: () => { change(() => { M(i).card = k; if (k !== 'launch') delete M(i).rise; if (k !== 'flee') delete M(i).tries; delete M(i).beats; }); seek(loopA(sc.L.find(q => q.m.i === i))); } }, el('b', { textContent: c.n }), el('span', { textContent: c.d })), x.card === k))));
+  if (!can.fork && !can.pin) kids.push(el('p', { className: 'dim', textContent: p.check || p.mate ? '포크와 핀 카드는 그 모양이 나오는 수에서만 보여요.' : '포크, 핀, 체크, 메이트 카드는 그런 수에서만 보여요.' }));
+  const bt = v => String(+v.toFixed(2)) + '박', two = el('div', { className: 'two' }, stepper('앞 수와의 간격', x.beats, bt, .5, v => set('beats', v, 'b'), x.card === 'launch' ? (o.rise ?? 3) + 1.5 : .5, 24));
+  if (x.card === 'launch') two.append(stepper('떠 있는 시간', o.rise ?? 3, bt, .5, v => change(() => { const m = M(i); m.rise = v; m.beats = max(x.beats, v + 1.5); }, 'r' + i), 1, 8), stepper('떠오르는 높이', x.height, v => v.toFixed(2), .25, v => set('height', v, 'h'), .75, 2.5),
+    el('div', { className: 'f' }, el('span', { className: 'lab', textContent: '빛 색' }), el('div', { className: 'sw' }, ...[['gold', '금색'], ['teal', '청록'], ['red', '빨강'], ['pink', '분홍']].map(([k, n]) => press(el('button', { ariaLabel: n, style: `background:${css(COL[k])}`, onclick: () => set('color', k) }), x.col === k)))));
+  if (x.card === 'flee' && p.closed.length > 1) two.append(stepper('도망 시도', min(x.tries, p.closed.length), v => v + '번', 1, v => set('tries', v, 't'), 1, min(3, p.closed.length)));
+  kids.push(two); const al = sc.align === x; kids.push(el('div', { className: 'row' }, press(el('button', { textContent: al ? '이 수가 드롭에 맞춰져 있어요' : '이 수를 드롭에 맞추기', disabled: al, onclick: () => change(() => { st.align = i; }) }), al)));
+  const nd = al ? null : laterDrops(x)[0]; if (nd != null && abs(nd - x.h) > .03) kids.at(-1).append(el('button', { textContent: `다음 드롭(${sec(nd + sc.songAt)})에 맞추기`, onclick: () => change(() => ontoDrop(x, nd)) }));
+  if (i === st.range[1]) kids.push(stepper('끝나고 춤추기', st.dance || 0, v => v ? v + '마디' : '없음', 1, v => { change(() => { st.dance = v === 1 ? (st.dance > 1 ? 0 : 2) : v; }); if (st.dance && !playing) seek(sc.party + .2); }, 0, 6));
+  const cur = o.face || 'auto', fk = [['auto', { n: '자동' }], ...Object.entries(FACES)]; kids.push(el('div', { className: 'f' }, el('span', { className: 'lab', textContent: `${sc.foe === 'w' ? '백' : '흑'} 킹 표정` }), el('div', { id: 'faces' }, ...fk.map(([k, f]) => { const b = press(el('button', { onclick: () => { set('face', k === 'auto' ? undefined : k); if (!playing) seek(x.h + .3); } }), cur === k); b.append(faceChip(k === 'auto' ? faceName(sc.faces[sc.foe], x.h + .02) : k), f.n); return b; }))));
+  const autoS = x.card === 'launch' ? { q: 'the queen', r: 'the rook' }[p.sacType] || '없음' : '없음', ss2 = el('select', { id: 'snd', onchange: e => set('sound', e.target.value === 'auto' ? undefined : e.target.value) }, el('option', { value: 'auto', textContent: `자동 (${autoS})` }), el('option', { value: 'none', textContent: '없음' }), ...Object.entries(SOUNDS).map(([k, s]) => el('option', { value: k, textContent: s.n }))); ss2.value = o.sound || 'auto';
+  const bd = el('select', { id: 'bdg', onchange: e => set('badge', e.target.value) }, ...[['', '없음'], ['!!', '!!'], ['!', '!'], ['?', '?']].map(([v, n]) => el('option', { value: v, textContent: n }))); bd.value = x.badge;
+  kids.push(el('div', { className: 'two' }, el('div', { className: 'f' }, el('label', { htmlFor: 'snd', textContent: '효과음' }), ss2), el('div', { className: 'f' }, el('label', { htmlFor: 'bdg', textContent: '기물 옆 표시' }), bd)));
+  if (sc.sounds.some(s => s.k === x.k)) { const r = el('input', { type: 'range', id: 'shift', min: -600, max: 600, step: 20, value: o.soundShift || 0 }), ou = el('output', { textContent: ((o.soundShift || 0) / 1000).toFixed(2) + '초' }); r.oninput = () => { ou.textContent = (r.value / 1000).toFixed(2) + '초'; }; r.onchange = () => set('soundShift', +r.value || undefined); kids.push(el('label', { className: 'sl' }, '소리 앞뒤로', r, ou)); }
+  const id = document.activeElement?.id; box.replaceChildren(...kids); box.scrollTop = top; if (id && ['snd', 'bdg', 'shift'].includes(id)) $(id)?.focus();
+}
+function faceChip(k) { const c = mk(112, 112), g = c.getContext('2d'); g.scale(.2, .2); g.translate(-170, -205); g.drawImage(IMG[sc.foe + 'k'], 0, 0, 900, 900); drawFace(g, { ...faceVec(k), px: 0, py: 0 }, 1.3, sc.foe === 'w'); return c; }
+function drawLook() { ['side', 'hero', 'light', 'dark', 'bright'].forEach(k => { $(k).value = st[k]; }); $('bright').nextElementSibling.textContent = pct(st.bright); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).checked = st[k]; }); }
+function drawTime() {
+  const w0 = $('tl').clientWidth || 600; pps = clamp((w0 - 4) / sc.end, 46, 130); const w = Math.ceil(sc.end * pps); $('in').style.width = w + 'px';
+  const cv = $('wave'), dp = min(2, devicePixelRatio || 1), h = 66; cv.width = min(8000, w * dp); cv.height = h * dp; cv.style.width = w + 'px'; const c = cv.getContext('2d'); c.scale(cv.width / w, dp);
+  for (let b = sc.align.h % sc.beat, n = 0; b < sc.end; b += sc.beat, n++) { const bar = abs(((b - sc.align.h) / sc.beat) % 4) < .01; c.fillStyle = bar ? '#456052' : '#26392f'; c.fillRect(b * pps, 0, 1, h); }
+  c.fillStyle = '#9db3a0'; const R = song.peaks.length / song.buf.duration; for (let x = 0; x < w; x += 2) { const s = x / pps + sc.songAt, i = floor(s * R), m = i >= 0 && i < song.peaks.length ? max(song.peaks[i], song.peaks[min(song.peaks.length - 1, i + 1)]) : 0; if (m) c.fillRect(x, 33 - m * 29, 1.4, m * 58 + 1); }
+  $('dm').style.transform = `translateX(${sc.align.h * pps}px)`;
+  const kids = []; sc.L.forEach((x, k) => {
+    const a = k ? sc.L[k - 1].h : 0, X = a * pps + 1, wd = (x.h - a) * pps - 2, b = el('button', { className: 'mv ' + (x.card === 'move' ? '' : x.card), textContent: wd > 28 ? x.m.san : '', title: moveNo(x.m), ariaLabel: moveNo(x.m), onclick: () => pick(x.m.i, true) }); Object.assign(b.style, { left: X + 'px', width: wd + 'px' }); if (x.m.i === sel) b.setAttribute('aria-current', true); kids.push(b);
+    const hd = el('div', { className: 'hd' + (x.card === 'move' ? '' : ' k') }); hd.style.left = x.h * pps - 15 + 'px'; hd.onpointerdown = e => dragBeat(e, x, hd); kids.push(hd);
+  });
+  sc.sounds.forEach(s => { const d = el('div', { className: 'sd', textContent: SOUNDS[s.id].n }); Object.assign(d.style, { left: s.t * pps + 'px', width: s.d * pps + 'px' }); kids.push(d); }); if (sc.party) { const a = sc.L.at(-1).h, b = el('button', { className: 'mv dance', textContent: `춤 ${sc.bars}마디`, onclick: () => { pick(st.range[1], true); seek(sc.party + .2); } }); Object.assign(b.style, { left: sc.party * pps + 1 + 'px', width: (sc.end - sc.party) * pps - 2 + 'px' }); kids.push(b); }
+  $('mvs').replaceChildren(...kids);
+}
+function dragBeat(e, x, hd) {                                        // pull the edge of a move to give it more or fewer beats
+  e.preventDefault(); if (playing) pause(); commit(); const x0 = e.clientX, b0 = x.beats, lo = x.card === 'launch' ? (st.moves[x.m.i]?.rise ?? 3) + 1.5 : .5, scale = pps; let last = b0; sel = x.m.i;
+  const mv = ev => { const v = clamp(Math.round((b0 + (ev.clientX - x0) / scale / sc.beat) * 2) / 2, lo, 24); if (v === last) return; last = v; M(x.m.i).beats = v; build(); T = min(sc.end, sc.L[x.k].h); drawTime(); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (last === b0) past.pop(); done(); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+function pick(i, go) { sel = i; if (go) tab = 'act'; const x = sc.L.find(x => x.m.i === i); if (!playing && x) { touched = true; T = x.h + .12; dirty = true; } else if (looping && x) seek(loopA(x)); draw(); const px = x.h * pps, tl = $('tl'); if (px < tl.scrollLeft + 40 || px > tl.scrollLeft + tl.clientWidth - 20) tl.scrollLeft = px - tl.clientWidth / 2; }
+
+function drawSave() {
+  const busy = !!job, run = $('go'); $('height').disabled = $('fps').disabled = busy; run.textContent = busy ? '멈추기' : made ? '다시 만들기' : 'MP4 만들기'; $('prog').hidden = !busy; $('got').hidden = !made || busy; $('saveLen').textContent = `${sc.end.toFixed(1)}초, 소리 포함`;
+  if (made) $('gotT').textContent = `완성됐어요. ${(made.blob.size / 1048576).toFixed(1)}MB${made.silent ? ' · 이 브라우저는 소리를 담지 못했어요. 크롬에서 다시 만들어 주세요.' : made.odd === 'video' ? ' · 이 브라우저는 일반적인 H.264로 만들지 못했어요. 업로드가 안 되면 PC 크롬에서 다시 만들어 주세요.' : made.odd === 'audio' ? ' · 소리가 AAC가 아닌 Opus 형식이에요. 일부 앱에서 소리가 안 나면 윈도우나 맥의 크롬에서 다시 만들어 주세요.' : ''}`;
+}
+async function makeFilm() {
+  if (job) { job.stop = true; return; } if (playing) pause(); const me = job = { stop: false }; made = null; $('saveM').textContent = ''; drawSave();
+  const film = buildScene(game, JSON.parse(JSON.stringify({ ...st, drop: dropNow(), kicks: song.info.kicks }))), view = $('view'), app = document.querySelectorAll('#panel .body:not(#t-save), #tabs, #time, #undo'); app.forEach(e => { e.inert = true; });
+  try { made = await exportFilm(film, { height: +$('height').value, fps: +$('fps').value }, (p, s, cv) => { $('barI').style.width = p * 100 + '%'; $('progT').textContent = `${floor(p * 100)}% · ${s}`; if (cv) { if (view.width !== 540) { view.width = 540; view.height = 960; } view.getContext('2d').setTransform(1, 0, 0, 1, 0, 0); view.getContext('2d').drawImage(cv, 0, 0, 540, 960); } }, me); }
+  catch (e) { $('saveM').textContent = e.message === 'stopped' ? '멈췄어요.' : e.message === 'no-encoder' ? '이 브라우저는 영상을 만들지 못해요. PC 크롬이나 엣지에서 열어 주세요.' : '만들다가 문제가 생겼어요. 1080p, 30fps로 다시 해 보세요. (' + (e.message || e) + ')'; }
+  job = null; dirty = true; app.forEach(e => { e.inert = false; }); drawSave(); if (made) saveFilm();
+}
+async function saveFilm() {
+  $('saveM').textContent = '저장 창을 확인해 주세요. 안 보이면 파일 저장을 한 번 더 눌러 주세요.'; try { await handOver(made); $('saveM').textContent = '저장했어요. 다운로드 폴더를 확인해 주세요.'; }
+  catch (e) { $('saveM').textContent = e.code === 'declined' ? '저장을 취소했어요. 다시 누르면 저장할 수 있어요.' : e.code === 'rate_limited' ? '저장 창이 이미 열려 있어요. 잠시 뒤 다시 눌러 주세요.' : e.code === 'too_large' ? '파일이 너무 커요. 1080p로 다시 만들어 주세요.' : '여기서는 저장할 수 없어요. PC 크롬에서 열어 주세요. (' + (e.code || e.message || '알 수 없는 오류') + ')'; }
+}
+/* controls */
+$('go').onclick = makeFilm; $('keep').onclick = saveFilm;
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); });
+$('play').onclick = $('view').onclick = () => playing ? pause() : play(); $('home').onclick = () => { seek(0); $('tl').scrollLeft = 0; }; $('undo').onclick = undo;
+$('loop').onclick = () => { looping = !looping; $('loop').setAttribute('aria-pressed', looping); if (looping) { if (playing) pause(); play(loopA(sc.L.find(x => x.m.i === sel) || sc.L[0])); } };
+const tryPgn = t => { try { readPgn(t); } catch (e) { $('msg').textContent = e.message; return; } if (playing) pause(); commit(); openPgn(t); done(); $('pgn').value = st.pgn; $('msg').textContent = '불러왔어요. 연출도 자동으로 배정했어요.'; const c = sc.L.find(x => x.m.i === sel) || sc.align; T = c.h + .45; dirty = true; };
+$('load').onclick = () => tryPgn($('pgn').value); $('s0').onclick = () => tryPgn(SAMPLES[0]); $('s1').onclick = () => tryPgn(SAMPLES[2]); $('s2').onclick = () => tryPgn(SAMPLES[1]);
+$('from').onchange = e => change(() => { st.range[0] = +e.target.value; st.range[1] = max(...st.range); assign(); }); $('to').onchange = e => change(() => { st.range[1] = +e.target.value; st.range[0] = min(...st.range); assign(); }); $('auto').onclick = () => change(() => assign(true));
+const setBpm = v => { v = clamp(Math.round(v * 100) / 100 || 110, 50, 220); change(() => { st.bpm = v; if (!song.name) { song = plainBeat(v); st.drop = null; } }, 'bpm'); $('bpm').value = v; };
+$('bpm').onchange = e => setBpm(+e.target.value); $('bpmD').onclick = () => setBpm(st.bpm - 1); $('bpmU').onclick = () => setBpm(st.bpm + 1); $('half').onclick = () => setBpm(st.bpm / 2); $('dbl').onclick = () => setBpm(st.bpm * 2);
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => change(() => { const n = +b.dataset.n; st.drop = clamp(dropNow() + (abs(n) === 1 ? n * 60 / st.bpm : n), 0, song.buf.duration); }, 'drop')); $('hear').onclick = () => { if (playing) pause(); play(max(0, sc.align.h - 2)); stopAt = sc.align.h + 2; };
+$('full').onpointerdown = e => { const f = ev => { const r = $('full').getBoundingClientRect(); change(() => { st.drop = clamp((ev.clientX - r.left) / r.width) * song.buf.duration; }, 'drop'); }, up = () => { removeEventListener('pointermove', f); removeEventListener('pointerup', up); }; f(e); addEventListener('pointermove', f); addEventListener('pointerup', up); };
+$('wave').onpointerdown = e => { const f = ev => seek((ev.clientX - $('wave').getBoundingClientRect().left) / pps); f(e); if (e.pointerType !== 'mouse') return; const up = () => { removeEventListener('pointermove', f); removeEventListener('pointerup', up); }; addEventListener('pointermove', f); addEventListener('pointerup', up); };
+['musicVol', 'sfxVol', 'duck', 'bright'].forEach(k => { $(k).oninput = e => { $(k).nextElementSibling.textContent = pct(+e.target.value); }; $(k).onchange = e => change(() => { st[k] = +e.target.value; }, k); }); ['side', 'hero', 'light', 'dark'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.value; }, k); }); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.checked; }); }); $('lookR').onclick = () => change(() => Object.assign(st, LOOK));
+async function setSong(name, ab, keep) { const copy = ab.slice(0), buf = await decode(ab); const info = analyse(buf); song = { name, buf, peaks: peaksOf(buf, max(1400, floor(buf.duration * 100))), info }; if (!keep) { st.bpm = info.bpm; st.drop = info.drops[0] ?? 0; matchMate(); } return copy; }
+$('songF').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (playing) pause(); $('songM').textContent = '노래를 분석하고 있어요…'; await new Promise(r => setTimeout(r, 30));
+  try { commit(); const ab = await setSong(f.name.replace(/\.[^.]+$/, ''), await f.arrayBuffer()); done(); $('songM').textContent = song.info.drops.length ? `${st.bpm} BPM, 드롭 후보 ${song.info.drops.length}개를 찾았어요. 다르면 파형을 눌러 옮기세요.` : `${st.bpm} BPM이에요. 드롭은 못 찾았으니 파형을 눌러 정해 주세요.`; store('readwrite', s => s.put({ name: song.name, ab }, 'song')).catch(() => { }); }
+  catch (err) { past.pop(); $('songM').textContent = '이 파일은 열 수 없어요. MP3나 WAV로 바꿔서 넣어 주세요.'; }
+};
+$('songX').onclick = () => { if (playing) pause(); song = plainBeat(st.bpm); store('readwrite', s => s.delete('song')).catch(() => { }); change(() => { st.drop = null; }); $('songM').textContent = '기본 비트로 돌아왔어요.'; };
+const saveSounds = () => store('readwrite', s => s.put(Object.entries(SOUNDS).filter(([, v]) => v.ab).map(([id, v]) => ({ id, n: v.n, ab: v.ab })), 'sounds')).catch(() => { });
+$('sndF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const ab = await f.arrayBuffer(), keep = ab.slice(0); SOUNDS['u' + Date.now()] = { n: f.name.replace(/\.[^.]+$/, ''), buf: await decode(ab), ab: keep }; saveSounds(); draw(); } catch (err) { $('songM').textContent = '이 효과음은 열 수 없어요. MP3나 WAV로 바꿔서 넣어 주세요.'; } };
+addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return; if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } else if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); playing ? pause() : play(); } else if (e.key === 'ArrowRight' && e.target.type !== 'range' && sel < st.range[1]) pick(sel + 1); else if (e.key === 'ArrowLeft' && e.target.type !== 'range' && sel > st.range[0]) pick(sel - 1); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
+
+async function start(d) {
+  if (!d?.st) d = null;
+  let s = d && d.st; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
+  await loadPieces(ASSET.pieces); song = plainBeat(s?.bpm || 110);
+  try { if (!s) throw 0; st = { ...fresh(''), ...s }; openPgn(st.pgn, true); if (!(st.range?.[1] < game.plies.length)) throw 0; if (st.v < 3) { if (st.v < 2) assign(); if (game.plies[st.range[1]].mate) st.dance = 3; st.v = 3; } } catch (e) { st = fresh(SAMPLES[0]); openPgn(st.pgn); }
+  if (d) { sel = d.sel ?? sel; tab = d.tab || tab; } else if (s) sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card && i >= st.range[0]) ?? st.range[0];
+  base = JSON.stringify(st); build(); T = d?.T ?? max(0, sc.align.h - .55); touched = !!d; draw(); requestAnimationFrame(frame); document.fonts?.ready.then(() => { dirty = true; });
+  await Promise.all(['queen', 'rook'].map(async k => { try { SOUNDS[k].buf = await decode(bytesOf(SOUNDS[k].src)); } catch (e) { } }));
+  try { const q = await store('readonly', s => s.get('sounds')); for (const v of q || []) SOUNDS[v.id] = { n: v.n, ab: v.ab, buf: await decode(v.ab.slice(0)) }; } catch (e) { }
+  try { const q = await store('readonly', s => s.get('song')); if (q) await setSong(q.name, q.ab, s && s.drop != null); } catch (e) { }
+  if (!playing) { build(); draw(); }
+  const ro = new ResizeObserver(() => { drawTime(); if (tab === 'song') drawSong(); }); ro.observe($('tl'));
+}
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ st, sel, tab, T })); hot?.ready ? hot.ready(start) : start(hot?.data);
+window.__t = { get made() { return made; }, exportFilm, mixdown, get sc() { return sc; }, get st() { return st; }, get song() { return song; }, seek, render, build, analyse };

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>체스 에딧</title>
+<meta name="claude:search" content="체스 기보를 세로 쇼츠 에딧으로 만드는 편집 도구. 기보와 노래를 넣으면 드롭에 맞춰 퀸이 떠올랐다 내려찍고, 포크와 핀, 도망 실패, 불의 고리, 메이트, 춤 연출, 킹 표정, 효과음이 자동으로 배치되며 타임라인에서 박자를 고치고 MP4로 저장할 수 있다. 짙은 초록 무대 위에 9:16 미리보기, 연출 카드, 타임라인이 놓인 화면. Chess shorts editor, beat-synced chess motion graphics.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&family=Inter:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#13201a;--well:#0c1511;--card:#1d2f26;--line:#34493d;--ink:#eef0da;--dim:#a9b9a6;--red:#ff5a40;--teal:#35d0c4;--gold:#ffcb62;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,.file{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover,.file:hover{border-color:var(--dim)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+h1,h2{margin:0;line-height:1.15}p{margin:0}
+.dim{color:var(--dim);font-size:14px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template:"stage panel" minmax(0,1fr) "time time" auto / minmax(250px,42%) minmax(0,1fr);height:100dvh;min-height:620px}
+#stage{grid-area:stage;background:var(--well);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:14px;justify-items:center}
+#view{height:100%;width:100%;object-fit:contain;display:block;min-height:0;cursor:pointer}
+#bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
+#play{background:var(--red);border-color:var(--red);color:#1b0904;font-weight:900;min-width:96px;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.ic{width:44px;padding:0;display:grid;place-items:center}.ic svg,#play svg{width:18px;height:18px;fill:currentColor}
+#clock{font:600 15px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
+#loop[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#04211e;font-weight:700}
+@media(max-width:679px){#app{display:flex;flex-direction:column;height:auto}#panel{order:3}#stage{position:sticky;top:0;z-index:5;height:54dvh;padding:8px}}
+</style>
+<div id="app">
+<section id="stage" aria-label="미리보기">
+  <canvas id="view" width="1080" height="1920" role="img" aria-label="쇼츠 미리보기"></canvas>
+  <div id="bar">
+    <button id="home" class="ic" aria-label="처음으로"><svg viewBox="0 0 18 18"><path d="M2 2h3v14H2zM16 2v14L6 9z"/></svg></button>
+    <button id="play"><svg viewBox="0 0 18 18"><path id="playI" d="M4 1l13 8-13 8z"/></svg><span id="playT">재생</span></button>
+    <button id="loop" aria-pressed="false">이 수만 반복</button>
+    <span id="clock">0:00.0 / 0:00.0</span>
+  </div>
+</section>
+<style>
+#panel{grid-area:panel;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#top{display:flex;align-items:center;gap:10px;padding:12px 18px 0;flex-wrap:wrap}
+#top h1{font-size:24px;font-weight:900}
+#tabs{display:flex;padding:8px 18px 0;gap:4px;border-bottom:1px solid var(--line)}
+#tabs button{border:0;background:none;border-radius:0;padding:8px 12px;color:var(--dim);font-weight:700;border-bottom:4px solid transparent}
+#tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.body{overflow-y:auto;padding:18px;display:grid;gap:22px;align-content:start}
+.body h2{font-size:20px;font-weight:900}
+.f{display:grid;gap:6px}.f>label,.lab{font-weight:700;font-size:15px}
+textarea,input[type=number],input[type=text]{width:100%;background:var(--well);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:118px;resize:vertical;font-size:16px;line-height:1.45}
+select{width:100%}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+#list{display:flex;flex-wrap:wrap;gap:4px}
+#list button{padding:6px 9px;font:600 15px Inter,sans-serif;min-height:44px;background:none;border-color:transparent;color:var(--dim)}
+#list button.in{background:var(--card);color:var(--ink)}
+.launch{--k:var(--teal)}.fork,.pin{--k:var(--gold)}.flee,.ring{--k:#ff9d5c}.mate,.reveal,.dance{--k:#f393c2}
+#list button:is(.launch,.fork,.pin,.flee,.ring,.mate,.reveal){background:var(--k);color:#101c16}
+#list button[aria-current=true],.mv[aria-current=true]{outline:3px solid var(--ink);outline-offset:-1px}
+#msg{color:var(--gold);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.file{display:inline-flex;align-items:center}.file:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+#full{width:100%;height:92px;display:block;background:var(--well);border-radius:8px;cursor:crosshair;touch-action:none}
+.step{display:grid;grid-template-columns:44px minmax(70px,1fr) 44px;gap:6px;align-items:center;max-width:230px}.step button{padding:0;font-size:20px}.step output,.step input{text-align:center;font:600 18px Inter,sans-serif}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red)}
+.sl{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr) 58px;gap:12px;align-items:center}.sl output{font:600 15px Inter,sans-serif;text-align:right}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}
+.cards button{text-align:left;padding:12px;display:grid;gap:2px;align-content:start}.cards b{font-weight:900;font-size:17px}.cards span{font-size:14px;color:var(--dim);line-height:1.35}
+.cards button[aria-pressed=true]{background:var(--k,var(--ink));border-color:var(--k,var(--ink));color:#101c16}.cards button[aria-pressed=true] span{color:#20332a}
+#faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+#faces button{padding:6px 2px;font-size:14px;display:grid;justify-items:center;gap:2px}#faces canvas{width:56px;height:56px}
+#faces button[aria-pressed=true]{background:var(--ink);color:#101c16;border-color:var(--ink);font-weight:700}
+.sw{display:flex;gap:8px}.sw button{width:44px;padding:0;border-width:3px}.sw button[aria-pressed=true]{border-color:var(--ink)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--red)}
+input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--well);padding:4px}
+#go,#keep{background:var(--red);border-color:var(--red);color:#1b0904;font-weight:900;min-width:150px}#prog{display:grid;gap:8px}#rail{height:12px;background:var(--well);border-radius:6px;overflow:hidden}#barI{height:100%;width:0;background:var(--teal)}#got{display:grid;gap:10px;justify-items:start}
+@media(max-width:679px){#top{padding:14px 14px 0}#tabs{padding:8px 14px 0}#tabs button{flex:1;padding:8px 4px}.body{padding:16px 14px 40px}}
+</style>
+<section id="panel">
+  <div>
+    <div id="top"><h1>체스 에딧</h1><span class="dim grow" id="sum"></span><button id="undo" class="ic" aria-label="되돌리기" disabled><svg viewBox="0 0 18 18"><path d="M7 1v4c6 0 10 3 10 11-2-4-5-6-10-6v4L0 7.500z"/></svg></button></div>
+    <div id="tabs" role="tablist"><button role="tab" data-tab="pgn">기보</button><button role="tab" data-tab="song">노래</button><button role="tab" data-tab="act">연출</button><button role="tab" data-tab="look">꾸미기</button><button role="tab" data-tab="save">저장</button></div>
+  </div>
+  <div class="body" id="t-pgn" role="tabpanel">
+    <div class="f"><label for="pgn">기보</label><textarea id="pgn" spellcheck="false" placeholder="1. e4 e5 2. Nf3 …"></textarea><div class="row"><button id="load">기보 불러오기</button><button id="s0">라스커 vs 토머스</button><button id="s1">오페라 게임</button><button id="s2">블랙번 함정 (흑 승)</button></div><p id="msg" role="status"></p></div>
+    <div class="two"><div class="f"><label for="from">시작 수</label><select id="from"></select></div><div class="f"><label for="to">끝 수</label><select id="to"></select></div></div>
+    <div class="f"><span class="lab">수 목록</span><div id="list"></div><p class="dim">밝은 수가 영상에 들어가요. 누르면 그 수의 연출로 가요.</p></div>
+    <div class="row"><button id="auto">자동 연출 다시 배정</button></div>
+  </div>
+  <div class="body" id="t-song" role="tabpanel">
+    <div class="f"><span class="lab" id="songN">기본 비트</span><div class="row"><label class="file"><input class="sr" type="file" id="songF" accept="audio/*,.mp3,.wav,.m4a">노래 넣기</label><button id="songX" hidden>노래 빼기</button></div><p class="dim" id="songM" role="status">노래를 넣으면 BPM과 드롭을 자동으로 찾아요.</p></div>
+    <div class="f"><span class="lab">드롭 위치 <span id="dropT"></span></span><canvas id="full" aria-label="노래 전체 파형. 눌러서 드롭을 옮겨요."></canvas><div class="row" id="cands"></div><div class="row"><button data-n="-1">한 박 앞</button><button data-n="-.01">0.01초 앞</button><button data-n=".01">0.01초 뒤</button><button data-n="1">한 박 뒤</button><button id="hear">드롭 들어보기</button></div></div>
+    <div class="f"><label for="bpm">BPM</label><div class="row"><div class="step"><button id="bpmD" aria-label="BPM 내리기">−</button><input type="number" id="bpm" min="50" max="220" step="0.05"><button id="bpmU" aria-label="BPM 올리기">+</button></div><button id="half">절반</button><button id="dbl">두 배</button></div></div>
+    <div><label class="sl">노래<input type="range" id="musicVol" min="0" max="1" step=".05"><output></output></label><label class="sl">효과음<input type="range" id="sfxVol" min="0" max="1.5" step=".05"><output></output></label><label class="sl">효과음 때 노래<input type="range" id="duck" min="0" max="1" step=".05"><output></output></label></div>
+    <div class="f"><span class="lab">내 효과음</span><div class="row" id="lib"></div><div class="row"><label class="file"><input class="sr" type="file" id="sndF" accept="audio/*,.mp3,.wav,.m4a">효과음 추가</label></div></div>
+  </div>
+  <div class="body" id="t-act" role="tabpanel"></div>
+  <div class="body" id="t-look" role="tabpanel">
+    <div class="two"><div class="f"><label for="side">아래쪽에 놓을 색</label><select id="side"><option value="w">백</option><option value="b">흑</option></select></div><div class="f"><label for="hero">주인공</label><select id="hero"><option value="auto">자동</option><option value="w">백</option><option value="b">흑</option></select></div></div>
+    <div class="two"><div class="f"><label for="light">밝은 칸</label><input type="color" id="light"></div><div class="f"><label for="dark">어두운 칸</label><input type="color" id="dark"></div></div>
+    <label class="sl">보드 밝기<input type="range" id="bright" min=".45" max="1" step=".05"><output></output></label>
+    <div><label class="chk"><input type="checkbox" id="faceFoe">쫓기는 킹 표정</label><label class="chk"><input type="checkbox" id="faceHero">이기는 킹 표정</label><label class="chk"><input type="checkbox" id="numbers">희생한 기물 점수 (-9)</label></div>
+    <div class="row"><button id="lookR">처음 색으로</button></div>
+  </div>
+  <div class="body" id="t-save" role="tabpanel">
+    <div><h2>MP4로 저장</h2><p class="dim" id="saveLen"></p></div>
+    <div class="two"><div class="f"><label for="height">화질</label><select id="height"><option value="1920">1080 × 1920</option><option value="3840">4K (2160 × 3840)</option></select></div><div class="f"><label for="fps">프레임</label><select id="fps"><option value="60">60fps, 부드럽게</option><option value="30">30fps, 빠르게 저장</option></select></div></div>
+    <div class="row"><button id="go">MP4 만들기</button></div>
+    <div id="prog" hidden><div id="rail"><div id="barI"></div></div><p id="progT"></p><p class="dim">만드는 동안 이 화면을 켜 두세요.</p></div>
+    <div id="got" hidden><p id="gotT"></p><button id="keep">파일 저장</button></div>
+    <p id="saveM" role="status"></p>
+  </div>
+</section>
+<style>
+#time{grid-area:time;background:var(--well);border-top:1px solid var(--line);padding:8px 14px 12px}
+#tl{overflow-x:auto;overflow-y:hidden;position:relative}
+#in{position:relative;height:146px}
+#wave{position:absolute;left:0;top:0;height:66px;cursor:pointer;touch-action:pan-x}
+.mv{position:absolute;top:72px;height:46px;min-height:0;padding:0 0 0 5px;border-radius:6px;font:600 13px Inter,sans-serif;text-align:left;white-space:nowrap;overflow:hidden;background:var(--card);border-color:var(--line)}
+.mv:is(.launch,.fork,.pin,.flee,.ring,.mate,.reveal,.dance){background:var(--k);border-color:var(--k);color:#101c16}
+.hd{position:absolute;top:72px;height:46px;width:16px;cursor:ew-resize;touch-action:none;z-index:2}.hd::after{content:"";position:absolute;left:7px;top:12px;height:22px;width:3px;border-radius:2px;background:currentColor;opacity:.55}
+.hd.k{color:#101c16}
+.sd{position:absolute;top:122px;height:22px;background:var(--red);color:#1b0904;border-radius:4px;font:600 13px/22px Inter,sans-serif;padding:0 6px;white-space:nowrap;overflow:hidden}
+#ph{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none;z-index:3}
+#dm{position:absolute;top:0;height:118px;width:2px;background:var(--red);pointer-events:none}#dm span{position:absolute;left:0;top:0;background:var(--red);color:#1b0904;padding:0 7px;border-radius:0 0 6px 0;font-weight:900;font-size:13px;line-height:20px;white-space:nowrap}
+</style>
+<section id="time" aria-label="타임라인"><div id="tl"><div id="in"><canvas id="wave"></canvas><div id="mvs"></div><div id="dm"><span>드롭</span></div><div id="ph"></div></div></div></section>
+</div>
+<script>
+/*CHESS*/
+</script>
+<script>
+/*ASSET*/
+</script>
+<script>
+{
+/*CODE*/
+}
+</script>
+</body>
+</html>

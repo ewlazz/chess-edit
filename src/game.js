@@ -1,0 +1,95 @@
+/* ---------- 1. Game: read a PGN, find what is worth staging ---------- */
+const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+const FILES = 'abcdefgh';
+const sqC = s => [FILES.indexOf(s[0]) + .5, +s[1] - .5];            // centre of a square, x = file, y = rank
+const sqN = (x, y) => (x >= 0 && x < 8 && y >= 0 && y < 8) ? FILES[x] + (y + 1) : null;
+const DIRS = { b: [[1, 1], [1, -1], [-1, 1], [-1, -1]], r: [[1, 0], [-1, 0], [0, 1], [0, -1]] };
+DIRS.q = [...DIRS.b, ...DIRS.r];
+const JUMPS = { n: [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]], k: DIRS.q };
+
+function attacksFrom(ch, sq) {                                      // enemy pieces the piece on sq hits
+  const p = ch.get(sq), out = [], x = FILES.indexOf(sq[0]), y = +sq[1] - 1;
+  const look = s => { const q = s && ch.get(s); if (q && q.color !== p.color) out.push({ sq: s, type: q.type }); return !!q; };
+  if (p.type === 'p') { const d = p.color === 'w' ? 1 : -1; look(sqN(x - 1, y + d)); look(sqN(x + 1, y + d)); }
+  else if (JUMPS[p.type]) JUMPS[p.type].forEach(([a, b]) => look(sqN(x + a, y + b)));
+  else DIRS[p.type].forEach(([a, b]) => { for (let i = 1; i < 8; i++) { const s = sqN(x + a * i, y + b * i); if (!s || look(s)) break; } });
+  return out;
+}
+function findFork(ch, sq) {
+  const me = ch.get(sq), enemy = me.color === 'w' ? 'b' : 'w';
+  const t = attacksFrom(ch, sq).filter(a => a.type === 'k' || VAL[a.type] > VAL[me.type] || (a.type !== 'p' && !ch.attackers(a.sq, enemy).length));
+  return t.length >= 2 ? t.sort((a, b) => VAL[b.type] - VAL[a.type]).slice(0, 4).map(a => a.sq) : null;
+}
+function findPin(ch, sq) {
+  const me = ch.get(sq); if (!DIRS[me.type]) return null;
+  const x = FILES.indexOf(sq[0]), y = +sq[1] - 1; let best = null;
+  DIRS[me.type].forEach(([a, b]) => {
+    let first = null;
+    for (let i = 1; i < 8; i++) {
+      const s = sqN(x + a * i, y + b * i); if (!s) break;
+      const q = ch.get(s); if (!q) continue;
+      if (q.color === me.color) break;
+      if (!first) { if (q.type === 'k' || q.type === 'p') break; first = { sq: s, type: q.type }; continue; }
+      if (q.type === 'k' || (VAL[q.type] > VAL[first.type] && VAL[q.type] > VAL[me.type])) { const v = VAL[q.type] + VAL[first.type]; if (!best || v > best.v) best = { pinned: first.sq, behind: s, v }; }
+      break;
+    }
+  });
+  return best;
+}
+/* Squares round a checked king that it cannot use, clockwise, each with the piece that guards it */
+function closedSquares(fen, king, by) {
+  const c = new Chess(fen), x = FILES.indexOf(king[0]), y = +king[1] - 1, me = by === 'w' ? 'b' : 'w', legal = new Set(c.moves({ square: king, verbose: true }).map(m => m.to)); c.remove(king);
+  return [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]].map(([a, b]) => sqN(x + a, y + b)).filter(s => s && !legal.has(s) && c.get(s)?.color !== me)
+    .map(s => ({ sq: s, by: c.attackers(s, by)[0] || null, free: !c.get(s) })).filter(q => q.by);
+}
+function readPgn(text) {
+  const ch = new Chess(); let ok = false;
+  const src = (text || '').trim(); if (!src) throw Error('기보를 붙여넣어 주세요.');
+  try { ch.loadPgn(src); ok = ch.history().length > 0; } catch (e) { }
+  if (!ok) {                                                       // bare or messy move lists
+    ch.reset();
+    let s = src.replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/;[^\n]*/g, ' '), prev;
+    do { prev = s; s = s.replace(/\([^()]*\)/g, ' '); } while (s !== prev);
+    const list = s.replace(/\$\d+/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').replace(/(1-0|0-1|1\/2-1\/2|\*)/g, ' ').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O').split(/\s+/).filter(Boolean);
+    for (const m of list) { try { ch.move(m.replace(/[!?]+$/, '')); } catch (e) { throw Error(`"${m}" 수를 읽을 수 없어요. 그 앞까지의 기보를 확인해 주세요.`); } }
+  }
+  const h = ch.history({ verbose: true }); if (!h.length) throw Error('수를 찾지 못했어요. 기보 형식을 확인해 주세요.');
+  const heads = ch.getHeaders ? ch.getHeaders() : {};
+  const plies = h.map((m, i) => {
+    const a = new Chess(m.after), foe = m.color === 'w' ? 'b' : 'w', chk = a.isCheck(), nx = h[i + 1];
+    const king = a.findPiece({ type: 'k', color: foe })[0];
+    const gain = m.captured ? VAL[m.captured] : 0, lost = nx && nx.to === m.to && nx.captured ? VAL[nx.captured] : 0;
+    const nn = h[i + 2], back = nn && nn.to === m.to && nn.captured ? VAL[nn.captured] : 0;
+    return {
+      i, san: m.san, color: m.color, from: m.from, to: m.to, type: m.piece, captured: m.captured || null, promo: m.promotion || null,
+      ep: m.flags.includes('e'), castle: m.flags.includes('k') ? 'k' : m.flags.includes('q') ? 'q' : null, before: m.before, after: m.after,
+      check: chk, mate: a.isCheckmate(), king, src: chk ? a.attackers(king, m.color) : [], closed: chk ? closedSquares(m.after, king, m.color) : [], flight: nx && nx.piece === 'k' ? nx.to : null,
+      fork: findFork(a, m.to), pin: findPin(a, m.to), sac: m.piece !== 'p' && lost - gain - back >= 2 ? lost - gain : 0, sacType: m.promotion || m.piece
+    };
+  });
+  return { plies, white: heads.White && heads.White !== '?' ? heads.White : '백', black: heads.Black && heads.Black !== '?' ? heads.Black : '흑' };
+}
+/* Suggest which moves to show and how to stage each one */
+function suggestRange(g) {
+  const n = g.plies.length, big = g.plies.filter(p => p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12));
+  const start = big.length ? big[0].i : Math.max(0, n - 10);
+  return [start, n - 1];
+}
+function heroOf(g, a, b) {
+  const s = g.plies.slice(a, b + 1), top = [...s].filter(p => p.sac).sort((x, y) => y.sac - x.sac)[0];
+  if (s.at(-1)?.mate) return s.at(-1).color;
+  return top ? top.color : s.at(-1)?.color || 'w';
+}
+const revealed = p => p.src.filter(q => q !== p.to);                 // pieces that give check without having moved
+function suggestCards(g, a, b) {
+  const s = g.plies.slice(a, b + 1), hero = heroOf(g, a, b), cards = {};
+  const launches = s.filter(p => p.sac >= 2).sort((x, y) => y.sac - x.sac || x.i - y.i).slice(0, 2);
+  launches.forEach(p => cards[p.i] = 'launch');
+  let shown = 0;
+  s.forEach(p => { if (cards[p.i] || p.mate || shown > 3) return; if (p.fork) { cards[p.i] = 'fork'; shown++; } else if (p.pin) { cards[p.i] = 'pin'; shown++; } });
+  // checks: the king tries to run; the last one before the end closes the ring of fire
+  const checks = s.filter(p => p.check && !p.mate && !cards[p.i] && p.color === hero && p.closed.length), ring = [...checks].reverse().find(p => p.closed.length >= 4);
+  checks.forEach(p => { cards[p.i] = p === ring && checks.length > 1 ? 'ring' : 'flee'; });
+  s.forEach(p => { if (p.mate) cards[p.i] = revealed(p).length ? 'reveal' : 'mate'; });
+  return cards;
+}
