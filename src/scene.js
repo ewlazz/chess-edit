@@ -124,16 +124,16 @@ function wavesOf(sc) {
   for (let b = 0; b < sc.bars; b++) W.push({ t: sc.party + b * 4 * sc.beat, c: sc.S.side === 'b' ? [4, 4.75] : [4, 3.25], col: 'warm', a: b === 1 ? .9 : .5, sp: 11, w: 1.6, r: 9 });
   return W;
 }
-/* What answers the call on an alien game: a scream as the piece hits, a yes on mate */
-const answerFor = (sc, x) => x.card === 'alien' ? 'scream' : sc.alien && x.m.mate && x.m.color === sc.alien.m.color ? 'yes' : null;
+/* What answers the call as the alien badge comes up: the brilliant effect on the hit, the voice half a beat later */
+const answerFor = x => x.card === 'alien' ? ['sting', 'brilliant'] : [];
 /* The piece is called by name when it is thrown and when it gives mate; the call ends as it lands */
 const CALLED = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }, callTime = k => SOUNDS[CALLED[k]]?.buf?.duration ?? 1.25, callFor = (card, m) => card === 'alien' && isAlien(m) ? 'gambit' : air(card) || card === 'mate' || card === 'smother' || card === 'grab' ? CALLED[m.sacType] || 'none' : 'none';
 function soundsOf(sc) {
   const out = [];
   sc.L.forEach(x => {
-    const id0 = x.o.sound ?? 'auto', ids = id0 === 'auto' ? [callFor(x.card, x.m), answerFor(sc, x)] : [id0];
+    const id0 = x.o.sound ?? 'auto', ids = id0 === 'auto' ? [callFor(x.card, x.m), ...answerFor(x)] : [id0];
     ids.forEach(id => { const b = SOUNDS[id]?.buf; if (id === 'none' || !SOUNDS[id]) return;
-      const d = b ? b.duration : 1.4, at = SOUNDS[id].hit ? x.h : air(x.card) || ((x.card === 'mate' || x.walls || x.grab) && BUILT_IN.includes(id)) ? x.h - d : x.h;
+      const d = b ? b.duration : 1.4, at = SOUNDS[id].hit ? x.h + (id0 === 'auto' && id === 'brilliant' ? sc.beat / 2 : 0) : air(x.card) || ((x.card === 'mate' || x.walls || x.grab) && BUILT_IN.includes(id)) ? x.h - d : x.h;
       out.push({ id, k: x.k, t: at + (x.o.soundShift || 0) / 1000, d }); });
   }); return out;
 }

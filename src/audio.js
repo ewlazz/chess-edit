@@ -1,5 +1,5 @@
 /* ---------- 4. Sound: tempo and drop finding, playback in step with the picture ---------- */
-const SOUNDS = { queen: { n: 'the queen', src: ASSET.queen, buf: null }, rook: { n: 'the rook', src: ASSET.rook, buf: null }, bishop: { n: 'the bishop', src: ASSET.bishop, buf: null }, knight: { n: 'the knight', src: ASSET.knight, buf: null }, gambit: { n: 'alien gambit', src: ASSET.gambit, buf: null }, scream: { n: 'scream', src: ASSET.scream, buf: null, hit: 1 }, yes: { n: 'yes', src: ASSET.yes, buf: null, hit: 1 } };   // hit: starts as the piece lands, the others end there
+const SOUNDS = { queen: { n: 'the queen', src: ASSET.queen, buf: null }, rook: { n: 'the rook', src: ASSET.rook, buf: null }, bishop: { n: 'the bishop', src: ASSET.bishop, buf: null }, knight: { n: 'the knight', src: ASSET.knight, buf: null }, gambit: { n: 'alien gambit', src: ASSET.gambit, buf: null }, sting: { n: '탁월', src: ASSET.sting, buf: null, hit: 1 }, brilliant: { n: 'brilliant', src: ASSET.brilliant, buf: null, hit: 1 } };   // hit: starts as the piece lands, the others end there
 const BUILT_IN = Object.keys(SOUNDS);
 let AC = null, song = null;                                         // song = { name, buf, peaks, info }
 const audio = () => (AC = AC || new (window.AudioContext || window.webkitAudioContext)());
