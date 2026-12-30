@@ -18,7 +18,7 @@ function tidyWorks() { const w = workNow(); if (w && w.fresh && SAMPLES.includes
 async function openWork(w) {
   if (job) return; clearTimeout(saving); const old = workNow(); if (old && old.st) keepWork(old); const me = ++turn, to = JSON.parse(JSON.stringify(w.st)), s = to.songId && to.songId !== song.id ? await fetchSong(to.songId).catch(() => null) : null; if (me !== turn || job) return; if (playing) pause(); commit();
   if (evals.pgn !== to.pgn) evals = { pgn: null, E: {} };
-  st = fullSong({ ...fresh(to.pgn), ...to, work: w.id }); game = readPgn(st.pgn); if (s) song = s; else if (!st.songId) song = plainBeat(st.bpm); else if (st.songId !== song.id) plain();
+  st = catchUp({ ...fresh(to.pgn), ...to, work: w.id }); game = readPgn(st.pgn); if (s) song = s; else if (!st.songId) song = plainBeat(st.bpm); else if (st.songId !== song.id) plain();
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card && i >= st.range[0]) ?? st.range[0]; T = 0; touched = true; done(); T = min(sc.end, sc.align.h + .2); dirty = true; $('panel').scrollTop = 0; gradeGame();
 }
 let sureW = null;
