@@ -26,7 +26,9 @@ function analyse(buf) {
   // settle on the first strong kick around that moment
   const sharp = t => { const m = Math.round(t * 100), a = max(2, m - 18), z = min(N - 2, m + 18); let pk = 0; for (let i = a; i <= z; i++) pk = max(pk, kl[i]); for (let i = a; i <= z; i++) if (kl[i] >= pk * .7 && kl[i] >= kl[i + 1]) return i / 100 + .008; return t; };
   const kicks = []; for (let i = 2; i < N - 2; i++) if (kl[i] > .3 && kl[i] >= kl[i - 1] && kl[i] >= kl[i + 1] && (!kicks.length || i / 100 - kicks.at(-1).t > .11)) kicks.push({ t: i / 100, v: clamp(kl[i] * 1.1) });
-  return { bpm, drops: drops.map(d => sharp(d.t)), kicks };
+  // how loud each quarter of a second is, half bass and half the rest, against the loud parts of the song
+  const PL = pre(lo), PH = pre(hi), raw = Array.from({ length: floor(N / 25) }, (_, i) => [PL(i * 25, i * 25 + 25), PH(i * 25, i * 25 + 25)]), hv = k => { const s = raw.map(v => v[k]).sort((p, q) => p - q); return s[floor(s.length * .9)] || 1e-6; }, tl = hv(0), th = hv(1);
+  return { bpm, drops: drops.map(d => sharp(d.t)), kicks, level: raw.map(([p, q]) => Math.round(50 * (min(1, p / tl) + min(1, q / th))) / 100) };
 }
 function peaksOf(buf, n = 1400) { const d = buf.getChannelData(0), s = d.length / n, out = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let j = floor(i * s), e = floor((i + 1) * s); j < e; j += 7) m = max(m, abs(d[j])); out[i] = m; } return out; }
 function plainBeat(bpm) {                                            // a simple beat to edit against until a song is added

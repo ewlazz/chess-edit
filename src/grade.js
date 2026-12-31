@@ -61,7 +61,7 @@ async function gradeGame() {
 let laid = null; const layout = () => JSON.stringify([st.pgn, st.range, st.moves, st.align, st.rush]);   // how the moves were laid out when the game was loaded
 function graded() {                                             // marks appear; an edit nobody has touched yet is staged again with what the engine found
   const wk = workNow(), before = layout(), kept = wk?.fresh; if (job) return;
-  if (laid === before) { assign(true); autoTime(); laid = null; if (layout() !== before) { done(); if (wk) wk.fresh = kept; return; } } build(); draw();
+  if (laid === before) { assign(true); autoTime(true); laid = null; if (layout() !== before) { done(); if (wk) wk.fresh = kept; return; } } build(); draw();
 }
 const evalText = i => { const a = evals.E[i + 1], p = game.plies[i]; if (p.mate) return '메이트'; if (!a) return ''; const s = p.color === 'w' ? flipped(a[0]) : a[0]; return typeof s === 'string' ? `${s[1] === '-' ? '흑' : '백'} ${s.replace(/\D/g, '')}수 메이트` : (s > 0 ? '+' : s < 0 ? '−' : '') + (abs(s) / 100).toFixed(1); };
 const bestText = i => { const a = evals.E[i], p = game.plies[i]; if (!a || !a[1] || a[1] === p.from + p.to + (p.promo || '')) return ''; try { return new Chess(p.before).move({ from: a[1].slice(0, 2), to: a[1].slice(2, 4), promotion: a[1][4] }).san; } catch (e) { return ''; } };

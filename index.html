@@ -3856,7 +3856,7 @@ function suggestRange(g) {
 function heroOf(g, a, b) {
   const s = g.plies.slice(a, b + 1), top = [...s].filter(p => p.sac).sort((x, y) => y.sac - x.sac)[0];
   if (s.at(-1)?.mate) return s.at(-1).color; const shot = s.find(p => isAlien(p)); if (shot) return shot.color;
-  return top ? top.color : s.at(-1)?.color || 'w';
+  if (g.won && b === g.plies.length - 1) return g.won; return top ? top.color : s.at(-1)?.color || 'w';
 }
 const revealed = p => p.src.filter(q => q !== p.to);                 // pieces that give check without having moved
 function suggestCards(g, a, b, marks, threats) {
@@ -3874,7 +3874,7 @@ function suggestCards(g, a, b, marks, threats) {
   s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
   if (threats) s.filter(p => p.color === hero && threats[p.i] && (!cards[p.i] || cards[p.i] === 'fork' || cards[p.i] === 'pin')).slice(-3).forEach(p => { cards[p.i] = 'threat'; });
   const slip = marks ? s.filter(p => p.color !== hero && marks[p.i] === '??' && p.i > a && p.i < b).at(-1)?.i : blunderOf(g); if (slip != null && slip > a && slip < b && (!cards[slip] || cards[slip] === 'fork' || cards[slip] === 'pin')) cards[slip] = 'blunder';
-  return cards;
+  return thinCards(g, a, b, hero, cards, marks);
 }
 
 /* ---------- 2. Scene: turn moves + beats into a timed plan ---------- */
@@ -4010,9 +4010,9 @@ const answerFor = x => x.card === 'alien' ? ['sting'] : [];
 /* The piece is called by name when it is thrown and when it gives mate; the call ends as it lands */
 const CALLED = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }, callTime = k => SOUNDS[CALLED[k]]?.buf?.duration ?? 1.25, callFor = (card, m) => card === 'alien' && isAlien(m) ? 'gambit' : air(card) || card === 'mate' || card === 'smother' || card === 'grab' ? CALLED[m.sacType] || 'none' : 'none';
 function soundsOf(sc) {
-  const out = [];
+  const out = [], after = x => sc.alien && x.k > sc.alien.k && isAlien(sc.alien.m);   // the Alien Gambit has one voice; later scenes only get the !! sound
   sc.L.forEach(x => {
-    const id0 = x.o.sound ?? 'auto', ids = id0 === 'auto' ? [callFor(x.card, x.m), ...answerFor(x)] : [id0];
+    const id0 = x.o.sound ?? 'auto', ids = id0 === 'auto' ? after(x) ? [x.badge === '!!' && x.kind ? 'sting' : 'none'] : [callFor(x.card, x.m), ...answerFor(x)] : [id0];
     ids.forEach(id => { const b = SOUNDS[id]?.buf; if (id === 'none' || !SOUNDS[id]) return;
       const d = b ? b.duration : 1.4, at = SOUNDS[id].hit ? x.h + (id0 === 'auto' && id === 'brilliant' ? sc.beat / 2 : 0) : air(x.card) || ((x.card === 'mate' || x.walls || x.grab) && BUILT_IN.includes(id)) ? x.h - d : x.h;
       out.push({ id, k: x.k, t: at + (x.o.soundShift || 0) / 1000, d }); });
@@ -4033,7 +4033,7 @@ function cameraKeys(sc) {
     const sgn = i % 2 ? 1 : -1, kg = kingAt(x.h), near = hypot(kg[0] - x.to[0], kg[1] - x.to[1]) < (x.grab ? 3.4 : 5.2), pts = [x.to];
     if (x.fork) pts.push(...x.fork.map(q => q.sq)); if (x.pin) pts.push(x.pin.a.sq, x.pin.b.sq); if (x.threat) x.threat.forEach(q => pts.push(q.a, q.b)); if (x.check) pts.push(x.check, ...x.src.filter(s => x.beams || x.src.length > 1 || hypot(s[0] - x.check[0], s[1] - x.check[1]) < 3.4)); if (near && x.m.color !== foe && !x.fork && !x.pin) pts.push(kg);
     const set = frame(pts, x.check ? 4.7 : 5.4); if (x.check && !x.beams && !x.fork && x.src.length < 2) { const q = v(x.check), f = fit(lerp(set[0], q[0], .3), lerp(set[1], q[1], .3), set[2]); set[0] = f[0]; set[1] = f[1]; }
-    const swift = q => q && q.card === 'move' && !q.check && q.beats <= 1.01, run = swift(x) && (swift(L[i - 1]) || swift(L[i + 1]));   // quick moves in a row: one wide, slow shot instead of a jump to every piece
+    const swift = q => q && q.card === 'move' && !q.check && q.beats <= (L.length >= LONG ? 1.51 : 1.01), run = swift(x) && (swift(L[i - 1]) || swift(L[i + 1]));   // quick moves in a row: one wide, slow shot instead of a jump to every piece
     if (run) { const near5 = L.slice(max(0, i - 1), i + 3).filter(q => q === x || swift(q)).map(q => q.to), f = frame(near5, 9); set.splice(0, 3, lerp(f[0], 4, .35), f[1], max(9, f[2])); }
     const hug = run ? .12 : x.beams || x.threat ? 0 : x.check ? .28 : .55, tight = x.beams ? set : x.dbl ? frame([x.to, x.check], 4.9) : fit(lerp(set[0], v(x.to)[0], hug), lerp(set[1], v(x.to)[1] - .2, hug), max(4.4, set[2] * (run ? .95 : x.check ? .9 : .8)));
     if (air(x.card)) {
@@ -4128,7 +4128,7 @@ async function gradeGame() {
 let laid = null; const layout = () => JSON.stringify([st.pgn, st.range, st.moves, st.align, st.rush]);   // how the moves were laid out when the game was loaded
 function graded() {                                             // marks appear; an edit nobody has touched yet is staged again with what the engine found
   const wk = workNow(), before = layout(), kept = wk?.fresh; if (job) return;
-  if (laid === before) { assign(true); autoTime(); laid = null; if (layout() !== before) { done(); if (wk) wk.fresh = kept; return; } } build(); draw();
+  if (laid === before) { assign(true); autoTime(true); laid = null; if (layout() !== before) { done(); if (wk) wk.fresh = kept; return; } } build(); draw();
 }
 const evalText = i => { const a = evals.E[i + 1], p = game.plies[i]; if (p.mate) return '메이트'; if (!a) return ''; const s = p.color === 'w' ? flipped(a[0]) : a[0]; return typeof s === 'string' ? `${s[1] === '-' ? '흑' : '백'} ${s.replace(/\D/g, '')}수 메이트` : (s > 0 ? '+' : s < 0 ? '−' : '') + (abs(s) / 100).toFixed(1); };
 const bestText = i => { const a = evals.E[i], p = game.plies[i]; if (!a || !a[1] || a[1] === p.from + p.to + (p.promo || '')) return ''; try { return new Chess(p.before).move({ from: a[1].slice(0, 2), to: a[1].slice(2, 4), promotion: a[1][4] }).san; } catch (e) { return ''; } };
@@ -4143,6 +4143,68 @@ function drawMark(c, G, code, X, Y, r, al = 1, glow = .12) {
   else if (code === 'book') { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * .05, -.3); c.quadraticCurveTo(s * .3, -.46, s * .58, -.34); c.lineTo(s * .58, .3); c.quadraticCurveTo(s * .3, .18, s * .05, .36); c.closePath(); c.fill(); } }
   else { const fs = code.length > 1 ? 1.14 : 1.36; c.font = `900 ${fs}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.fillText(code, 0, fs * .36); }
   c.restore();
+}
+
+/* ---------- 1c. Pace: long games. Pick the few moves that deserve a scene, then lay every move on the song's beats ---------- */
+const LONG = 20, isLong = () => st.range[1] - st.range[0] + 1 >= LONG;   // shorter ones keep the room each scene asks for
+/* A piece left standing to be taken, with something else in mind */
+const gives = p => p.offer >= 3 && !p.captured && !p.check && p.type !== 'p' && p.type !== 'k' && !p.castle;
+/* Where a long game starts: at the winner's biggest sacrifice that leaves room for a story and stays under a minute */
+function longStart(g, start) {
+  const n = g.plies.length, side = g.won || g.plies.at(-1).color, size = p => max(p.sac, gives(p) ? p.offer - .5 : 0), p0 = g.plies[start]; if (isAlien(p0) || (n - start >= 24 && p0.color === side && size(p0) >= 3)) return start;
+  return g.plies.filter(p => p.color === side && n - p.i <= 50 && n - p.i >= LONG && size(p) >= 2.5).sort((p, q) => size(q) - size(p) || p.i - q.i)[0]?.i ?? start;
+}
+/* Few scenes, far apart: every one that follows another at once makes both smaller */
+function thinCards(g, a, b, hero, cards, marks) {
+  const s = g.plies.slice(a, b + 1), n = s.length, keep = {}, z = s.at(-1); if (n < LONG) return cards;
+  const soft = c => c === 'fork' || c === 'pin' || c === 'threat' || c === 'flee', bad = { '?!': -1, '?': -4, '??': -6 };
+  const worth = p => p.type === 'k' || p.color !== hero ? 0 : (marks?.[p.i] === '!!' ? 6 : marks?.[p.i] === '!' ? 1.5 : bad[marks?.[p.i]] || 0) + (p.sac >= 2 ? 2 + p.sac : gives(p) && p.offer >= 5 ? 4 : 0) + (p.captured === 'q' ? 4 : p.captured === 'r' && p.check ? 3.5 : p.captured && p.check ? 1 : 0) + (p.src.length > 1 ? 3 : 0) + (cards[p.i] === 'ring' ? 1.5 : 0) + (p.promo ? 4 : 0);
+  const scene = p => p.mate || p.promo || cards[p.i] === 'alien' ? cards[p.i] : p.sac >= 2 || marks?.[p.i] === '!!' ? 'launch' : p.captured === 'q' || (p.captured === 'r' && p.check) ? 'grab' : p.src.length > 1 ? 'double' : cards[p.i] === 'ring' ? 'ring' : 'launch', far = (p, d) => Object.keys(keep).every(i => abs(i - p.i) >= d);
+  s.forEach(p => { if (p.mate || cards[p.i] === 'alien' || (p.promo && p.color === hero)) keep[p.i] = cards[p.i]; });
+  if (z.color === hero && z.type !== 'k' && !z.mate && !keep[z.i]) keep[z.i] = scene(z);
+  if (!keep[a] && s[0].color === hero && (worth(s[0]) >= 3 || gives(s[0]))) keep[a] = scene(s[0]);
+  const room = max(3, Math.round(n / 8)); for (const p of s.filter(p => worth(p) >= 3).sort((p, q) => worth(q) - worth(p) || p.i - q.i)) if (Object.keys(keep).length < room + 1 && !keep[p.i] && far(p, 4)) keep[p.i] = scene(p);
+  for (let k = 0; k < Math.round(n / 14); k++) {                     // a quieter one in the middle of the longest stretch without any
+    const at = [a, ...Object.keys(keep).map(Number), b].sort((x, y) => x - y), gaps = at.slice(1).map((v, i) => [at[i], v]).filter(([x, y]) => y - x >= 8).sort((x, y) => y[1] - y[0] - x[1] + x[0]); let p = null;
+    for (const [x, y] of gaps) { p = s.filter(p => p.color === hero && p.i >= x + 3 && p.i <= y - 3 && soft(cards[p.i])).sort((p, q) => abs(p.i - (x + y) / 2) - abs(q.i - (x + y) / 2))[0]; if (p) break; } if (!p) break; keep[p.i] = cards[p.i];
+  }
+  s.forEach(p => { if (cards[p.i] === 'blunder' && !keep[p.i] && keep[p.i + 1] && !soft(keep[p.i + 1])) keep[p.i] = 'blunder'; }); return keep;   // the song only goes under water when the answer is a scene
+}
+/* How loud the song is at a second, 0 to 1, and how much louder it gets there than it was */
+const loudAt = (info, t0, t1) => { const v = info.level; if (!v) return 1; let s = 0, n = 0; for (let i = max(0, floor(t0 * 4 + .5)); i < t1 * 4 && i < v.length; i++) { s += v[i]; n++; } return n ? s / n : 0; };
+let paced = null;                                                    // what the last search found: how much the song lifts under the last move
+/* The search: every move takes the gap that suits it, scenes want the first beat of a bar, a quiet part gets fewer moves, and the last move wants the next big lift. Quarter beats, cheapest way through */
+function pace() {
+  const L = sc.L, A = sc.align, B = sc.beat, info = song.info, g = L.slice(A.k + 1), Q = 4, set = x => st.moves[x.m.i]?.beats, at = p => sc.songAt + A.h + p / Q * B, N = 130 * Q; if (!g.length) return;
+  paced = null; L.slice(1, A.k).forEach(x => { if (set(x) == null && x.card === 'move') { M(x.m.i).beats = 1; M(x.m.i).auto = 1; } });
+  const loud = [], lift = [], ref = max(.05, loudAt(info, at(0), at(16 * Q))); for (let p = 0; p <= N; p++) { loud[p] = clamp(loudAt(info, at(p), at(p + 2 * Q)) / ref); lift[p] = 0; if (p && p % (4 * Q) === 0) lift[p] = info.level ? clamp((loudAt(info, at(p), at(p + 8 * Q)) - loudAt(info, at(p - 8 * Q), at(p - Q / 2))) / ref * 2.2) : info.drops.some(d => abs(d - at(p)) < B * .3) ? 1 : 0; }
+  const soft = x => x.card === 'fork' || x.card === 'pin' || x.card === 'threat' || x.card === 'blunder', big = x => !soft(x) && x.card !== 'move' && x.card !== 'flee', z = g.at(-1), mk = x => sc.S.grades?.[x.m.i];
+  const want = x => {                                                // [least, best, most] beats since the move before
+    const p = L[x.k - 1], pp = L[x.k - 2]; if (set(x) != null) return [set(x), set(x), set(x)]; let w = [1, 1, 2];
+    if (p.card === 'alien' || p.card === 'grab') w = [2, 2, 3]; else if (p.card === 'flee') { const b = max(2, 1.5 + .5 * p.tries); w = [b, b, b + 1.5]; } else if (p.card === 'ring') w = [3, 3, 4]; else if (p.card === 'double') w = [2.5, 3, 4]; else if (p.card === 'pin' || p.card === 'fork') w = [2, 3, 3]; else if (p.card === 'threat') w = [2, 2, 3]; else if (big(p)) w = [1, 2, 3];
+    else if (p.card === 'blunder') w = [1, 2, 2]; else if (p.check) w = mk(p) === '!' || mk(p) === '!!' ? [1, 2, 3] : [1, 1, 2]; else if (pp && big(pp)) w = [1, 1.5, 3]; else if (soft(x)) w = [1, 2, 3];
+    if (air(x.card)) { const r = x.rise / B + 1.5; w = [r, max(r, w[1]), r + 3.5]; } else if (x.lead != null || x.card === 'mate') { const r = x.card === 'smother' ? 5 : p.card === 'blunder' ? 4 : 3.5; w = [max(r, w[0]), r + .5, r + 3]; } return w;
+  };
+  let row = new Float64Array(N + 1).fill(1e9); row[0] = 0; const from = [];
+  for (const x of g) {
+    const [lo, best, hi] = want(x), nx = new Float64Array(N + 1).fill(1e9), back = new Int16Array(N + 1), fix = set(x) != null, step = fix ? 1 : Q / 2, a = Math.round(lo * Q), b = Math.round(hi * Q), B1 = big(x), S1 = soft(x);
+    for (let p = a; p <= N; p++) {
+      const q = loud[p], bar = p % (4 * Q); let land = p % Q ? 1.2 : 0; if (B1) land += bar === 0 ? p % (8 * Q) ? .5 : 0 : bar === 2 * Q ? 2 : p % Q ? 7 : 3.5; else if (S1) land += 1.5 * q + (bar % (2 * Q) ? .5 : 0);
+      if (B1 && x !== z) land += 3.5 * (1 - q) - 3 * lift[p]; else if (x.check && x !== z) land -= 1.5 * lift[p]; if (x === z && bar) land += 5;
+      const ease = best + (B1 || S1 ? 0 : .7 * clamp((.85 - q) / .5));
+      for (let d = a; d <= b && d <= p; d += step) { if (row[p - d] >= 1e9) continue; const e = d / Q - ease, c = row[p - d] + land + (fix ? 0 : (e < 0 ? 2.5 : 1.1) * e * e); if (c < nx[p]) { nx[p] = c; back[p] = d; } }
+    } from.push(back); row = nx;
+  }
+  const tail = sc.end - L.at(-1).h, room = (song.buf?.duration ?? 1e9) - sc.songAt; let end = -1, low = 1e9;
+  for (let p = 0; p <= N; p++) { if (row[p] >= 1e9) continue; const sec = A.h + p / Q * B + tail, c = row[p] - 14 * lift[p] - 6 * loud[p] + .3 * max(0, 25 - sec) + .4 * max(0, sec - 48) + 6 * max(0, sec - 57) + (sec > room + .2 ? 40 : 0) + (sc.songAt < -.05 ? 30 : 0); if (c < low) { low = c; end = p; } }
+  if (end < 0) return; paced = { lift: lift[end], cost: low };
+  for (let k = g.length - 1, p = end; k >= 0; k--) { const d = from[k][p], x = g[k]; if (set(x) == null) { M(x.m.i).beats = d / Q; M(x.m.i).auto = 1; } p -= d; }
+}
+/* A new layout also tries the other drops of the song, and starts on the one that carries the game best */
+function paceAt() {
+  const clear = () => { for (const m of Object.values(st.moves)) if (m.auto) { delete m.beats; delete m.auto; } }, was = st.drop, all = [...new Set([dropNow(), ...song.info.drops])]; let best = null;
+  all.forEach((d, i) => { clear(); st.drop = d; build(); pace(); if (paced && (!best || paced.cost + (i ? 6 : 0) < best.cost)) best = { d, cost: paced.cost + (i ? 6 : 0) }; });
+  clear(); st.drop = best ? best.d : was; build(); pace();
 }
 
 /* ---------- 2b. Opening: the first seconds, before the first staged move ---------- */
@@ -4752,7 +4814,9 @@ function analyse(buf) {
   // settle on the first strong kick around that moment
   const sharp = t => { const m = Math.round(t * 100), a = max(2, m - 18), z = min(N - 2, m + 18); let pk = 0; for (let i = a; i <= z; i++) pk = max(pk, kl[i]); for (let i = a; i <= z; i++) if (kl[i] >= pk * .7 && kl[i] >= kl[i + 1]) return i / 100 + .008; return t; };
   const kicks = []; for (let i = 2; i < N - 2; i++) if (kl[i] > .3 && kl[i] >= kl[i - 1] && kl[i] >= kl[i + 1] && (!kicks.length || i / 100 - kicks.at(-1).t > .11)) kicks.push({ t: i / 100, v: clamp(kl[i] * 1.1) });
-  return { bpm, drops: drops.map(d => sharp(d.t)), kicks };
+  // how loud each quarter of a second is, half bass and half the rest, against the loud parts of the song
+  const PL = pre(lo), PH = pre(hi), raw = Array.from({ length: floor(N / 25) }, (_, i) => [PL(i * 25, i * 25 + 25), PH(i * 25, i * 25 + 25)]), hv = k => { const s = raw.map(v => v[k]).sort((p, q) => p - q); return s[floor(s.length * .9)] || 1e-6; }, tl = hv(0), th = hv(1);
+  return { bpm, drops: drops.map(d => sharp(d.t)), kicks, level: raw.map(([p, q]) => Math.round(50 * (min(1, p / tl) + min(1, q / th))) / 100) };
 }
 function peaksOf(buf, n = 1400) { const d = buf.getChannelData(0), s = d.length / n, out = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let j = floor(i * s), e = floor((i + 1) * s); j < e; j += 7) m = max(m, abs(d[j])); out[i] = m; } return out; }
 function plainBeat(bpm) {                                            // a simple beat to edit against until a song is added
@@ -4820,7 +4884,7 @@ async function handOver(f) {
 
 /* ---------- Songs: a shelf of songs kept in this browser, and which one suits the game ---------- */
 /* One small record (track:id) and one block of bytes (bytes:id) per song, so listing them never loads the audio */
-const HEARD = 1; let tracks = [], loaded = new Map(), turn = 0;      // HEARD: raise it when analyse() changes, and songs are measured again
+const HEARD = 2; let tracks = [], loaded = new Map(), turn = 0;      // HEARD: raise it when analyse() changes, and songs are measured again
 const keepTrack = t => store('readwrite', s => { const { ab, ...m } = t; return s.put(m, 'track:' + t.id); });
 async function shelve(name, ab) {                                    // the same file twice stays one song
   const same = tracks.find(t => t.n === name && t.size === ab.byteLength); if (same) return same;
@@ -4844,19 +4908,20 @@ const paceOf = L => { const k = clamp((L.length - 3) / 9); return 104 + 26 * k +
 function judge(t) {
   const L = sc.L, z = L.at(-1), A = sc.align, B = sc.beat, on = x => t.info.drops.some(d => abs(d - sc.songAt - x.h) < .07), big = L.filter(x => x.kind && x !== A && x !== z), why = [], but = [];
   let s = 60; const pace = Math.log2(t.bpm / paceOf(L)), pull = L.reduce((n, x) => { const m = st.moves[x.m.i]; return n + (m?.auto ? abs(x.beats - (x.was ?? x.beats)) : 0); }, 0) / L.length, hits = big.filter(on).length;
-  if (z.m.mate && z !== A) { if (on(z)) { s += 40; why.push('메이트가 드롭에 맞음'); } else but.push('메이트가 드롭을 벗어남'); }
+  const long = isLong() && paced; if (!long && z.m.mate && z !== A) { if (on(z)) { s += 40; why.push('메이트가 드롭에 맞음'); } else but.push('메이트가 드롭을 벗어남'); }
+  if (long && paced.lift > .3) { s += 40 * min(1, paced.lift * 1.4); why.push('마지막 수가 큰 드롭에 맞음'); }
   if (hits) { s += 8 * min(2, hits); why.push(`희생 ${hits + 1}번이 드롭에 맞음`); } s += 4 * min(2, big.filter(x => { const r = ((x.h - A.h) / B) % 4; return min(r, 4 - r) < .1; }).length);
-  s -= 20 * pull + 60 * abs(pace); if (abs(pace) < .1) why.push(t.bpm >= 122 ? '빠른 속도' : t.bpm <= 110 ? '묵직한 속도' : '알맞은 속도'); else but.push((abs(pace) < .3 ? '조금 ' : '') + (pace > 0 ? '빠름' : '느림'));
+  s -= 20 * (long ? 0 : pull) + 60 * abs(pace); if (abs(pace) < .1) why.push(t.bpm >= 122 ? '빠른 속도' : t.bpm <= 110 ? '묵직한 속도' : '알맞은 속도'); else but.push((abs(pace) < .3 ? '조금 ' : '') + (pace > 0 ? '빠름' : '느림'));
   if (sc.songAt < -.05) { s -= 35; but.unshift('앞부분에 노래가 없음'); } if (sc.songAt + sc.end > t.dur + .3) { s -= 35; but.unshift('노래가 먼저 끝남'); } if (!t.info.drops.length) { s -= 30; but.unshift('드롭을 찾지 못함'); }
   return { t, s, why, but };
 }
 let fitKey = '', fits = [];
 function rank() {                                                    // best first; the edit itself is left as it was
-  const { drop, dropWas, bpm, songId, musicVol, sfxVol, duck, light, dark, bright, ...rest } = st, key = JSON.stringify([rest, tracks.map(t => [t.id, t.bpm])], (k, v) => k === 'auto' || k === 'beats' ? undefined : v) + JSON.stringify(Object.entries(st.moves).filter(([, m]) => m.beats != null && !m.auto).map(([i, m]) => [i, m.beats]));
+  const { drop, dropWas, bpm, songId, musicVol, sfxVol, duck, light, dark, bright, ...rest } = st, key = JSON.stringify([rest, tracks.map(t => [t.id, t.bpm, t.heard])], (k, v) => k === 'auto' || k === 'beats' ? undefined : v) + JSON.stringify(Object.entries(st.moves).filter(([, m]) => m.beats != null && !m.auto).map(([i, m]) => [i, m.beats]));
   if (key === fitKey) return fits; const was = [st, song, sc, T, $('sum').textContent], plain = JSON.stringify(st);
   try {
     fits = tracks.map(t => (t.info.drops.length ? t.info.drops : [0]).map((d, i) => {
-      st = JSON.parse(plain); delete st.dropWas; st.bpm = t.bpm; st.drop = d; song = { name: t.n, info: t.info }; for (const m of Object.values(st.moves)) if (m.auto) { delete m.beats; delete m.auto; }
+      st = JSON.parse(plain); delete st.dropWas; st.bpm = t.bpm; st.drop = d; song = { name: t.n, info: t.info, buf: { duration: t.dur } }; for (const m of Object.values(st.moves)) if (m.auto) { delete m.beats; delete m.auto; }
       build(); const base = sc.L.map(x => x.beats); autoTime(); build(); sc.L.forEach((x, k) => { x.was = base[k]; }); const j = judge(t); return { ...j, s: j.s - 3 * i, drop: d };
     }).sort((a, b) => b.s - a.s)[0]).sort((a, b) => b.s - a.s);
   } finally { [st, song, sc, T] = was; $('sum').textContent = was[4]; } fitKey = key; return fits;
@@ -4933,15 +4998,16 @@ async function undo() {
   st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); gradeGame(); }
 function openPgn(text, keep) {
   const g = readPgn(text); if (keep) { game = g; return; } const s = fresh(text.trim()), again = st.pgn === s.pgn && st.work; if (!again) tidyWorks(); game = g;
-  st = { ...st, work: again || newId(), seam: 0, slow: 1, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime();
+  st = { ...st, work: again || newId(), seam: 0, slow: 1, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; if (!SAMPLES.includes(st.pgn)) st.range[0] = longStart(g, st.range[0]); const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime(!staged());
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card) ?? st.range[0]; T = 0;
 }
 const laterDrops = x => song.info.drops.map(d => d - sc.songAt).filter(d => d > sc.align.h + 8 * sc.beat && x.beats + (d - x.h) / sc.beat >= (x.lead != null ? 2 : x.rise ? x.rise / sc.beat + 1.5 : .5) && abs(d - x.h) <= 8.1 * sc.beat).sort((a, b) => abs(a - x.h) - abs(b - x.h));
 const ontoDrop = (x, d) => { const b = x.beats + (d - x.h) / sc.beat, r = Math.round(b * 2) / 2; M(x.m.i).beats = abs(b - r) < .12 ? r : b; delete M(x.m.i).auto; };
 /* Spread the moves so that later sacrifices land on a bar line and mate lands on a later drop. Gaps set by hand stay. */
-function autoTime() {
+function autoTime(anew) {
   if (!song) return; for (const m of Object.values(st.moves)) if (m.auto) { delete m.beats; delete m.auto; } if (st.dropWas != null) { st.drop = st.dropWas; delete st.dropWas; } build();
   if (sc.songAt < -.05) { const d = song.info.drops.filter(d => d >= sc.align.h).sort((a, b) => a - b)[0]; if (d != null) { st.dropWas = dropNow(); st.drop = d; build(); } }   // never open on silence
+  paced = null; if (isLong()) return anew ? paceAt() : pace();
   const L = sc.L, A = sc.align, z = L.at(-1), more = L.map(() => 0), free = x => x.k > A.k && st.moves[x.m.i]?.beats == null, cap = x => x.lead != null ? 3.5 : 1.5;
   const spread = (seg, n) => { while (n > .24) { const x = seg.filter(x => more[x.k] + .5 <= cap(x)).sort((p, q) => more[p.k] / cap(p) - more[q.k] / cap(q) || (p.m.color === sc.hero) - (q.m.color === sc.hero))[0]; if (!x) return; more[x.k] += .5; n -= .5; } };
   let at = A; for (const x of L) if (x.kind && x.k > A.k) { const seg = L.slice(at.k + 1, x.k + 1), sum = seg.reduce((s, q) => s + q.beats, 0); let n = (4 - sum % 4) % 4; if (n > 1.5) n = (2 - sum % 2) % 2; spread(seg.filter(free), n); at = x; }
@@ -5027,7 +5093,7 @@ function drawAct() {
   if (i === st.range[1]) kids.push(stepper('끝난 뒤 춤', st.dance || 0, v => v ? v + '마디' : '없음', 1, v => { change(() => { st.dance = v === 1 ? (st.dance > 1 ? 0 : 2) : v; }); if (st.dance && !playing) seek(sc.party + .2); }, 0, 6));
   if (i === st.range[1]) { const c = el('input', { type: 'checkbox', id: 'seam', checked: !!st.seam, onchange: e => { change(() => { st.seam = +e.target.checked; }); if (st.seam && !playing) seek(sc.seam.a + .9 * sc.beat); } }); kids.push(el('label', { className: 'r' }, el('span', { textContent: '끝을 처음과 잇기' }), c)); }
   const al = sc.align === x, nd = al ? null : laterDrops(x)[0], dr = el('div', { className: 'dr' }); if (al) dr.append(el('b', { textContent: '맞춤' })); else { dr.append(el('button', { textContent: '맞추기', ariaLabel: '이 수를 드롭에 맞추기', onclick: () => change(() => { st.align = i; }) })); if (nd != null && abs(nd - x.h) > .03) dr.append(el('button', { textContent: `다음 드롭 ${sec(nd + sc.songAt)}`, onclick: () => change(() => ontoDrop(x, nd)) })); } kids.push(line(al ? `드롭 ${sec(dropNow())}` : '드롭', dr));
-  const autoS = [callFor(x.card, p), ...answerFor(x)].map(k => SOUNDS[k]?.n).filter(Boolean).join(' + ') || '없음', ss2 = el('select', { id: 'snd', ariaLabel: '효과음', onchange: e => set('sound', e.target.value === 'auto' ? undefined : e.target.value) }, el('option', { value: 'auto', textContent: `자동 (${autoS})` }), el('option', { value: 'none', textContent: '없음' }), ...Object.entries(SOUNDS).map(([k, s]) => el('option', { value: k, textContent: s.n }))); ss2.value = o.sound || 'auto'; kids.push(line('효과음', ss2));
+  const autoS = ((o.sound ?? 'auto') === 'auto' ? sc.sounds.filter(s => s.k === x.k).map(s => s.id) : [callFor(x.card, p), ...answerFor(x)]).map(k => SOUNDS[k]?.n).filter(Boolean).join(' + ') || '없음', ss2 = el('select', { id: 'snd', ariaLabel: '효과음', onchange: e => set('sound', e.target.value === 'auto' ? undefined : e.target.value) }, el('option', { value: 'auto', textContent: `자동 (${autoS})` }), el('option', { value: 'none', textContent: '없음' }), ...Object.entries(SOUNDS).map(([k, s]) => el('option', { value: k, textContent: s.n }))); ss2.value = o.sound || 'auto'; kids.push(line('효과음', ss2));
   if (sc.sounds.some(s => s.k === x.k)) { const r = el('input', { type: 'range', id: 'shift', ariaLabel: '효과음 시점', min: -600, max: 600, step: 20, value: o.soundShift || 0 }), ou = el('output', { className: 'v', textContent: ((o.soundShift || 0) / 1000).toFixed(2) + '초' }); r.oninput = () => { ou.textContent = (r.value / 1000).toFixed(2) + '초'; }; r.onchange = () => set('soundShift', +r.value || undefined); kids.push(line('효과음 시점', r, ou)); }
   const bd = el('select', { id: 'bdg', ariaLabel: '기물 옆 표시', onchange: e => set('badge', e.target.value === 'auto' ? undefined : e.target.value) }, el('option', { value: 'auto', textContent: '자동' }), el('option', { value: '', textContent: '없음' }), ...Object.entries(MARK).map(([v, n]) => el('option', { value: v, textContent: /[!?]/.test(v) ? `${v} ${n}` : n }))); bd.value = o.badge ?? 'auto'; kids.push(line('기물 옆 표시', bd));
   const cur = o.face || 'auto', fk = [['auto', { n: '자동' }], ...Object.entries(FACES)]; kids.push(el('div', { className: 'fh', textContent: `${sc.foe === 'w' ? '백' : '흑'} 킹 표정` }), el('div', { id: 'faces' }, ...fk.map(([k, f]) => { const b = press(el('button', { onclick: () => { set('face', k === 'auto' ? undefined : k); if (!playing) seek(x.h + .3); } }), cur === k); b.append(faceChip(k === 'auto' ? faceName(sc.faces[sc.foe], x.h + .02) : k), f.n); return b; })));
@@ -5081,7 +5147,7 @@ const tryPgn = t => { try { readPgn(t); } catch (e) { $('msg').textContent = e.m
 $('load').onclick = () => tryPgn($('pgn').value); $('s0').onclick = () => tryPgn(SAMPLES[0]); $('s1').onclick = () => tryPgn(SAMPLES[3]); $('s2').onclick = () => tryPgn(SAMPLES[2]); $('s3').onclick = () => tryPgn(SAMPLES[1]); $('s4').onclick = () => tryPgn(SAMPLES[4]); $('s5').onclick = () => tryPgn(SAMPLES[5]);
 $('wnew').onclick = () => { tab = 'pgn'; draw(); $('panel').scrollTop = 0; $('pgn').value = ''; $('msg').textContent = ''; $('pgn').focus(); }; $('wcopy').onclick = () => { if (job) return; const w = noteWork(); keepWork(w); change(() => { st.work = newId(); }); const c = workNow(); c.name = w.name + ' 사본'; c.fresh = false; draw(); };
 $('wname').onchange = e => { const w = noteWork(), v = e.target.value.trim(); if (v) w.name = v; keepWork(w); draw(); }; $('wname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
-$('from').onchange = e => change(() => { st.range[0] = +e.target.value; st.range[1] = max(...st.range); assign(); retime(); }); $('to').onchange = e => change(() => { st.range[1] = +e.target.value; st.range[0] = min(...st.range); assign(); retime(); }); $('auto').onclick = () => change(() => { for (const m of Object.values(st.moves)) { delete m.beats; delete m.auto; } assign(true); autoTime(); });
+$('from').onchange = e => change(() => { st.range[0] = +e.target.value; st.range[1] = max(...st.range); assign(); retime(); }); $('to').onchange = e => change(() => { st.range[1] = +e.target.value; st.range[0] = min(...st.range); assign(); retime(); }); $('auto').onclick = () => change(() => { for (const m of Object.values(st.moves)) { delete m.beats; delete m.auto; } assign(true); autoTime(true); });
 const setBpm = v => { v = clamp(Math.round(v * 100) / 100 || 110, 50, 220); change(() => { st.bpm = v; if (!song.name) { song = plainBeat(v); st.drop = null; } }, 'bpm'); $('bpm').value = v; };
 $('bpm').onchange = e => setBpm(+e.target.value); $('bpmD').onclick = () => setBpm(st.bpm - 1); $('bpmU').onclick = () => setBpm(st.bpm + 1); $('half').onclick = () => setBpm(st.bpm / 2); $('dbl').onclick = () => setBpm(st.bpm * 2);
 document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => change(() => { const n = +b.dataset.n; delete st.dropWas; st.drop = clamp(dropNow() + (abs(n) === 1 ? n * 60 / st.bpm : n), 0, song.buf.duration); }, 'drop')); $('hear').onclick = () => { if (playing) pause(); play(max(0, sc.align.h - 2)); stopAt = sc.align.h + 2; };
