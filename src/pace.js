@@ -48,8 +48,9 @@ function pace() {
       for (let d = a; d <= b && d <= p; d += step) { if (row[p - d] >= 1e9) continue; const e = d / Q - ease, c = row[p - d] + land + (fix ? 0 : (e < 0 ? 2.5 : 1.1) * e * e); if (c < nx[p]) { nx[p] = c; back[p] = d; } }
     } from.push(back); row = nx;
   }
+  const own = g.reduce((s, x) => s + want(x)[1], 0) * 1.12;        // the length the moves ask for; reaching a far drop by stretching every gap makes the game limp
   const tail = sc.end - L.at(-1).h, room = (song.buf?.duration ?? 1e9) - sc.songAt; let end = -1, low = 1e9;
-  for (let p = 0; p <= N; p++) { if (row[p] >= 1e9) continue; const sec = A.h + p / Q * B + tail, c = row[p] - 14 * lift[p] - 6 * loud[p] + .3 * max(0, 25 - sec) + .4 * max(0, sec - 48) + 6 * max(0, sec - 57) + (sec > room + .2 ? 40 : 0) + (sc.songAt < -.05 ? 30 : 0); if (c < low) { low = c; end = p; } }
+  for (let p = 0; p <= N; p++) { if (row[p] >= 1e9) continue; const sec = A.h + p / Q * B + tail, c = row[p] - 14 * lift[p] - 6 * loud[p] + 1.2 * max(0, p / Q - own) + .3 * max(0, 25 - sec) + .4 * max(0, sec - 48) + 6 * max(0, sec - 57) + (sec > room + .2 ? 40 : 0) + (sc.songAt < -.05 ? 30 : 0); if (c < low) { low = c; end = p; } }
   if (end < 0) return; paced = { lift: lift[end], cost: low };
   for (let k = g.length - 1, p = end; k >= 0; k--) { const d = from[k][p], x = g[k]; if (set(x) == null) { M(x.m.i).beats = d / Q; M(x.m.i).auto = 1; } p -= d; }
 }

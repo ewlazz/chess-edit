@@ -4078,12 +4078,12 @@ const chance = s => typeof s === 'string' ? s[1] === '-' ? 0 : 1 : 1 / (1 + Math
 const flipped = s => typeof s === 'string' ? s === 'm0' ? 'm1' : s[1] === '-' ? 'm' + s.slice(2) : 'm-' + s.slice(1) : -s;
 function gradeOf(g, i, E) {
   if (i < bookLen(g)) return 'book'; const p = g.plies[i], a = E[i], b = E[i + 1]; if (!a || !b) return null; if (a[3] === 1) return null;
-  const was = a[0], now = p.mate ? 'm1' : flipped(b[0]), loss = max(0, chance(was) - chance(now)), top = p.from + p.to + (p.promo || '') === a[1] || p.mate, cp = s => typeof s === 'string' ? s[1] === '-' ? -1e4 : 1e4 : s;
+  const was = a[0], now = p.mate ? 'm1' : flipped(b[0]), top = p.from + p.to + (p.promo || '') === a[1] || p.mate, loss = top ? 0 : max(0, chance(was) - chance(now)), cp = s => typeof s === 'string' ? s[1] === '-' ? -1e4 : 1e4 : s;
   let k = top || loss < .008 ? 'best' : loss < .05 ? 'good' : loss < .1 ? '?!' : loss < .2 ? '?' : '??';
   if (!top && cp(was) > -1e4 && cp(now) === -1e4) k = was < -999 ? '?!' : was < -700 && now !== 'm-1' ? '?' : '??';   // walked into a mate
-  if (!top && cp(was) === 1e4 && cp(now) < 1e4) k = now > 999 ? '?!' : now > 700 ? '?' : '??';        // let a mate go
+  if (!top && cp(was) === 1e4 && cp(now) < 1e4) k = +was.slice(1) > 5 && now >= 600 ? 'good' : now > 999 ? '?!' : now > 700 ? '?' : '??';        // let a mate go; a long one hardly counts while the game stays won
   if ((k === 'best' || k === 'good') && loss < .03 && !p.mate) {
-    const q = g.plies[i - 1], again = q && q.captured && q.to === p.to; if ((max(p.offer, p.sac) >= 2 || under(p)) && chance(now) >= .5) return '!!';
+    const q = g.plies[i - 1], again = q && q.captured && q.to === p.to; if ((max(p.offer, p.sac) >= 2 || under(p)) && max(chance(now), top ? chance(was) : 0) >= .45) return '!!';
     if (k === 'best' && !again && a[2] != null && chance(was) - chance(a[2]) >= .12 && chance(was) > .3) return '!';
   } return k;
 }
@@ -4098,16 +4098,17 @@ function threatOf(g, i, E) {
 }
 const threatsOf = (g, E) => { const r = {}; g.plies.forEach((p, i) => { const k = E['t' + i] && threatOf(g, i, E); if (k) r[i] = k; }); return r; }, threatsNow = () => evals.pgn === st.pgn ? threatsOf(game, evals.E) : null;
 /* The engine runs in its own thread and is loaded the first time it is needed */
-let engine = null;
+let engine = null; const DEEP = 1500000;
 function openEngine() {
   return engine = engine || (async () => {
     const w = new Worker(new URL('./lib/stockfish/stockfish-19-lite-single.js', document.baseURI)); let hear = null, fail = null; w.onmessage = e => hear && hear(String(e.data)); w.onerror = () => fail && fail(Error('engine'));
     const say = (msg, end, each) => new Promise((ok, no) => { const t = setTimeout(() => no(Error('engine')), 30000); fail = no; hear = s => { if (each) each(s); if (s.startsWith(end)) { clearTimeout(t); ok(s); } }; w.postMessage(msg); });
     await say('uci', 'uciok'); w.postMessage('setoption name MultiPV value 2'); w.postMessage('setoption name Hash value 32'); await say('isready', 'readyok');
-    return async fen => {
-      const line = {}; w.postMessage('position fen ' + fen); const n = new Chess(fen).moves().length, end = await say('go nodes 260000', 'bestmove', s => { const m = s.match(/ multipv (\d) score (cp|mate) (-?\d+) .*? pv (\S+)/); if (m && !/bound/.test(s)) line[m[1]] = [m[2] === 'cp' ? +m[3] : 'm' + m[3], m[4]]; });
+    const look = async (fen, nodes = 260000) => {
+      const line = {}; w.postMessage('position fen ' + fen); const n = new Chess(fen).moves().length, end = await say('go nodes ' + nodes, 'bestmove', s => { const m = s.match(/ multipv (\d) score (cp|mate) (-?\d+) .*? pv (\S+)/); if (m && !/bound/.test(s)) line[m[1]] = [m[2] === 'cp' ? +m[3] : 'm' + m[3], m[4]]; });
       return [line[1] ? line[1][0] : 0, end.split(' ')[1], line[2] ? line[2][0] : null, n, line[2] ? line[2][1] : null];
     };
+    look.fresh = () => { w.postMessage('ucinewgame'); return say('isready', 'readyok'); }; return look;   // what it learnt from another game would change the marks
   })().catch(e => { engine = null; throw e; });
 }
 /* Evaluations of the game on screen. They depend only on the moves, so they are kept apart from the edit, under eval:hash of the PGN */
@@ -4119,8 +4120,13 @@ async function gradeGame() {
   grading = (async () => {
     if (evals.pgn !== pgn) { const kept = await store('readonly', s => s.get('eval:' + markOf(pgn))).catch(() => null); if (st.pgn !== pgn) return; evals = { pgn, E: kept || {} }; }
     let todo = missing(), n = 0; if (todo.length) {
+      await (await openEngine()).fresh();
       const N = todo.length, look = async key => { const nul = typeof key === 'string', i = nul ? +key.slice(1) : key; if (nul) return (await openEngine())(passed(g.plies[i].after)); const p = g.plies[i], fen = p ? p.before : g.plies[i - 1].after, c = new Chess(fen), over = c.isGameOver(); return over ? [c.isCheckmate() ? 'm-0' : 0, null, null, 0] : (await openEngine())(fen); };
       while (todo.length) { gradeNote = `수 평가 중 ${n + 1}/${max(N, n + todo.length)}`; $('sum').textContent = sumText(); evals.E[todo[0]] = await look(todo[0]); n++; if (st.pgn !== pgn || st.marks === 'none') return; todo = missing(); }
+    }
+    // a bad mark is only given after a second, much deeper look at the positions before and after the move
+    const doubt = () => { for (let i = max(shownFrom(), bookLen(g)); i <= st.range[1]; i++) if (['?', '??'].includes(gradeOf(g, i, evals.E))) for (const k of [i, i + 1]) if (evals.E[k][5] !== 1) return k; return null; };
+    let k = doubt(); if (k != null || n) { let c = 0; while (k != null && c < 40) { gradeNote = `나쁜 수 다시 확인 중 ${++c}`; $('sum').textContent = sumText(); const p = g.plies[k], q = new Chess(p ? p.before : g.plies[k - 1].after), e = q.isGameOver() ? evals.E[k] : await (await openEngine())(q.fen(), DEEP); evals.E[k] = [e[0], e[1], e[2], e[3], e[4] ?? null, 1]; if (st.pgn !== pgn || st.marks === 'none') return; k = doubt(); }
       store('readwrite', s => s.put(evals.E, 'eval:' + markOf(pgn))).catch(() => { });
     } gradeNote = ''; graded();
   })().catch(() => { gradeNote = '수 평가를 쓸 수 없음'; }).finally(() => { grading = null; $('sum').textContent = sumText(); if (st.pgn !== pgn) gradeGame(); }); return grading;
@@ -4195,8 +4201,9 @@ function pace() {
       for (let d = a; d <= b && d <= p; d += step) { if (row[p - d] >= 1e9) continue; const e = d / Q - ease, c = row[p - d] + land + (fix ? 0 : (e < 0 ? 2.5 : 1.1) * e * e); if (c < nx[p]) { nx[p] = c; back[p] = d; } }
     } from.push(back); row = nx;
   }
+  const own = g.reduce((s, x) => s + want(x)[1], 0) * 1.12;        // the length the moves ask for; reaching a far drop by stretching every gap makes the game limp
   const tail = sc.end - L.at(-1).h, room = (song.buf?.duration ?? 1e9) - sc.songAt; let end = -1, low = 1e9;
-  for (let p = 0; p <= N; p++) { if (row[p] >= 1e9) continue; const sec = A.h + p / Q * B + tail, c = row[p] - 14 * lift[p] - 6 * loud[p] + .3 * max(0, 25 - sec) + .4 * max(0, sec - 48) + 6 * max(0, sec - 57) + (sec > room + .2 ? 40 : 0) + (sc.songAt < -.05 ? 30 : 0); if (c < low) { low = c; end = p; } }
+  for (let p = 0; p <= N; p++) { if (row[p] >= 1e9) continue; const sec = A.h + p / Q * B + tail, c = row[p] - 14 * lift[p] - 6 * loud[p] + 1.2 * max(0, p / Q - own) + .3 * max(0, 25 - sec) + .4 * max(0, sec - 48) + 6 * max(0, sec - 57) + (sec > room + .2 ? 40 : 0) + (sc.songAt < -.05 ? 30 : 0); if (c < low) { low = c; end = p; } }
   if (end < 0) return; paced = { lift: lift[end], cost: low };
   for (let k = g.length - 1, p = end; k >= 0; k--) { const d = from[k][p], x = g[k]; if (set(x) == null) { M(x.m.i).beats = d / Q; M(x.m.i).auto = 1; } p -= d; }
 }
