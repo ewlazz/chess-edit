@@ -54,7 +54,7 @@ function buildScene(g, S) {
   let T = 0, prevCard = null, prevTries = 2, before1 = null; const L = [];
   for (let i = a; i <= b; i++) {
     const m = g.plies[i], o = S.moves[i] || {}, card = o.card || 'move';
-    const gap = i === g.real && i > a && resigned(g) ? 6 : .5, beats = i === a ? hit0 / beat : max(air(card) ? riseOf(m, o) + 1.5 : .5, gap, o.beats ?? defaultBeats(m, card, false, hero, prevCard, prevTries, null, riseOf(m, o)));
+    const gap = i === g.real && i > a && resigned(g) ? 7 : .5, beats = i === a ? hit0 / beat : max(air(card) ? riseOf(m, o) + 1.5 : .5, gap, o.beats ?? defaultBeats(m, card, false, hero, prevCard, prevTries, null, riseOf(m, o)));
     T += beats * beat; before1 = prevCard; prevCard = card; prevTries = o.tries ?? 2;
     const k = L.length, mating = card === 'reveal' || card === 'mate' || card === 'smother', closing = mating || (card === 'promo' && m.mate), at0 = L.at(-1)?.h ?? 0, capSq = m.captured ? (m.ep ? m.to[0] + m.from[1] : m.to) : null, cap = capSq ? at[capSq] : null;
     if (cap != null) { P[cap].cap = k; delete at[capSq]; }
@@ -74,7 +74,7 @@ function buildScene(g, S) {
   L.forEach((x, i) => { const nx = L[i + 1]; if (x.card === 'blunder') x.cut = nx ? nx.h : x.h + 3 * beat; x.slow = slowKnots(x, x.o.slow ?? (S.slow ? .75 : 0), beat); });
   const slip = L.findIndex(x => x.card === 'blunder'), align = L.find(x => x.m.i === S.align) || L.find(x => air(x.card)) || (slip >= 0 && L[slip + 1]) || (L.at(-1).m.mate ? L.at(-1) : L.find(x => x.card !== 'move')) || L.at(-1);
   L.forEach((x, i) => { const nx = L[i + 1]; if (x.cut) x.full = !!nx && (!!nx.kind || nx.lead != null || nx === align) && nx.beats >= 1.5; });
-  const z = L.at(-1), end1 = resigned(g) ? L.find(x => x.m.i === g.real - 1) : null, lost = !!end1 && (end1 === z || (!z.m.mate && z.m.color === g.won)); if (lost) { z.quit = kingSq(z.m.after, g.won === 'w' ? 'b' : 'w'); z.fall = [1.6 * beat, 2.6 * beat]; } if (end1) { end1.quit = kingSq(end1.m.after, g.won === 'w' ? 'b' : 'w'); end1.fall = [1.6 * beat, 2.6 * beat]; if (end1 !== z) end1.up = [3.8 * beat, 4.6 * beat]; }   // the other side resigns: its king goes down all the same
+  const z = L.at(-1), end1 = resigned(g) ? L.find(x => x.m.i === g.real - 1) : null, lost = !!end1 && (end1 === z || (!z.m.mate && z.m.color === g.won)); if (lost) { z.quit = kingSq(z.m.after, g.won === 'w' ? 'b' : 'w'); z.fall = [1.6 * beat, 2.6 * beat]; } if (end1) { end1.quit = kingSq(end1.m.after, g.won === 'w' ? 'b' : 'w'); end1.fall = [1.6 * beat, 2.6 * beat]; if (end1 !== z) end1.up = [5.2 * beat, 6 * beat]; }   // the other side resigns: its king goes down all the same
   const ufo = L.find(x => x.card === 'alien') || null; if (ufo && (z.m.mate || lost) && z.m.color === ufo.m.color) z.taken = {};
   const fin0 = T + (L.at(-1).taken ? 6.6 : L.at(-1).m.mate || lost ? 5.5 : 4) * beat, bars = S.dance || 0, ready = T + (L.at(-1).fall ? L.at(-1).fall[1] + beat : 3 * beat), party = bars ? align.h + Math.ceil((ready - align.h) / (4 * beat) - .02) * 4 * beat : 0, stop = bars ? party + bars * 4 * beat : fin0, seam = S.seam ? planSeam({ beat, align }, bars ? stop : T + (L.at(-1).taken ? 5.2 : L.at(-1).m.mate || lost ? 4.25 : 3) * beat) : null, end = seam ? seam.end : stop;
   if (L.at(-1).taken) L.at(-1).taken = takeSpan(T, beat, bars ? party : seam ? seam.a : end);
@@ -173,7 +173,7 @@ function cameraKeys(sc) {
     if (x.cut && x.full) {                                             // one move of the camera: back to show the walls, or in on the king
       const n = L[i + 1], end = min(x.h + (n.kind ? 1.5 : DAZE) * beat, n.kind ? n.h - n.rise - 2 * beat : n.lead ?? n.h - n.d - .14); if (n.walls) add(x.h + 2.3 * beat, frame([kg], 7.2), 20, 0, 'io'); else add(max(x.h + 1.1 * beat, end), frame([kg, x.to], n.kind ? 4.9 : 4.4), 21, 0, 'io'); cur = set; return;
     }
-    if (x.up) { const q = frame([x.quit], 4.9); add(x.h + 1.4 * beat, frame([x.quit, x.to], 6), 20, -1, 'io'); add(x.h + 3 * beat, q, 22, 2, 'io'); add(x.h + x.up[1] + .2 * beat, frame([x.quit], 5.6), 21, -1, 'io'); cur = q; return; }
+    if (x.up) { const q = frame([x.quit], 4.9); add(x.h + 1.4 * beat, frame([x.quit, x.to], 6), 20, -1, 'io'); add(x.h + 2.8 * beat, q, 22, 2, 'io'); add(x.h + x.up[0], [q[0], q[1], q[2] * .95], 22, 1, 'io'); add(x.h + x.up[1] + .2 * beat, frame([x.quit], 5.6), 21, -1, 'io'); cur = q; return; }
     const nx = L[i + 1], hold = nx ? (nx.lead != null ? nx.lead : nx.h - nx.d - .14 - (nx.rise || 0)) : sc.fin - (sc.party ? 1.25 * beat : 0); if (hold > x.h + 1.1 * beat) { const s2 = x.card === 'flee' || x.card === 'ring' ? frame([kg, ...x.fire.map(q => q.sq)], 4.9) : x.idle ? x.idle.kind === 'think' ? frame([kg, ...x.idle.list], 4.4) : frame([kg, nx.from, nx.to], 5) : [set[0], set[1], set[2] * .97]; if (x.dbl) add(min(hold - .3, x.h + DOUBLE.end * beat), [set[0], set[1], set[2] * .97], 20, 1, 'io'); if (x.idle && x.idle.from + .7 * beat < hold - .3) add(x.idle.from + .7 * beat, s2, 21, sgn, 'io'); add(hold, x.idle ? fit(s2[0], s2[1], s2[2] * .93) : s2, 21, -sgn, 'io'); } cur = set;
   });
   const last = L.at(-1);
