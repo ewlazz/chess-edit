@@ -51,11 +51,11 @@ function mateSoon(ch, depth) {
   return checks.some(m => { ch.move(m); const r = ch.moves({ verbose: true }), ok = r.length < 9 && r.every(q => { ch.move(q); const v = mateSoon(ch, 1); ch.undo(); return v; }); ch.undo(); return ok; });
 }
 function blunderOf(g) {                                              // worked out once per game
-  if (g.slip !== undefined) return g.slip; g.slip = null; const n = g.plies.length - 1; if (!g.plies[n].mate) return null;
+  if (g.slip !== undefined) return g.slip; g.slip = null; const n = g.real - 1; if (!g.plies[n].mate) return null;
   for (const i of [n - 3, n - 1]) { const p = g.plies[i], d = i === n - 1 ? 1 : 2; if (!p || !mateSoon(new Chess(p.after), d)) continue; const c = new Chess(p.before); if (c.moves({ verbose: true }).some(m => { c.move(m); const lost = c.isGameOver() || mateSoon(c, d); c.undo(); return !lost; })) { g.slip = i; break; } }
   return g.slip;
 }
-function readPgn(text) {
+function readPgn(text, line) {
   const ch = new Chess(); let ok = false;
   const src = (text || '').trim(); if (!src) throw Error('기보를 붙여넣어 주세요.');
   try { ch.loadPgn(src); ok = ch.history().length > 0; } catch (e) { }
@@ -66,6 +66,7 @@ function readPgn(text) {
     const list = s.replace(/\$\d+/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').replace(/(1-0|0-1|1\/2-1\/2|\*)/g, ' ').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O').split(/\s+/).filter(Boolean);
     for (const m of list) { try { ch.move(m.replace(/[!?]+$/, '')); } catch (e) { throw Error(`"${m}" 수를 읽을 수 없습니다. 그 앞까지의 기보를 확인해 주세요.`); } }
   }
+  const real = ch.history().length; for (const q of line || []) ch.move({ from: q.slice(0, 2), to: q.slice(2, 4), promotion: q[4] });
   const h = ch.history({ verbose: true }); if (!h.length) throw Error('수를 찾지 못했습니다. 기보 형식을 확인해 주세요.');
   const heads = ch.getHeaders ? ch.getHeaders() : {};
   const plies = h.map((m, i) => {
@@ -81,11 +82,11 @@ function readPgn(text) {
     };
   });
   const end = src.match(/(1-0|0-1|1\/2-1\/2)\s*$/)?.[1] || heads.Result;
-  return { plies, won: end === '1-0' ? 'w' : end === '0-1' ? 'b' : null, white: heads.White && heads.White !== '?' ? heads.White : '백', black: heads.Black && heads.Black !== '?' ? heads.Black : '흑' };
+  plies.forEach(p => { p.more = p.i >= real; }); return { plies, real, won: end === '1-0' ? 'w' : end === '0-1' ? 'b' : null, white: heads.White && heads.White !== '?' ? heads.White : '백', black: heads.Black && heads.Black !== '?' ? heads.Black : '흑' };
 }
 /* Suggest which moves to show and how to stage each one */
 function suggestRange(g) {
-  const n = g.plies.length, shot = g.plies.find(p => isAlien(p)); if (shot) return [shot.i, n - 1];   // the Alien Gambit is told from the sacrifice on
+  const n = g.real, shot = g.plies.find(p => isAlien(p)); if (shot) return [shot.i, n - 1];   // the Alien Gambit is told from the sacrifice on
   const big = g.plies.filter(p => (p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12)) || (p.promo && n - p.i <= 14));
   const start = big.length ? big[0].i : Math.max(0, n - 10);
   return [start, n - 1];
@@ -93,7 +94,7 @@ function suggestRange(g) {
 function heroOf(g, a, b) {
   const s = g.plies.slice(a, b + 1), top = [...s].filter(p => p.sac).sort((x, y) => y.sac - x.sac)[0];
   if (s.at(-1)?.mate) return s.at(-1).color; const shot = s.find(p => isAlien(p)); if (shot) return shot.color;
-  if (g.won && b === g.plies.length - 1) return g.won; return top ? top.color : s.at(-1)?.color || 'w';
+  if (g.won && b >= g.real - 1) return g.won; return top ? top.color : s.at(-1)?.color || 'w';
 }
 const revealed = p => p.src.filter(q => q !== p.to);                 // pieces that give check without having moved
 function suggestCards(g, a, b, marks, threats) {
@@ -111,5 +112,6 @@ function suggestCards(g, a, b, marks, threats) {
   s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
   if (threats) s.filter(p => p.color === hero && threats[p.i] && (!cards[p.i] || cards[p.i] === 'fork' || cards[p.i] === 'pin')).slice(-3).forEach(p => { cards[p.i] = 'threat'; });
   const slip = marks ? s.filter(p => p.color !== hero && marks[p.i] === '??' && p.i > a && p.i < b).at(-1)?.i : blunderOf(g); if (slip != null && slip > a && slip < b && (!cards[slip] || cards[slip] === 'fork' || cards[slip] === 'pin')) cards[slip] = 'blunder';
+  s.forEach(p => { if (p.more && !p.mate && !p.promo) delete cards[p.i]; }); const z = s.at(-1); if (z.more && !z.mate && z.captured && z.captured !== 'p' && z.type !== 'k' && !z.promo) cards[z.i] = VAL[z.captured] >= 5 ? 'grab' : 'launch';   // the moves after a resignation run quickly to their one point
   return thinCards(g, a, b, hero, cards, marks);
 }

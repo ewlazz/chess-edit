@@ -12,7 +12,7 @@ const staged = () => STAGED[SAMPLES.indexOf(st.pgn)];
 const catchUp = s => {                                               // older edits: the song no longer drops to a quarter under a call, and an edit no longer plays itself back to the start; only a level set by hand stays
   if (s.v < 5) { if (s.duck === .25) s.duck = 1; s.v = 5; } if (s.v < 6) { s.seam = 0; s.v = 6; } return s; };
 const RUSH = 5, LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
-const fresh = pgn => ({ v: 6, work: null, seam: 0, slow: 0, marks: 'none', dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: 1 });
+const fresh = pgn => ({ v: 6, work: null, seam: 0, slow: 0, line: null, marks: 'none', dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: 1 });
 let st = fresh(SAMPLES[0]), game, sc, sel = 0, tab = 'act', T = 0, playing = false, looping = false, dirty = true, past = [], tag = '', tagT = 0, base = null, stopAt = 1e9, touched = false, pps = 50;
 const moveNo = p => (floor(p.i / 2) + 1) + (p.color === 'w' ? '. ' : '… ') + p.san, sec = t => floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'), M = i => (st.moves[i] = st.moves[i] || {});
 
@@ -28,10 +28,10 @@ function change(fn, k) { commit(k); fn(); done(); }
 function done() { made = null; if (st.marks !== 'none' && evals.pgn === st.pgn && !grading && missing().length) setTimeout(gradeGame); const wk = workNow(); if (wk && wk.fresh && st.work === wk.id) wk.fresh = false; const t = song.id && tracks.find(t => t.id === song.id); if (t && t.bpm !== st.bpm) { t.bpm = st.bpm; keepTrack(t).catch(() => { }); } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); if (!wk) { noteWork().fresh = true; } else noteWork(); draw(); if (was) play(); }
 async function undo() {
   if (!past.length) return; const to = past.at(-1), id = JSON.parse(to).songId || null, me = ++turn; let s = null; if (id && id !== song.id) { s = await fetchSong(id).catch(() => null); if (me !== turn || job || past.at(-1) !== to) return; } if (playing) pause(); $('songM').textContent = '';
-  st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); gradeGame(); }
+  st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn, st.line); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); gradeGame(); }
 function openPgn(text, keep) {
-  const g = readPgn(text); if (keep) { game = g; return; } const s = fresh(text.trim()), again = st.pgn === s.pgn && st.work; if (!again) tidyWorks(); game = g;
-  st = { ...st, work: again || newId(), seam: 0, slow: 1, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; if (!SAMPLES.includes(st.pgn)) st.range[0] = longStart(g, st.range[0]); const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime(!staged());
+  const g = readPgn(text, keep ? st.line : null); if (keep) { game = g; return; } const s = fresh(text.trim()), again = st.pgn === s.pgn && st.work; if (!again) tidyWorks(); game = g;
+  st = { ...st, work: again || newId(), seam: 0, slow: 1, line: null, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; if (!SAMPLES.includes(st.pgn)) st.range[0] = longStart(g, st.range[0]); const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime(!staged());
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card) ?? st.range[0]; T = 0;
 }
 const laterDrops = x => song.info.drops.map(d => d - sc.songAt).filter(d => d > sc.align.h + 8 * sc.beat && x.beats + (d - x.h) / sc.beat >= (x.lead != null ? 2 : x.rise ? x.rise / sc.beat + 1.5 : .5) && abs(d - x.h) <= 8.1 * sc.beat).sort((a, b) => abs(a - x.h) - abs(b - x.h));
@@ -78,10 +78,10 @@ function draw() {
   $('undo').disabled = !past.length; ({ work: drawWorks, pgn: drawPgn, song: drawSong, act: drawAct, look: drawLook, save: drawSave })[tab](); drawMoves(); drawTime();
 }
 function drawPgn() {
-  if (document.activeElement !== $('pgn')) $('pgn').value = st.pgn; const o = (id, v) => { $(id).replaceChildren(...game.plies.map(p => el('option', { value: p.i, textContent: moveNo(p) }))); $(id).value = v; }; o('from', st.range[0]); o('to', st.range[1]);
+  if (document.activeElement !== $('pgn')) $('pgn').value = st.pgn; const o = (id, v) => { $(id).replaceChildren(...game.plies.map(p => el('option', { value: p.i, textContent: moveNo(p) }))); $(id).value = v; }; o('from', st.range[0]); o('to', st.range[1]); $('lineR').hidden = !resigned(game); $('line').checked = !!st.line;
   const top = tracks.length > 1 && rank()[0].t; $('best').hidden = !top; if (top) { const on = song.id === top.id; $('bestN').textContent = top.n; $('bestN').disabled = on; $('bestL').textContent = on ? '추천 노래 (사용 중)' : '추천 노래'; $('bestN').onclick = () => pickSong(top); }
   $('list').replaceChildren(...game.plies.flatMap(p => {
-    const on = p.i >= st.range[0] && p.i <= st.range[1], c = on && st.moves[p.i]?.card, mk1 = sc.S.grades?.[p.i], b = el('button', { textContent: p.san + (mk1 && /[!?]/.test(mk1) ? ' ' + mk1 : ''), ariaLabel: moveNo(p), className: on ? 'in' : '', title: MARK[sc.S.grades?.[p.i]] || '', onclick: () => { if (on) pick(p.i, true); else change(() => { p.i < st.range[0] ? st.range[0] = p.i : st.range[1] = p.i; assign(); }); } });
+    const on = p.i >= st.range[0] && p.i <= st.range[1], c = on && st.moves[p.i]?.card, mk1 = sc.S.grades?.[p.i], b = el('button', { textContent: p.san + (mk1 && /[!?]/.test(mk1) ? ' ' + mk1 : ''), ariaLabel: moveNo(p), className: (on ? 'in' : '') + (p.more ? ' more' : ''), title: MARK[sc.S.grades?.[p.i]] || '', onclick: () => { if (on) pick(p.i, true); else change(() => { p.i < st.range[0] ? st.range[0] = p.i : st.range[1] = p.i; assign(); }); } });
     if (c && c !== 'move') { b.append(el('i', { className: c })); b.title = CARD[c].n; } if (on && p.i === sel) b.setAttribute('aria-current', true); return p.color === 'w' ? [el('span', { textContent: floor(p.i / 2) + 1 + '.' }), b] : [b];
   }));
 }
@@ -180,6 +180,10 @@ const tryPgn = t => { try { readPgn(t); } catch (e) { $('msg').textContent = e.m
 $('load').onclick = () => tryPgn($('pgn').value); $('s0').onclick = () => tryPgn(SAMPLES[0]); $('s1').onclick = () => tryPgn(SAMPLES[3]); $('s2').onclick = () => tryPgn(SAMPLES[2]); $('s3').onclick = () => tryPgn(SAMPLES[1]); $('s4').onclick = () => tryPgn(SAMPLES[4]); $('s5').onclick = () => tryPgn(SAMPLES[5]);
 $('wnew').onclick = () => { tab = 'pgn'; draw(); $('panel').scrollTop = 0; $('pgn').value = ''; $('msg').textContent = ''; $('pgn').focus(); }; $('wcopy').onclick = () => { if (job) return; const w = noteWork(); keepWork(w); change(() => { st.work = newId(); }); const c = workNow(); c.name = w.name + ' 사본'; c.fresh = false; draw(); };
 $('wname').onchange = e => { const w = noteWork(), v = e.target.value.trim(); if (v) w.name = v; keepWork(w); draw(); }; $('wname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+$('line').onchange = async e => {
+  const on = e.target.checked, pgn = st.pgn; if (!on) return change(() => { putLine(null); if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime(!staged()); }); if (grading) await grading; const l = await lineOf(game, pgn).catch(() => null); $('sum').textContent = sumText(); if (st.pgn !== pgn || job) return;
+  if (!l || !l.length) { $('msg').textContent = '이어질 수순을 찾지 못했습니다.'; draw(); return; } change(() => { putLine(l); assign(true); autoTime(true); });
+};
 $('from').onchange = e => change(() => { st.range[0] = +e.target.value; st.range[1] = max(...st.range); assign(); retime(); }); $('to').onchange = e => change(() => { st.range[1] = +e.target.value; st.range[0] = min(...st.range); assign(); retime(); }); $('auto').onclick = () => change(() => { for (const m of Object.values(st.moves)) { delete m.beats; delete m.auto; } assign(true); autoTime(true); });
 const setBpm = v => { v = clamp(Math.round(v * 100) / 100 || 110, 50, 220); change(() => { st.bpm = v; if (!song.name) { song = plainBeat(v); st.drop = null; } }, 'bpm'); $('bpm').value = v; };
 $('bpm').onchange = e => setBpm(+e.target.value); $('bpmD').onclick = () => setBpm(st.bpm - 1); $('bpmU').onclick = () => setBpm(st.bpm + 1); $('half').onclick = () => setBpm(st.bpm / 2); $('dbl').onclick = () => setBpm(st.bpm * 2);

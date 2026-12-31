@@ -44,7 +44,7 @@ textarea{width:100%;margin-top:12px;min-height:112px;resize:vertical;background:
 .r.sl input[type=range]{flex:0 1 155px;max-width:none;margin-left:auto}.r input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--text)}label.r{cursor:pointer}
 input[type=color]{width:64px;height:40px;border:0;background:none;padding:4px 0;cursor:pointer}input[type=color]::-webkit-color-swatch{border:1px solid var(--line);border-radius:var(--radius-md)}input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 .step input{width:58px;padding:0;min-height:40px;text-align:center;font-size:16px;font-weight:600;background:none;border:0;border-radius:var(--radius-md);appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{appearance:none}.step input:hover{background:var(--panel)}
-#list{display:grid;grid-template-columns:36px 1fr 1fr;gap:2px;border-top:1px solid var(--line);padding-top:12px;align-items:center}#list span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}#list button{background:none;text-align:left;padding:0 10px;color:var(--muted);display:flex;align-items:center;gap:8px}#list button:hover{background:var(--hover)}#list .in{background:var(--panel);color:var(--text);font-weight:600}#list i{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--k,transparent)}#list [aria-current]{outline:2px solid var(--text);outline-offset:-2px}
+#list .more{font-style:italic}#lineR[hidden]{display:none}#list{display:grid;grid-template-columns:36px 1fr 1fr;gap:2px;border-top:1px solid var(--line);padding-top:12px;align-items:center}#list span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}#list button{background:none;text-align:left;padding:0 10px;color:var(--muted);display:flex;align-items:center;gap:8px}#list button:hover{background:var(--hover)}#list .in{background:var(--panel);color:var(--text);font-weight:600}#list i{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--k,transparent)}#list [aria-current]{outline:2px solid var(--text);outline-offset:-2px}
 #wname{flex:1;max-width:260px;min-height:40px;padding:0 12px;border:0;border-radius:var(--radius-md);background:var(--panel);font-size:16px;font-weight:600;text-align:right}#works{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px}.sg.wk{grid-template-columns:36px 1fr;gap:12px;align-items:center;padding:8px}.wk img,.wk .ph{width:36px;height:64px;border-radius:4px;object-fit:cover;background:var(--hover)}.sg .wt{display:grid;gap:1px}.wt b{font-size:15px;color:var(--text)}
 #songs{display:grid;gap:4px;margin-top:12px}#songs:empty{display:none}.slot{display:flex;align-items:center;gap:4px}.sg{flex:1;display:grid;gap:1px;padding:8px 12px;text-align:left}.sg b{font-weight:600}.sg b,.sg span{overflow:hidden;text-overflow:ellipsis}.sg span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}.sg em{font-style:normal;font-weight:700;color:var(--text);margin-right:8px}.sg[aria-current]{outline:2px solid var(--text);outline-offset:-2px}.del.ic{background:none;color:var(--muted)}.del.ic:hover{background:var(--hover)}.more{background:none;color:var(--muted)}#bestN{overflow:hidden;text-overflow:ellipsis}
 #full{width:100%;height:80px;display:block;margin-top:12px;background:var(--panel);border-radius:var(--radius-md);cursor:crosshair;touch-action:none}#cands:empty{display:none}#cands button{font-variant-numeric:tabular-nums}
@@ -93,6 +93,7 @@ input[type=color]{width:64px;height:40px;border:0;background:none;padding:4px 0;
     <div class="pills"><button id="s0">라스커 vs 토머스</button><button id="s1">오페라 게임</button><button id="s2">블랙번 함정</button><button id="s3">라스커 함정</button><button id="s4">그레코 스머더드</button><button id="s5">에일리언 갬빗</button></div>
     <div class="r"><label for="from">시작 수</label><select id="from"></select></div>
     <div class="r"><label for="to">끝 수</label><select id="to"></select></div>
+    <label class="r" id="lineR" hidden><span>기권 뒤 수순</span><input type="checkbox" id="line"></label>
     <div class="r" id="best" hidden><span id="bestL">추천 노래</span><button id="bestN"></button></div>
     <div class="r"><span>수마다 연출</span><button id="auto">자동으로 다시 배정</button></div>
     <div id="list" aria-label="수 목록"></div>
@@ -3814,11 +3815,11 @@ function mateSoon(ch, depth) {
   return checks.some(m => { ch.move(m); const r = ch.moves({ verbose: true }), ok = r.length < 9 && r.every(q => { ch.move(q); const v = mateSoon(ch, 1); ch.undo(); return v; }); ch.undo(); return ok; });
 }
 function blunderOf(g) {                                              // worked out once per game
-  if (g.slip !== undefined) return g.slip; g.slip = null; const n = g.plies.length - 1; if (!g.plies[n].mate) return null;
+  if (g.slip !== undefined) return g.slip; g.slip = null; const n = g.real - 1; if (!g.plies[n].mate) return null;
   for (const i of [n - 3, n - 1]) { const p = g.plies[i], d = i === n - 1 ? 1 : 2; if (!p || !mateSoon(new Chess(p.after), d)) continue; const c = new Chess(p.before); if (c.moves({ verbose: true }).some(m => { c.move(m); const lost = c.isGameOver() || mateSoon(c, d); c.undo(); return !lost; })) { g.slip = i; break; } }
   return g.slip;
 }
-function readPgn(text) {
+function readPgn(text, line) {
   const ch = new Chess(); let ok = false;
   const src = (text || '').trim(); if (!src) throw Error('기보를 붙여넣어 주세요.');
   try { ch.loadPgn(src); ok = ch.history().length > 0; } catch (e) { }
@@ -3829,6 +3830,7 @@ function readPgn(text) {
     const list = s.replace(/\$\d+/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').replace(/(1-0|0-1|1\/2-1\/2|\*)/g, ' ').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O').split(/\s+/).filter(Boolean);
     for (const m of list) { try { ch.move(m.replace(/[!?]+$/, '')); } catch (e) { throw Error(`"${m}" 수를 읽을 수 없습니다. 그 앞까지의 기보를 확인해 주세요.`); } }
   }
+  const real = ch.history().length; for (const q of line || []) ch.move({ from: q.slice(0, 2), to: q.slice(2, 4), promotion: q[4] });
   const h = ch.history({ verbose: true }); if (!h.length) throw Error('수를 찾지 못했습니다. 기보 형식을 확인해 주세요.');
   const heads = ch.getHeaders ? ch.getHeaders() : {};
   const plies = h.map((m, i) => {
@@ -3844,11 +3846,11 @@ function readPgn(text) {
     };
   });
   const end = src.match(/(1-0|0-1|1\/2-1\/2)\s*$/)?.[1] || heads.Result;
-  return { plies, won: end === '1-0' ? 'w' : end === '0-1' ? 'b' : null, white: heads.White && heads.White !== '?' ? heads.White : '백', black: heads.Black && heads.Black !== '?' ? heads.Black : '흑' };
+  plies.forEach(p => { p.more = p.i >= real; }); return { plies, real, won: end === '1-0' ? 'w' : end === '0-1' ? 'b' : null, white: heads.White && heads.White !== '?' ? heads.White : '백', black: heads.Black && heads.Black !== '?' ? heads.Black : '흑' };
 }
 /* Suggest which moves to show and how to stage each one */
 function suggestRange(g) {
-  const n = g.plies.length, shot = g.plies.find(p => isAlien(p)); if (shot) return [shot.i, n - 1];   // the Alien Gambit is told from the sacrifice on
+  const n = g.real, shot = g.plies.find(p => isAlien(p)); if (shot) return [shot.i, n - 1];   // the Alien Gambit is told from the sacrifice on
   const big = g.plies.filter(p => (p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12)) || (p.promo && n - p.i <= 14));
   const start = big.length ? big[0].i : Math.max(0, n - 10);
   return [start, n - 1];
@@ -3856,7 +3858,7 @@ function suggestRange(g) {
 function heroOf(g, a, b) {
   const s = g.plies.slice(a, b + 1), top = [...s].filter(p => p.sac).sort((x, y) => y.sac - x.sac)[0];
   if (s.at(-1)?.mate) return s.at(-1).color; const shot = s.find(p => isAlien(p)); if (shot) return shot.color;
-  if (g.won && b === g.plies.length - 1) return g.won; return top ? top.color : s.at(-1)?.color || 'w';
+  if (g.won && b >= g.real - 1) return g.won; return top ? top.color : s.at(-1)?.color || 'w';
 }
 const revealed = p => p.src.filter(q => q !== p.to);                 // pieces that give check without having moved
 function suggestCards(g, a, b, marks, threats) {
@@ -3874,6 +3876,7 @@ function suggestCards(g, a, b, marks, threats) {
   s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
   if (threats) s.filter(p => p.color === hero && threats[p.i] && (!cards[p.i] || cards[p.i] === 'fork' || cards[p.i] === 'pin')).slice(-3).forEach(p => { cards[p.i] = 'threat'; });
   const slip = marks ? s.filter(p => p.color !== hero && marks[p.i] === '??' && p.i > a && p.i < b).at(-1)?.i : blunderOf(g); if (slip != null && slip > a && slip < b && (!cards[slip] || cards[slip] === 'fork' || cards[slip] === 'pin')) cards[slip] = 'blunder';
+  s.forEach(p => { if (p.more && !p.mate && !p.promo) delete cards[p.i]; }); const z = s.at(-1); if (z.more && !z.mate && z.captured && z.captured !== 'p' && z.type !== 'k' && !z.promo) cards[z.i] = VAL[z.captured] >= 5 ? 'grab' : 'launch';   // the moves after a resignation run quickly to their one point
   return thinCards(g, a, b, hero, cards, marks);
 }
 
@@ -3933,7 +3936,7 @@ function buildScene(g, S) {
   let T = 0, prevCard = null, prevTries = 2, before1 = null; const L = [];
   for (let i = a; i <= b; i++) {
     const m = g.plies[i], o = S.moves[i] || {}, card = o.card || 'move';
-    const beats = i === a ? hit0 / beat : max(air(card) ? riseOf(m, o) + 1.5 : .5, o.beats ?? defaultBeats(m, card, false, hero, prevCard, prevTries, null, riseOf(m, o)));
+    const gap = i === g.real && i > a && resigned(g) ? 6 : .5, beats = i === a ? hit0 / beat : max(air(card) ? riseOf(m, o) + 1.5 : .5, gap, o.beats ?? defaultBeats(m, card, false, hero, prevCard, prevTries, null, riseOf(m, o)));
     T += beats * beat; before1 = prevCard; prevCard = card; prevTries = o.tries ?? 2;
     const k = L.length, mating = card === 'reveal' || card === 'mate' || card === 'smother', closing = mating || (card === 'promo' && m.mate), at0 = L.at(-1)?.h ?? 0, capSq = m.captured ? (m.ep ? m.to[0] + m.from[1] : m.to) : null, cap = capSq ? at[capSq] : null;
     if (cap != null) { P[cap].cap = k; delete at[capSq]; }
@@ -3953,11 +3956,11 @@ function buildScene(g, S) {
   L.forEach((x, i) => { const nx = L[i + 1]; if (x.card === 'blunder') x.cut = nx ? nx.h : x.h + 3 * beat; x.slow = slowKnots(x, x.o.slow ?? (S.slow ? .75 : 0), beat); });
   const slip = L.findIndex(x => x.card === 'blunder'), align = L.find(x => x.m.i === S.align) || L.find(x => air(x.card)) || (slip >= 0 && L[slip + 1]) || (L.at(-1).m.mate ? L.at(-1) : L.find(x => x.card !== 'move')) || L.at(-1);
   L.forEach((x, i) => { const nx = L[i + 1]; if (x.cut) x.full = !!nx && (!!nx.kind || nx.lead != null || nx === align) && nx.beats >= 1.5; });
-  const z = L.at(-1), lost = z.m.i === g.plies.length - 1 && !z.m.mate && g.won === z.m.color; if (lost) { z.quit = kingSq(z.m.after, g.won === 'w' ? 'b' : 'w'); z.fall = [1.6 * beat, 2.6 * beat]; }   // the other side resigns: its king goes down all the same
+  const z = L.at(-1), end1 = resigned(g) ? L.find(x => x.m.i === g.real - 1) : null, lost = !!end1 && (end1 === z || (!z.m.mate && z.m.color === g.won)); if (lost) { z.quit = kingSq(z.m.after, g.won === 'w' ? 'b' : 'w'); z.fall = [1.6 * beat, 2.6 * beat]; } if (end1) { end1.quit = kingSq(end1.m.after, g.won === 'w' ? 'b' : 'w'); end1.fall = [1.6 * beat, 2.6 * beat]; if (end1 !== z) end1.up = [3.8 * beat, 4.6 * beat]; }   // the other side resigns: its king goes down all the same
   const ufo = L.find(x => x.card === 'alien') || null; if (ufo && (z.m.mate || lost) && z.m.color === ufo.m.color) z.taken = {};
   const fin0 = T + (L.at(-1).taken ? 6.6 : L.at(-1).m.mate || lost ? 5.5 : 4) * beat, bars = S.dance || 0, ready = T + (L.at(-1).fall ? L.at(-1).fall[1] + beat : 3 * beat), party = bars ? align.h + Math.ceil((ready - align.h) / (4 * beat) - .02) * 4 * beat : 0, stop = bars ? party + bars * 4 * beat : fin0, seam = S.seam ? planSeam({ beat, align }, bars ? stop : T + (L.at(-1).taken ? 5.2 : L.at(-1).m.mate || lost ? 4.25 : 3) * beat) : null, end = seam ? seam.end : stop;
   if (L.at(-1).taken) L.at(-1).taken = takeSpan(T, beat, bars ? party : seam ? seam.a : end);
-  const sc = { alien: ufo, P, L, K, op, rush, rushEnd: rush.length ? rushEnd : 0, hero, foe, beat, end, seam, stop: seam ? seam.a : end, party, bars, fin: bars ? party : seam ? seam.a : fin0, align, S, songAt: S.drop - align.h };
+  const sc = { turn: end1?.up ? end1.h + end1.up[0] : null, alien: ufo, P, L, K, op, rush, rushEnd: rush.length ? rushEnd : 0, hero, foe, beat, end, seam, stop: seam ? seam.a : end, party, bars, fin: bars ? party : seam ? seam.a : fin0, align, S, songAt: S.drop - align.h };
   planIdle(sc); sc.faces = { [foe]: victimFaces(sc), [hero]: heroFaces(sc) }; sc.keys = cameraKeys(sc); sc.waves = wavesOf(sc); sc.sounds = soundsOf(sc);
   if (party) planDance(sc);
   return sc;
@@ -3981,7 +3984,7 @@ function victimFaces(sc) {
     if (x.walls && !own && !ov) F.push({ t: x.lead, f: 'worry', look: null }, { t: x.steps[1], f: 'fear', look: x.pid });
     if (ov) f = ov; if (f) F.push({ t: x.h + (own ? -.06 : 0), f, look: own ? null : x.pid });
     if (own && x.m.captured && L[x.k - 1]?.card === 'alien' && !ov) { const nx = L[x.k + 1]; F.push({ t: x.h + .01, f: 'smug', look: null }); if (nx) F.push({ t: nx.h + .1, f: 'calm', look: nx.pid }); }   // it thinks it won a knight
-    if ((x.m.mate || x.quit) && !own && !ov) x.taken ? F.push({ t: x.taken.a - .9 * beat, f: 'surprise', look: null }, { t: x.taken.a + .1, f: 'fear', look: x.pid }, { t: x.taken.a + .9 * beat, f: 'cry' }) : F.push({ t: x.h + x.fall[1], f: 'ko' });
+    if ((x.m.mate || x.quit) && !own && !ov) x.taken ? F.push({ t: x.taken.a - .9 * beat, f: 'surprise', look: null }, { t: x.taken.a + .1, f: 'fear', look: x.pid }, { t: x.taken.a + .9 * beat, f: 'cry' }) : F.push({ t: x.h + x.fall[1], f: 'ko' }); if (x.up) F.push({ t: x.h + x.up[0] + .06, f: 'surprise', look: null, hop: 1 }, { t: x.h + x.up[1] + .5 * beat, f: 'worry', look: L[x.k + 1].pid });
   });
   if (sc.seam) F.push({ t: sc.seam.a + .12, f: F[0].f, look: sc.rush[0]?.pid ?? null }); return F.sort((p, q) => p.t - q.t);
 }
@@ -3995,6 +3998,7 @@ function wavesOf(sc) {
   const { beat } = sc;
   const W = sc.op.any ? sc.rush.map(r => ({ t: r.h, c: r.to, col: 'warm', a: .25 + .4 * r.u, sp: 16, w: 1, r: 2.2 + 2.6 * r.u })) : [{ t: .03, c: sc.L[0].from, col: 'warm', a: .7, sp: 15, w: 2.2, r: 14 }];
   sc.L.forEach(x => {
+    if (x.up) W.push({ t: x.h + x.up[0], c: x.quit, col: 'blue', a: .9, sp: 11, w: 2.2, r: 14 }, { t: x.h + x.up[0] + .15, c: x.quit, col: 'white', a: .35, sp: 10, w: .7, r: 8 });
     if (x.kind && x.form === 'q') W.push({ t: x.h, c: x.to, col: 'teal', a: 1, sp: 13, w: 2, r: 14 }, { t: x.h + .16, c: x.to, col: 'mint', a: .4, sp: 11, w: .7, r: 9 });
     else if (x.kind) W.push({ t: x.h, c: x.to, col: x.hit, a: .3, sp: 11, w: .7, r: 2.6 }, { t: x.h, c: x.to, col: x.hit, a: x.form === 'n' ? .95 : .62, sp: x.form === 'n' ? 6 : 13, w: x.form === 'n' ? 2.4 : 5, r: x.form === 'n' ? 3.4 : 9.5, lane: x.style.shape, bold: 1.5 });
     else W.push({ t: x.h, c: x.to, col: x.check ? 'red' : x.fork || x.pin ? 'gold' : 'warm', a: x.check || x.fork || x.pin ? .55 : .28, sp: 11, w: 1.5, r: x.check || x.fork || x.pin ? 11 : 4 });
@@ -4051,6 +4055,7 @@ function cameraKeys(sc) {
     if (x.cut && x.full) {                                             // one move of the camera: back to show the walls, or in on the king
       const n = L[i + 1], end = min(x.h + (n.kind ? 1.5 : DAZE) * beat, n.kind ? n.h - n.rise - 2 * beat : n.lead ?? n.h - n.d - .14); if (n.walls) add(x.h + 2.3 * beat, frame([kg], 7.2), 20, 0, 'io'); else add(max(x.h + 1.1 * beat, end), frame([kg, x.to], n.kind ? 4.9 : 4.4), 21, 0, 'io'); cur = set; return;
     }
+    if (x.up) { const q = frame([x.quit], 4.9); add(x.h + 1.4 * beat, frame([x.quit, x.to], 6), 20, -1, 'io'); add(x.h + 3 * beat, q, 22, 2, 'io'); add(x.h + x.up[1] + .2 * beat, frame([x.quit], 5.6), 21, -1, 'io'); cur = q; return; }
     const nx = L[i + 1], hold = nx ? (nx.lead != null ? nx.lead : nx.h - nx.d - .14 - (nx.rise || 0)) : sc.fin - (sc.party ? 1.25 * beat : 0); if (hold > x.h + 1.1 * beat) { const s2 = x.card === 'flee' || x.card === 'ring' ? frame([kg, ...x.fire.map(q => q.sq)], 4.9) : x.idle ? x.idle.kind === 'think' ? frame([kg, ...x.idle.list], 4.4) : frame([kg, nx.from, nx.to], 5) : [set[0], set[1], set[2] * .97]; if (x.dbl) add(min(hold - .3, x.h + DOUBLE.end * beat), [set[0], set[1], set[2] * .97], 20, 1, 'io'); if (x.idle && x.idle.from + .7 * beat < hold - .3) add(x.idle.from + .7 * beat, s2, 21, sgn, 'io'); add(hold, x.idle ? fit(s2[0], s2[1], s2[2] * .93) : s2, 21, -sgn, 'io'); } cur = set;
   });
   const last = L.at(-1);
@@ -4077,7 +4082,7 @@ const bookLen = g => { if (g.book == null) { g.book = 0; if (g.plies[0].before.s
 const chance = s => typeof s === 'string' ? s[1] === '-' ? 0 : 1 : 1 / (1 + Math.exp(-.00368208 * s));   // expected result, lichess' curve
 const flipped = s => typeof s === 'string' ? s === 'm0' ? 'm1' : s[1] === '-' ? 'm' + s.slice(2) : 'm-' + s.slice(1) : -s;
 function gradeOf(g, i, E) {
-  if (i < bookLen(g)) return 'book'; const p = g.plies[i], a = E[i], b = E[i + 1]; if (!a || !b) return null; if (a[3] === 1) return null;
+  if (i >= g.real) return null; if (i < bookLen(g)) return 'book'; const p = g.plies[i], a = E[i], b = E[i + 1]; if (!a || !b) return null; if (a[3] === 1) return null;
   const was = a[0], now = p.mate ? 'm1' : flipped(b[0]), top = p.from + p.to + (p.promo || '') === a[1] || p.mate, loss = top ? 0 : max(0, chance(was) - chance(now)), cp = s => typeof s === 'string' ? s[1] === '-' ? -1e4 : 1e4 : s;
   let k = top || loss < .008 ? 'best' : loss < .05 ? 'good' : loss < .1 ? '?!' : loss < .2 ? '?' : '??';
   if (!top && cp(was) > -1e4 && cp(now) === -1e4) k = was < -999 ? '?!' : was < -700 && now !== 'm-1' ? '?' : '??';   // walked into a mate
@@ -4096,7 +4101,7 @@ function threatOf(g, i, E) {
   const from = t[1].slice(0, 2), to = t[1].slice(2, 4), out = [{ from, to }], help = c.attackers(to, p.color).filter(s => s !== from && c.get(s).type !== 'k').sort((a, b) => (b === p.to) - (a === p.to) || VAL[c.get(b).type] - VAL[c.get(a).type])[0];
   if (help) out.push({ from: help, to }); else if (big(t[2], t[4]) && t[4].slice(2, 4) !== to) out.push({ from: t[4].slice(0, 2), to: t[4].slice(2, 4) }); return out;
 }
-const threatsOf = (g, E) => { const r = {}; g.plies.forEach((p, i) => { const k = E['t' + i] && threatOf(g, i, E); if (k) r[i] = k; }); return r; }, threatsNow = () => evals.pgn === st.pgn ? threatsOf(game, evals.E) : null;
+const threatsOf = (g, E) => { const r = {}; g.plies.forEach((p, i) => { const k = !p.more && E['t' + i] && threatOf(g, i, E); if (k) r[i] = k; }); return r; }, threatsNow = () => evals.pgn === st.pgn ? threatsOf(game, evals.E) : null;
 /* The engine runs in its own thread and is loaded the first time it is needed */
 let engine = null; const DEEP = 1500000;
 function openEngine() {
@@ -4113,7 +4118,7 @@ function openEngine() {
 }
 /* Evaluations of the game on screen. They depend only on the moves, so they are kept apart from the edit, under eval:hash of the PGN */
 let evals = { pgn: null, E: {} }, grading = null, gradeNote = '';
-const shownFrom = () => max(0, st.range[0] - (sc ? sc.op.n : st.rush || 0)), missing = () => { const r = []; for (let i = max(shownFrom(), min(bookLen(game), st.range[1])); i <= st.range[1] + 1; i++) if (!evals.E[i]) r.push(i); const hero = st.hero === 'auto' ? heroOf(game, ...st.range) : st.hero; for (let i = st.range[0]; i <= st.range[1]; i++) { const p = game.plies[i]; if (p.color === hero && !p.check && i < st.range[1] && !evals.E['t' + i]) r.push('t' + i); if (p.color === hero && !p.check && !evals.E[i + 1] && !r.includes(i + 1)) r.push(i + 1); } return r; };
+const shownFrom = () => max(0, st.range[0] - (sc ? sc.op.n : st.rush || 0)), missing = () => { const r = []; for (let i = max(shownFrom(), min(bookLen(game), st.range[1])); i <= min(st.range[1], game.real - 1) + 1; i++) if (!evals.E[i]) r.push(i); const hero = st.hero === 'auto' ? heroOf(game, ...st.range) : st.hero; for (let i = st.range[0]; i <= min(st.range[1], game.real - 1); i++) { const p = game.plies[i]; if (p.color === hero && !p.check && i < st.range[1] && !evals.E['t' + i]) r.push('t' + i); if (p.color === hero && !p.check && !evals.E[i + 1] && !r.includes(i + 1)) r.push(i + 1); } return r; };
 const gradesNow = () => st.marks && st.marks !== 'none' && evals.pgn === st.pgn ? gradesOf(game, evals.E) : null;
 async function gradeGame() {
   if (!st.marks || st.marks === 'none') return; if (grading) return grading; const pgn = st.pgn, g = game;
@@ -4125,16 +4130,16 @@ async function gradeGame() {
       while (todo.length) { gradeNote = `수 평가 중 ${n + 1}/${max(N, n + todo.length)}`; $('sum').textContent = sumText(); evals.E[todo[0]] = await look(todo[0]); n++; if (st.pgn !== pgn || st.marks === 'none') return; todo = missing(); }
     }
     // a bad mark is only given after a second, much deeper look at the positions before and after the move
-    const doubt = () => { for (let i = max(shownFrom(), bookLen(g)); i <= st.range[1]; i++) if (['?', '??'].includes(gradeOf(g, i, evals.E))) for (const k of [i, i + 1]) if (evals.E[k][5] !== 1) return k; return null; };
+    const doubt = () => { for (let i = max(shownFrom(), bookLen(g)); i <= min(st.range[1], g.real - 1); i++) if (['?', '??'].includes(gradeOf(g, i, evals.E))) for (const k of [i, i + 1]) if (evals.E[k][5] !== 1) return k; return null; };
     let k = doubt(); if (k != null || n) { let c = 0; while (k != null && c < 40) { gradeNote = `나쁜 수 다시 확인 중 ${++c}`; $('sum').textContent = sumText(); const p = g.plies[k], q = new Chess(p ? p.before : g.plies[k - 1].after), e = q.isGameOver() ? evals.E[k] : await (await openEngine())(q.fen(), DEEP); evals.E[k] = [e[0], e[1], e[2], e[3], e[4] ?? null, 1]; if (st.pgn !== pgn || st.marks === 'none') return; k = doubt(); }
       store('readwrite', s => s.put(evals.E, 'eval:' + markOf(pgn))).catch(() => { });
-    } gradeNote = ''; graded();
+    } gradeNote = ''; if (laid === layout() && plays(g)) await lineOf(g, pgn); if (st.pgn === pgn) graded();
   })().catch(() => { gradeNote = '수 평가를 쓸 수 없음'; }).finally(() => { grading = null; $('sum').textContent = sumText(); if (st.pgn !== pgn) gradeGame(); }); return grading;
 }
 let laid = null; const layout = () => JSON.stringify([st.pgn, st.range, st.moves, st.align, st.rush]);   // how the moves were laid out when the game was loaded
 function graded() {                                             // marks appear; an edit nobody has touched yet is staged again with what the engine found
   const wk = workNow(), before = layout(), kept = wk?.fresh; if (job) return;
-  if (laid === before) { assign(true); autoTime(true); laid = null; if (layout() !== before) { done(); if (wk) wk.fresh = kept; return; } } build(); draw();
+  if (laid === before) { if (evals.E.line?.length && plays(game)) putLine(evals.E.line); assign(true); autoTime(true); laid = null; if (layout() !== before) { done(); if (wk) wk.fresh = kept; return; } } build(); draw();
 }
 const evalText = i => { const a = evals.E[i + 1], p = game.plies[i]; if (p.mate) return '메이트'; if (!a) return ''; const s = p.color === 'w' ? flipped(a[0]) : a[0]; return typeof s === 'string' ? `${s[1] === '-' ? '흑' : '백'} ${s.replace(/\D/g, '')}수 메이트` : (s > 0 ? '+' : s < 0 ? '−' : '') + (abs(s) / 100).toFixed(1); };
 const bestText = i => { const a = evals.E[i], p = game.plies[i]; if (!a || !a[1] || a[1] === p.from + p.to + (p.promo || '')) return ''; try { return new Chess(p.before).move({ from: a[1].slice(0, 2), to: a[1].slice(2, 4), promotion: a[1][4] }).san; } catch (e) { return ''; } };
@@ -4157,21 +4162,21 @@ const LONG = 20, isLong = () => st.range[1] - st.range[0] + 1 >= LONG;   // shor
 const gives = p => p.offer >= 3 && !p.captured && !p.check && p.type !== 'p' && p.type !== 'k' && !p.castle;
 /* Where a long game starts: at the winner's biggest sacrifice that leaves room for a story and stays under a minute */
 function longStart(g, start) {
-  const n = g.plies.length, side = g.won || g.plies.at(-1).color, size = p => max(p.sac, gives(p) ? p.offer - .5 : 0), p0 = g.plies[start]; if (isAlien(p0) || (n - start >= 24 && p0.color === side && size(p0) >= 3)) return start;
+  const n = g.real, side = g.won || g.plies.at(-1).color, size = p => max(p.sac, gives(p) ? p.offer - .5 : 0), p0 = g.plies[start]; if (isAlien(p0) || (n - start >= 24 && p0.color === side && size(p0) >= 3)) return start;
   return g.plies.filter(p => p.color === side && n - p.i <= 50 && n - p.i >= LONG && size(p) >= 2.5).sort((p, q) => size(q) - size(p) || p.i - q.i)[0]?.i ?? start;
 }
 /* Few scenes, far apart: every one that follows another at once makes both smaller */
 function thinCards(g, a, b, hero, cards, marks) {
-  const s = g.plies.slice(a, b + 1), n = s.length, keep = {}, z = s.at(-1); if (n < LONG) return cards;
+  const all = g.plies.slice(a, b + 1), s = all.filter(p => !p.more), n = s.length, keep = {}, z = s.at(-1); if (all.length < LONG) return cards; all.forEach(p => { if (p.more && cards[p.i]) keep[p.i] = cards[p.i]; });
   const soft = c => c === 'fork' || c === 'pin' || c === 'threat' || c === 'flee', bad = { '?!': -1, '?': -4, '??': -6 };
   const worth = p => p.type === 'k' || p.color !== hero ? 0 : (marks?.[p.i] === '!!' ? 6 : marks?.[p.i] === '!' ? 1.5 : bad[marks?.[p.i]] || 0) + (p.sac >= 2 ? 2 + p.sac : gives(p) && p.offer >= 5 ? 4 : 0) + (p.captured === 'q' ? 4 : p.captured === 'r' && p.check ? 3.5 : p.captured && p.check ? 1 : 0) + (p.src.length > 1 ? 3 : 0) + (cards[p.i] === 'ring' ? 1.5 : 0) + (p.promo ? 4 : 0);
   const scene = p => p.mate || p.promo || cards[p.i] === 'alien' ? cards[p.i] : p.sac >= 2 || marks?.[p.i] === '!!' ? 'launch' : p.captured === 'q' || (p.captured === 'r' && p.check) ? 'grab' : p.src.length > 1 ? 'double' : cards[p.i] === 'ring' ? 'ring' : 'launch', far = (p, d) => Object.keys(keep).every(i => abs(i - p.i) >= d);
   s.forEach(p => { if (p.mate || cards[p.i] === 'alien' || (p.promo && p.color === hero)) keep[p.i] = cards[p.i]; });
-  if (z.color === hero && z.type !== 'k' && !z.mate && !keep[z.i]) keep[z.i] = scene(z);
+  if (z === all.at(-1) && z.color === hero && z.type !== 'k' && !z.mate && !keep[z.i] && (z.captured || z.check || z.sac >= 2 || marks?.[z.i] === '!!')) keep[z.i] = scene(z);   // a quiet last move is no scene
   if (!keep[a] && s[0].color === hero && (worth(s[0]) >= 3 || gives(s[0]))) keep[a] = scene(s[0]);
   const room = max(3, Math.round(n / 8)); for (const p of s.filter(p => worth(p) >= 3).sort((p, q) => worth(q) - worth(p) || p.i - q.i)) if (Object.keys(keep).length < room + 1 && !keep[p.i] && far(p, 4)) keep[p.i] = scene(p);
   for (let k = 0; k < Math.round(n / 14); k++) {                     // a quieter one in the middle of the longest stretch without any
-    const at = [a, ...Object.keys(keep).map(Number), b].sort((x, y) => x - y), gaps = at.slice(1).map((v, i) => [at[i], v]).filter(([x, y]) => y - x >= 8).sort((x, y) => y[1] - y[0] - x[1] + x[0]); let p = null;
+    const at = [a, ...Object.keys(keep).map(Number).filter(i => i <= z.i), z.i].sort((x, y) => x - y), gaps = at.slice(1).map((v, i) => [at[i], v]).filter(([x, y]) => y - x >= 8).sort((x, y) => y[1] - y[0] - x[1] + x[0]); let p = null;
     for (const [x, y] of gaps) { p = s.filter(p => p.color === hero && p.i >= x + 3 && p.i <= y - 3 && soft(cards[p.i])).sort((p, q) => abs(p.i - (x + y) / 2) - abs(q.i - (x + y) / 2))[0]; if (p) break; } if (!p) break; keep[p.i] = cards[p.i];
   }
   s.forEach(p => { if (cards[p.i] === 'blunder' && !keep[p.i] && keep[p.i + 1] && !soft(keep[p.i + 1])) keep[p.i] = 'blunder'; }); return keep;   // the song only goes under water when the answer is a scene
@@ -4186,7 +4191,7 @@ function pace() {
   const loud = [], lift = [], ref = max(.05, loudAt(info, at(0), at(16 * Q))); for (let p = 0; p <= N; p++) { loud[p] = clamp(loudAt(info, at(p), at(p + 2 * Q)) / ref); lift[p] = 0; if (p && p % (4 * Q) === 0) lift[p] = info.level ? clamp((loudAt(info, at(p), at(p + 8 * Q)) - loudAt(info, at(p - 8 * Q), at(p - Q / 2))) / ref * 2.2) : info.drops.some(d => abs(d - at(p)) < B * .3) ? 1 : 0; }
   const soft = x => x.card === 'fork' || x.card === 'pin' || x.card === 'threat' || x.card === 'blunder', big = x => !soft(x) && x.card !== 'move' && x.card !== 'flee', z = g.at(-1), mk = x => sc.S.grades?.[x.m.i];
   const want = x => {                                                // [least, best, most] beats since the move before
-    const p = L[x.k - 1], pp = L[x.k - 2]; if (set(x) != null) return [set(x), set(x), set(x)]; let w = [1, 1, 2];
+    const p = L[x.k - 1], pp = L[x.k - 2]; if (set(x) != null) return [set(x), set(x), set(x)]; let w = [1, 1, 2]; if (p.up) return [6, 6, 9];
     if (p.card === 'alien' || p.card === 'grab') w = [2, 2, 3]; else if (p.card === 'flee') { const b = max(2, 1.5 + .5 * p.tries); w = [b, b, b + 1.5]; } else if (p.card === 'ring') w = [3, 3, 4]; else if (p.card === 'double') w = [2.5, 3, 4]; else if (p.card === 'pin' || p.card === 'fork') w = [2, 3, 3]; else if (p.card === 'threat') w = [2, 2, 3]; else if (big(p)) w = [1, 2, 3];
     else if (p.card === 'blunder') w = [1, 2, 2]; else if (p.check) w = mk(p) === '!' || mk(p) === '!!' ? [1, 2, 3] : [1, 1, 2]; else if (pp && big(pp)) w = [1, 1.5, 3]; else if (soft(x)) w = [1, 2, 3];
     if (air(x.card)) { const r = x.rise / B + 1.5; w = [r, max(r, w[1]), r + 3.5]; } else if (x.lead != null || x.card === 'mate') { const r = x.card === 'smother' ? 5 : p.card === 'blunder' ? 4 : 3.5; w = [max(r, w[0]), r + .5, r + 3]; } return w;
@@ -4196,7 +4201,7 @@ function pace() {
     const [lo, best, hi] = want(x), nx = new Float64Array(N + 1).fill(1e9), back = new Int16Array(N + 1), fix = set(x) != null, step = fix ? 1 : Q / 2, a = Math.round(lo * Q), b = Math.round(hi * Q), B1 = big(x), S1 = soft(x);
     for (let p = a; p <= N; p++) {
       const q = loud[p], bar = p % (4 * Q); let land = p % Q ? 1.2 : 0; if (B1) land += bar === 0 ? p % (8 * Q) ? .5 : 0 : bar === 2 * Q ? 2 : p % Q ? 7 : 3.5; else if (S1) land += 1.5 * q + (bar % (2 * Q) ? .5 : 0);
-      if (B1 && x !== z) land += 3.5 * (1 - q) - 3 * lift[p]; else if (x.check && x !== z) land -= 1.5 * lift[p]; if (x === z && bar) land += 5;
+      if (B1 && x !== z) land += 3.5 * (1 - q) - 3 * lift[p]; else if (x.check && x !== z) land -= 1.5 * lift[p]; if (x.up) land += bar ? 2.5 : 0; if (x === z && bar) land += 5;
       const ease = best + (B1 || S1 ? 0 : .7 * clamp((.85 - q) / .5));
       for (let d = a; d <= b && d <= p; d += step) { if (row[p - d] >= 1e9) continue; const e = d / Q - ease, c = row[p - d] + land + (fix ? 0 : (e < 0 ? 2.5 : 1.1) * e * e); if (c < nx[p]) { nx[p] = c; back[p] = d; } }
     } from.push(back); row = nx;
@@ -4204,7 +4209,7 @@ function pace() {
   const own = g.reduce((s, x) => s + want(x)[1], 0) * 1.12;        // the length the moves ask for; reaching a far drop by stretching every gap makes the game limp
   const tail = sc.end - L.at(-1).h, room = (song.buf?.duration ?? 1e9) - sc.songAt; let end = -1, low = 1e9;
   for (let p = 0; p <= N; p++) { if (row[p] >= 1e9) continue; const sec = A.h + p / Q * B + tail, c = row[p] - 14 * lift[p] - 6 * loud[p] + 1.2 * max(0, p / Q - own) + .3 * max(0, 25 - sec) + .4 * max(0, sec - 48) + 6 * max(0, sec - 57) + (sec > room + .2 ? 40 : 0) + (sc.songAt < -.05 ? 30 : 0); if (c < low) { low = c; end = p; } }
-  if (end < 0) return; paced = { lift: lift[end], cost: low };
+  if (end < 0) return; const open = info.level ? 12 * (1 - loudAt(info, at(0), at(8 * Q))) + 6 * (1 - clamp((loudAt(info, at(0), at(8 * Q)) - loudAt(info, at(-4 * Q), at(-Q / 2))) * 2.5)) : 0; paced = { lift: lift[end], cost: low + open };   // the first blow needs a real drop as well
   for (let k = g.length - 1, p = end; k >= 0; k--) { const d = from[k][p], x = g[k]; if (set(x) == null) { M(x.m.i).beats = d / Q; M(x.m.i).auto = 1; } p -= d; }
 }
 /* A new layout also tries the other drops of the song, and starts on the one that carries the game best */
@@ -4213,6 +4218,31 @@ function paceAt() {
   all.forEach((d, i) => { clear(); st.drop = d; build(); pace(); if (paced && (!best || paced.cost + (i ? 6 : 0) < best.cost)) best = { d, cost: paced.cost + (i ? 6 : 0) }; });
   clear(); st.drop = best ? best.d : was; build(); pace();
 }
+
+/* ---------- 1d. After the resignation: the moves that would have followed ---------- */
+/* st.line holds them as from-to pairs. They are added behind the game's own moves; game.real is where those end */
+const resigned = g => { const z = g.plies[g.real - 1]; return !!z && !z.mate && g.won === z.color; };
+const plays = g => resigned(g) && !st.line && st.range[1] === g.real - 1 && !g.plies.some(isAlien) && !SAMPLES.includes(st.pgn);   // added by itself, except where the ending is already set
+/* The engine plays both sides on: to mate if there is one, else to the first piece won for good, else to the best it gets in a few moves */
+async function foresee(g) {
+  const look = await openEngine(), z = g.plies[g.real - 1], c = new Chess(z.after), line = [], win = z.color, sum = () => c.board().flat().reduce((s, q) => s + (q && q.type !== 'k' ? VAL[q.type] * (q.color === win ? 1 : -1) : 0), 0), base = sum(), got = []; await look.fresh(); let far = 10;
+  while (line.length < far) {
+    const e = await look(c.fen(), line.length ? 500000 : DEEP), s = e[0]; if (!e[1] || e[1] === '(none)') break;
+    if (typeof s === 'string') { const n = +s.replace(/\D/g, ''), ours = (c.turn() === win) === (s[1] !== '-'); if (ours && n <= 8) far = max(far, min(20, line.length + 2 * n + 1)); }
+    const m = c.move({ from: e[1].slice(0, 2), to: e[1].slice(2, 4), promotion: e[1][4] }); line.push(e[1]); got.push({ ours: m.color === win, to: m.to, took: m.captured || m.promotion, gain: sum() - base }); if (c.isCheckmate()) return c.turn() === win ? [] : line; if (c.isGameOver()) break;
+  }
+  const kept = i => got[i].ours && !(got[i + 1]?.took && got[i + 1].to === got[i].to), ends = got.map((_, i) => i).filter(i => i < 10 && kept(i)), won = ends.find(i => got[i].took && got[i].gain >= 3); if (won != null) return line.slice(0, won + 1);
+  const best = ends.filter(i => got[i].gain > 0).sort((p, q) => got[q].gain - got[p].gain || p - q)[0] ?? ends.filter(i => i <= 5).at(-1); return best == null ? [] : line.slice(0, best + 1);
+}
+async function lineOf(g, pgn) {                                       // kept with the evaluations of the game
+  if (evals.pgn !== pgn) { const kept = await store('readonly', s => s.get('eval:' + markOf(pgn))).catch(() => null); if (st.pgn !== pgn) return null; evals = { pgn, E: kept || {} }; }
+  if (!evals.E.line) { gradeNote = '기권 뒤 수순 찾는 중'; $('sum').textContent = sumText(); const l = await foresee(g).finally(() => { gradeNote = ''; }); if (st.pgn !== pgn) return null; evals.E.line = l; store('readwrite', s => s.put(evals.E, 'eval:' + markOf(pgn))).catch(() => { }); } return evals.E.line;
+}
+function putLine(l) {
+  if (l && l.length) { st.line = l; game = readPgn(st.pgn, l); st.range[1] = game.plies.length - 1; } else { st.line = null; game = readPgn(st.pgn); st.range[1] = min(st.range[1], game.real - 1); for (const i of Object.keys(st.moves)) if (+i >= game.real) delete st.moves[i]; if (sel >= game.real) sel = game.real - 1; }
+}
+/* What would have been looks a little colder than what was */
+const dreamAt = (sc, t) => sc.turn == null ? 0 : clamp((t - sc.turn) / .3) * (sc.seam ? 1 - clamp((t - sc.seam.a) / (.5 * (sc.end - sc.seam.a))) : 1);
 
 /* ---------- 2b. Opening: the first seconds, before the first staged move ---------- */
 const CALM = .5;                                                      // beats: the short stop before a sacrifice rises
@@ -4534,6 +4564,7 @@ function pieceBase(sc, p, t) {
     }
     if (p.id === c.kingPid && (c.m.mate || c.quit)) {
       const [a, b] = c.fall; if (w < .36) z += 2.4 * (w / .36) * (1 - w / .36); if (w < a) x += .03 * exp(-2 * w) * sin(w * 110); if (c.walls || c.taken) continue; const u = clamp((w - a) / (b - a)), s = (c.to[0] > x ? -1 : 1) * (sc.S.side === 'b' ? -1 : 1); rot += 7 * sin(u * 9) * (1 - u) + s * 88 * u ** 2.6; if (w > b) { rot = s * (88 - 10 * exp(-6 * (w - b)) * abs(sin(13 * (w - b)))); sq += .8 * dcos(8, w - b, 25); }
+      if (c.up && w > c.up[0]) { const v = clamp((w - c.up[0]) / (c.up[1] - c.up[0]) * 1.6); rot *= 1 - back(v, 1.3); z += 2.6 * v * (1 - v); if (v >= 1) sq += .8 * dcos(8, w - c.up[0] - (c.up[1] - c.up[0]) / 1.6, 25); }   // up again for what would have followed
     }
     if (c.dbl) { const j = c.dbl.findIndex(q => q.pid === p.id), v = w - DOUBLE.second * beat; if (j === 1 && v > -.35 * beat && v < .3) { const u = (v + .35 * beat) / (.35 * beat); if (u < 1) z += .9 * u * (1 - u) * 4 * .4; else sq += .9 * dcos(8, v, 26); } if (j >= 0 && w < DOUBLE.end * beat) act = max(act, j ? clamp((v + .3) / .2) : .8); if (p.id === c.kingPid && v >= 0) { if (v < .32) { z += 2.4 * (v / .32) * (1 - v / .32); rot += 9 * sin(PI * v / .32); } else if (v < .9) sq += .8 * dcos(8, v - .32, 25); } }
     if (c.fork) { const j = c.fork.findIndex(q => q.pid === p.id); if (j >= 0) { const v = w - .10 - j * beat * .5; if (v > 0) { if (v < .3) z += 1.7 * (v / .3) * (1 - v / .3); x += .022 * sin(t * 84 + j) * exp(-.5 * v); } } if (p.id === c.pid) { act = max(act, .55 + .3 * sin(w / beat * PI) ** 2); } }
@@ -4715,6 +4746,7 @@ function render(cv, sc, real) {
     }
     const dead = !sc.party && now && now.m.mate && t > sc.end - 3 ? now : null, lit = ld || dead || gone; if (lit && !nl) { c.globalCompositeOperation = 'lighter'; const ids = ld ? [ld.grab ? ld.cap : ld.kingPid, ld.pid, ...(ld.walls || []).map(q => q.pid)] : dead ? [dead.kingPid] : [vk], come = ld ? ss((t - ld.lead) / .4) : 1; ids.forEach((id, i) => { const s = pos[id]; if (!s) return; const [X, Y, d] = P3(s.x, s.y), R = (i ? 1.05 : 1.2) * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R), col = i ? COL.gold : [140, 191, 255], q = i ? come : 1; gr.addColorStop(0, css(col, .45 * D * q)); gr.addColorStop(.45, css(col, .2 * D * q)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); }); c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (s.p.id === ids[0]) body(s); else if (ids.includes(s.p.id)) { if (come > 0) body(come < 1 ? { ...s, al: s.al * come } : s); } else if (gone && !ld && s.p.id === gone.pid) { const k = clamp((1.9 - (t - gone.h) / beat) / .4); if (k > 0) body({ ...s, al: s.al * k }); } }); }
   }
+  const dr = dreamAt(sc, t); if (dr) { c.globalCompositeOperation = 'saturation'; c.globalAlpha = .38 * dr; c.fillStyle = '#808080'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'soft-light'; c.fillStyle = css([70, 120, 255], .5 * dr); c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
   if (glowA) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = css(COL.teal, .34 * glowA); c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
   drawSaucer(sc, t, P3, c, G, () => order.forEach(s => { if (s.ship > .01 && s.al > .02) body(s); }));
   if (t < sc.rushEnd) { const r = sc.rush.find(r => t < r.h && t > r.h - r.d), s = r && pos[r.pid]; if (s) for (const [dt, al] of [[.016, .34], [.034, .18]]) { const g = pieceCore(sc, s.p, t - dt); if (g) { g.al = al; body(g); } } }
@@ -4959,7 +4991,7 @@ function tidyWorks() { const w = workNow(); if (w && w.fresh && SAMPLES.includes
 async function openWork(w) {
   if (job) return; clearTimeout(saving); const old = workNow(); if (old && old.st) keepWork(old); const me = ++turn, to = JSON.parse(JSON.stringify(w.st)), s = to.songId && to.songId !== song.id ? await fetchSong(to.songId).catch(() => null) : null; if (me !== turn || job) return; if (playing) pause(); commit();
   if (evals.pgn !== to.pgn) evals = { pgn: null, E: {} };
-  st = catchUp({ ...fresh(to.pgn), ...to, work: w.id }); game = readPgn(st.pgn); if (s) song = s; else if (!st.songId) song = plainBeat(st.bpm); else if (st.songId !== song.id) plain();
+  st = catchUp({ ...fresh(to.pgn), ...to, work: w.id }); game = readPgn(st.pgn, st.line); if (s) song = s; else if (!st.songId) song = plainBeat(st.bpm); else if (st.songId !== song.id) plain();
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card && i >= st.range[0]) ?? st.range[0]; T = 0; touched = true; done(); T = min(sc.end, sc.align.h + .2); dirty = true; $('panel').scrollTop = 0; gradeGame();
 }
 let sureW = null;
@@ -4986,7 +5018,7 @@ const staged = () => STAGED[SAMPLES.indexOf(st.pgn)];
 const catchUp = s => {                                               // older edits: the song no longer drops to a quarter under a call, and an edit no longer plays itself back to the start; only a level set by hand stays
   if (s.v < 5) { if (s.duck === .25) s.duck = 1; s.v = 5; } if (s.v < 6) { s.seam = 0; s.v = 6; } return s; };
 const RUSH = 5, LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
-const fresh = pgn => ({ v: 6, work: null, seam: 0, slow: 0, marks: 'none', dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: 1 });
+const fresh = pgn => ({ v: 6, work: null, seam: 0, slow: 0, line: null, marks: 'none', dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: 1 });
 let st = fresh(SAMPLES[0]), game, sc, sel = 0, tab = 'act', T = 0, playing = false, looping = false, dirty = true, past = [], tag = '', tagT = 0, base = null, stopAt = 1e9, touched = false, pps = 50;
 const moveNo = p => (floor(p.i / 2) + 1) + (p.color === 'w' ? '. ' : '… ') + p.san, sec = t => floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'), M = i => (st.moves[i] = st.moves[i] || {});
 
@@ -5002,10 +5034,10 @@ function change(fn, k) { commit(k); fn(); done(); }
 function done() { made = null; if (st.marks !== 'none' && evals.pgn === st.pgn && !grading && missing().length) setTimeout(gradeGame); const wk = workNow(); if (wk && wk.fresh && st.work === wk.id) wk.fresh = false; const t = song.id && tracks.find(t => t.id === song.id); if (t && t.bpm !== st.bpm) { t.bpm = st.bpm; keepTrack(t).catch(() => { }); } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); if (!wk) { noteWork().fresh = true; } else noteWork(); draw(); if (was) play(); }
 async function undo() {
   if (!past.length) return; const to = past.at(-1), id = JSON.parse(to).songId || null, me = ++turn; let s = null; if (id && id !== song.id) { s = await fetchSong(id).catch(() => null); if (me !== turn || job || past.at(-1) !== to) return; } if (playing) pause(); $('songM').textContent = '';
-  st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); gradeGame(); }
+  st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn, st.line); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); gradeGame(); }
 function openPgn(text, keep) {
-  const g = readPgn(text); if (keep) { game = g; return; } const s = fresh(text.trim()), again = st.pgn === s.pgn && st.work; if (!again) tidyWorks(); game = g;
-  st = { ...st, work: again || newId(), seam: 0, slow: 1, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; if (!SAMPLES.includes(st.pgn)) st.range[0] = longStart(g, st.range[0]); const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime(!staged());
+  const g = readPgn(text, keep ? st.line : null); if (keep) { game = g; return; } const s = fresh(text.trim()), again = st.pgn === s.pgn && st.work; if (!again) tidyWorks(); game = g;
+  st = { ...st, work: again || newId(), seam: 0, slow: 1, line: null, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; if (!SAMPLES.includes(st.pgn)) st.range[0] = longStart(g, st.range[0]); const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime(!staged());
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card) ?? st.range[0]; T = 0;
 }
 const laterDrops = x => song.info.drops.map(d => d - sc.songAt).filter(d => d > sc.align.h + 8 * sc.beat && x.beats + (d - x.h) / sc.beat >= (x.lead != null ? 2 : x.rise ? x.rise / sc.beat + 1.5 : .5) && abs(d - x.h) <= 8.1 * sc.beat).sort((a, b) => abs(a - x.h) - abs(b - x.h));
@@ -5052,10 +5084,10 @@ function draw() {
   $('undo').disabled = !past.length; ({ work: drawWorks, pgn: drawPgn, song: drawSong, act: drawAct, look: drawLook, save: drawSave })[tab](); drawMoves(); drawTime();
 }
 function drawPgn() {
-  if (document.activeElement !== $('pgn')) $('pgn').value = st.pgn; const o = (id, v) => { $(id).replaceChildren(...game.plies.map(p => el('option', { value: p.i, textContent: moveNo(p) }))); $(id).value = v; }; o('from', st.range[0]); o('to', st.range[1]);
+  if (document.activeElement !== $('pgn')) $('pgn').value = st.pgn; const o = (id, v) => { $(id).replaceChildren(...game.plies.map(p => el('option', { value: p.i, textContent: moveNo(p) }))); $(id).value = v; }; o('from', st.range[0]); o('to', st.range[1]); $('lineR').hidden = !resigned(game); $('line').checked = !!st.line;
   const top = tracks.length > 1 && rank()[0].t; $('best').hidden = !top; if (top) { const on = song.id === top.id; $('bestN').textContent = top.n; $('bestN').disabled = on; $('bestL').textContent = on ? '추천 노래 (사용 중)' : '추천 노래'; $('bestN').onclick = () => pickSong(top); }
   $('list').replaceChildren(...game.plies.flatMap(p => {
-    const on = p.i >= st.range[0] && p.i <= st.range[1], c = on && st.moves[p.i]?.card, mk1 = sc.S.grades?.[p.i], b = el('button', { textContent: p.san + (mk1 && /[!?]/.test(mk1) ? ' ' + mk1 : ''), ariaLabel: moveNo(p), className: on ? 'in' : '', title: MARK[sc.S.grades?.[p.i]] || '', onclick: () => { if (on) pick(p.i, true); else change(() => { p.i < st.range[0] ? st.range[0] = p.i : st.range[1] = p.i; assign(); }); } });
+    const on = p.i >= st.range[0] && p.i <= st.range[1], c = on && st.moves[p.i]?.card, mk1 = sc.S.grades?.[p.i], b = el('button', { textContent: p.san + (mk1 && /[!?]/.test(mk1) ? ' ' + mk1 : ''), ariaLabel: moveNo(p), className: (on ? 'in' : '') + (p.more ? ' more' : ''), title: MARK[sc.S.grades?.[p.i]] || '', onclick: () => { if (on) pick(p.i, true); else change(() => { p.i < st.range[0] ? st.range[0] = p.i : st.range[1] = p.i; assign(); }); } });
     if (c && c !== 'move') { b.append(el('i', { className: c })); b.title = CARD[c].n; } if (on && p.i === sel) b.setAttribute('aria-current', true); return p.color === 'w' ? [el('span', { textContent: floor(p.i / 2) + 1 + '.' }), b] : [b];
   }));
 }
@@ -5154,6 +5186,10 @@ const tryPgn = t => { try { readPgn(t); } catch (e) { $('msg').textContent = e.m
 $('load').onclick = () => tryPgn($('pgn').value); $('s0').onclick = () => tryPgn(SAMPLES[0]); $('s1').onclick = () => tryPgn(SAMPLES[3]); $('s2').onclick = () => tryPgn(SAMPLES[2]); $('s3').onclick = () => tryPgn(SAMPLES[1]); $('s4').onclick = () => tryPgn(SAMPLES[4]); $('s5').onclick = () => tryPgn(SAMPLES[5]);
 $('wnew').onclick = () => { tab = 'pgn'; draw(); $('panel').scrollTop = 0; $('pgn').value = ''; $('msg').textContent = ''; $('pgn').focus(); }; $('wcopy').onclick = () => { if (job) return; const w = noteWork(); keepWork(w); change(() => { st.work = newId(); }); const c = workNow(); c.name = w.name + ' 사본'; c.fresh = false; draw(); };
 $('wname').onchange = e => { const w = noteWork(), v = e.target.value.trim(); if (v) w.name = v; keepWork(w); draw(); }; $('wname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+$('line').onchange = async e => {
+  const on = e.target.checked, pgn = st.pgn; if (!on) return change(() => { putLine(null); if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime(!staged()); }); if (grading) await grading; const l = await lineOf(game, pgn).catch(() => null); $('sum').textContent = sumText(); if (st.pgn !== pgn || job) return;
+  if (!l || !l.length) { $('msg').textContent = '이어질 수순을 찾지 못했습니다.'; draw(); return; } change(() => { putLine(l); assign(true); autoTime(true); });
+};
 $('from').onchange = e => change(() => { st.range[0] = +e.target.value; st.range[1] = max(...st.range); assign(); retime(); }); $('to').onchange = e => change(() => { st.range[1] = +e.target.value; st.range[0] = min(...st.range); assign(); retime(); }); $('auto').onclick = () => change(() => { for (const m of Object.values(st.moves)) { delete m.beats; delete m.auto; } assign(true); autoTime(true); });
 const setBpm = v => { v = clamp(Math.round(v * 100) / 100 || 110, 50, 220); change(() => { st.bpm = v; if (!song.name) { song = plainBeat(v); st.drop = null; } }, 'bpm'); $('bpm').value = v; };
 $('bpm').onchange = e => setBpm(+e.target.value); $('bpmD').onclick = () => setBpm(st.bpm - 1); $('bpmU').onclick = () => setBpm(st.bpm + 1); $('half').onclick = () => setBpm(st.bpm / 2); $('dbl').onclick = () => setBpm(st.bpm * 2);
