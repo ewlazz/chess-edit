@@ -183,6 +183,7 @@ function paint(cv, sc, real) {
     if (now.pin) { const v = clamp((w - .1) / .12) * hold; add(now.pin.a.sq, COL.gold, .55 * v); add(now.pin.b.sq, COL.red, .6 * v); } }
   if (t < sc.rushEnd + .05) { const r = sc.rush.findLast(r => r.h <= t); if (r) { add(r.from, COL.yel, .32); add(r.to, COL.yel, .5); } }
   { const id = idleNow(sc, t); if (id && id.kind === 'think') { const k = min(id.list.length - 1, floor((t - id.from) / id.step)), u = (t - id.from) / id.step - k; add(id.list[k], COL.gold, .6 * clamp(u / .12) * clamp((1 - u) / .25)); } }
+  if (nl && nl.bait) add(nl.bait.sq, COL.red, .85 * clamp((t - nl.h + nl.rise + nl.eve) / .2));
   if (nl) { const a = clamp((t - nl.h + nl.rise + nl.eve) / .2); add(nl.from, COL.gold, .75 * a); if (!now || now.to + '' !== nl.to + '') add(nl.to, COL.red, .4 * a); }
   const N = 6, dots = sc.waves.map(w => { const d = t - w.t; return d >= 0 && d < w.r / w.sp + .25 ? { ...w, d, f: d * w.sp } : null; }).filter(Boolean);
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
@@ -216,6 +217,7 @@ function paint(cv, sc, real) {
   };
   const st = sc.P.map(p => pieceAt(sc, p, t)).filter(Boolean), pos = {}; st.forEach(s => pos[s.p.id] = s);
   // ---- the hanging sacrifice
+  if (nl && nl.bait) arrow(nl.bait.by, nl.bait.sq, nl.h - nl.rise - nl.eve, nl.h - .12, COL.red, .1);
   if (nl) { arrow(nl.from, nl.to, nl.h - nl.rise - nl.eve, nl.h - nl.rise + .1); const q0 = nl.h - nl.rise, s = pos[nl.pid], u = ss((t - q0) / .9);
     if (t > q0 && s && nl.kind !== 'a') { const col = COL[nl.col]; c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 14; i++) { const an = 2 * PI * i / 14 + t * 1.1, l = (3.2 + 1.2 * sin(i * 2.3 + t * 7)) * u, A = P3(s.x + cos(an) * .55, s.y + sin(an) * .55), B = P3(s.x + cos(an - .1) * l, s.y + sin(an - .1) * l), C2 = P3(s.x + cos(an + .1) * l, s.y + sin(an + .1) * l); if (l < .6) continue; const O = P3(s.x, s.y), gr = c.createRadialGradient(O[0], O[1], 0, O[0], O[1], l * F / O[2]); gr.addColorStop(0, css(col, .36 * u)); gr.addColorStop(1, css(col, 0)); poly(c, [A, B, C2], gr); poly(G, [A, B, C2], css(col, .10 * u)); }
@@ -270,7 +272,7 @@ function paint(cv, sc, real) {
     c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
   if (D > .01) {
     c.fillStyle = `rgba(0,2,3,${D * .87})`; c.fillRect(0, 0, W, H);
-    if (nl) { const kg = pos[vk], q = pos[nl.pid]; c.globalCompositeOperation = 'lighter'; for (const [s, r, col] of [[kg, 1, [140, 191, 255]], [q, 1.35, lc]]) if (s) { const [X, Y, d] = P3(s.x, s.y), R = r * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, css(col, .42 * D)); gr.addColorStop(.45, css(col, .2 * D)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); } c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (s.p.id === vk || s.p.id === nl.pid || (nl.trap && s.p.id === nl.trap.pid)) body(s); }); }
+    if (nl) { const kg = pos[vk], q = pos[nl.pid]; c.globalCompositeOperation = 'lighter'; for (const [s, r, col] of [[kg, 1, [140, 191, 255]], [q, 1.35, lc], ...(nl.bait ? [[pos[nl.bait.pid], 1.2, COL.red]] : [])]) if (s) { const [X, Y, d] = P3(s.x, s.y), R = r * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, css(col, .42 * D)); gr.addColorStop(.45, css(col, .2 * D)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); } c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (s.p.id === vk || s.p.id === nl.pid || (nl.trap && s.p.id === nl.trap.pid) || (nl.bait && s.p.id === nl.bait.pid)) body(s); }); }
     if (dl) {                                                        // only the king and the two that attack it stay lit, joined by their rays
       const k = now.check; dl.rays.forEach((r, i) => { if (r.u < 0) return; const b = r.sq, n = hypot(k[0] - b[0], k[1] - b[1]) || 1, ux = (k[0] - b[0]) / n, uy = (k[1] - b[1]) / n, tip = lerp(.4, n - .38, clamp(r.u / .1)), a = clamp((DOUBLE.end - dl.w) / .3) * (.72 + .28 * exp(-5 * r.u)), hot = exp(-6 * r.u), A = [b[0] + ux * .35, b[1] + uy * .35], B = [b[0] + ux * tip, b[1] + uy * tip], f = (1 + .9 * hot) * (1 + .08 * sin(t * 80 + i)), col = i ? COL.red : COL.gold;
         c.globalCompositeOperation = 'lighter'; stroke(G, A, B, .38 * f, col, .85 * a); stroke(c, A, B, .29 * f, col, .5 * a); c.globalCompositeOperation = 'source-over'; stroke(c, A, B, .17 * f, i ? [255, 104, 72] : [255, 208, 110], .95 * a); stroke(c, A, B, .07 * f, [255, 250, 236], a); sparks([k[0] + i * .013, k[1]], r.u - .08, i ? 30 : 16, .6, i ? 2.6 : 1.4, .28); });
@@ -290,7 +292,7 @@ function paint(cv, sc, real) {
   L.forEach(x => { if (x.brill) brill = max(brill, t >= x.h ? (t - x.h) / .46 : -1); });
   if (now && now.badge && !(gone && ld) && pos[now.pid]) pin(now.to, now.badge, back((t - now.h - .03) / .24, now.badge[0] === '?' ? 1.6 : 2.6) * clamp(((next ? next.h : sc.seam ? sc.seam.a : 1e9) - t) / .1) * (gone ? clamp((1.9 - (t - gone.h) / beat) / .3) : 1));
   // loss number
-  if (set.numbers) L.forEach(x => { const pv = L[x.k - 1]; if (x.m.swap || (!x.grab && (!pv || !air(pv.card) || x.cap !== pv.pid))) return;   // an even trade costs nothing
+  if (set.numbers) L.forEach(x => { const pv = L[x.k - 1]; if (x.m.swap || (!x.grab && (!pv || !air(pv.card) || (x.cap !== pv.pid && !leaves(pv.m))))) return;   // an even trade costs nothing
     const u = (t - x.h - (x.grab ? .12 : 0)) / (x.grab ? 1.4 : 1.05); if (u < 0 || u >= 1) return; const [X, Y, d] = P3(x.to[0], x.to[1] + .85 * dn), un = F / d, sz = (x.grab ? 1.15 : .62) * un * back(u / .16, 2.4), al = clamp((1 - u) / .3); c.font = `900 ${sz}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; const y = Y - .55 * un * eout(u), xx = clamp(X, sz * .8, W - sz * .8); c.lineWidth = sz * .16; c.strokeStyle = `rgba(26,0,0,${.9 * al})`; c.strokeText('-' + VAL[x.m.captured], xx, y); c.fillStyle = `rgba(255,69,56,${al})`; c.fillText('-' + VAL[x.m.captured], xx, y); });
   // sparks and dust
   L.forEach(x => { if (!air(x.card)) return; const w = t - x.h; if (w < 0 || w > 1.2) return; PART.forEach(([an, vr, vz, sz, lf]) => { if (w > lf) return; const r = vr * (1 - exp(-2.6 * w)) / 2.6, [X, Y, d] = P3(x.to[0] + cos(an) * r, x.to[1] + sin(an) * r, .1 + vz * w * .4), R = sz * F / d * (1 - w / lf); c.fillStyle = css(mixc(COL[x.hit], [255, 255, 255], .6)); c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); G.fillStyle = css(COL[x.hit], .8); G.beginPath(); G.arc(X, Y, R * 2.4, 0, 7); G.fill(); }); });

@@ -95,10 +95,12 @@ function readPgn(text, line) {
   const end = src.match(/(1-0|0-1|1\/2-1\/2)\s*$/)?.[1] || heads.Result;
   plies.forEach(p => { p.more = p.i >= real; }); return { plies, real, won: end === '1-0' ? 'w' : end === '0-1' ? 'b' : null, white: heads.White && heads.White !== '?' ? heads.White : '백', black: heads.Black && heads.Black !== '?' ? heads.Black : '흑' };
 }
+/* A bigger piece is left to be taken while another one moves: the queen stays where she is, and that is the sacrifice */
+const leaves = p => p.offer >= 5 && p.sac < 2 && p.type !== 'k' && !p.mate;
 /* Suggest which moves to show and how to stage each one */
 function suggestRange(g) {
   const n = g.real, shot = g.plies.find(p => isAlien(p)); if (shot) return [shot.i, n - 1];   // the Alien Gambit is told from the sacrifice on
-  const big = g.plies.filter(p => (p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12)) || (p.promo && n - p.i <= 14));
+  const big = g.plies.filter(p => g.won && p.color !== g.won ? p.promo && n - p.i <= 14 : (g.won && !p.more && leaves(p) && n - p.i <= 20) || (p.sac >= 2 && n - p.i <= (p.sac >= 4 ? 18 : 12)) || (p.promo && n - p.i <= 14));
   const start = big.length ? big[0].i : Math.max(0, n - 10);
   return [start, n - 1];
 }
@@ -111,6 +113,7 @@ const revealed = p => p.src.filter(q => q !== p.to);                 // pieces t
 function suggestCards(g, a, b, marks, threats) {
   const s = g.plies.slice(a, b + 1), hero = heroOf(g, a, b), cards = {};
   const launches = s.filter(p => p.sac >= 2 && !['?', '??'].includes(marks?.[p.i])).sort((x, y) => y.sac - x.sac || x.i - y.i).slice(0, 2);
+  if (marks && launches.length < 2) s.filter(p => p.color === hero && leaves(p) && marks[p.i] === '!!').sort((x, y) => y.offer - x.offer || x.i - y.i).slice(0, 1).forEach(p => launches.push(p));
   launches.forEach(p => cards[p.i] = 'launch');
   let shown = 0;
   s.forEach(p => { if (cards[p.i] || p.mate || shown > 3) return; if (p.fork) { cards[p.i] = 'fork'; shown++; } else if (p.pin) { cards[p.i] = 'pin'; shown++; } });
