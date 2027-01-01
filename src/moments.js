@@ -1,7 +1,7 @@
 /* ---------- 2e. Moments: slow motion before the drop, the closing walls, the blunder, and the way back to the first frame ---------- */
 /* Slow motion. The clock of the picture nearly stops while the piece hangs, then catches up exactly on the hit. The song keeps its own time. */
 function slowKnots(x, beats, beat) {                                 // [real, shown] seconds, counted from the hit
-  if (x.card !== 'launch' || !beats) return null;
+  if ((x.card !== 'launch' && x.card !== 'trap') || !beats) return null;
   if (x.kind === 'n') { const R = x.rise / 3, g = min(beats * beat, .5 * R); return [[-R, -R], [-.28 * R - g, -.5 * R - .035], [-.28 * R, -.5 * R + .035], [0, 0]]; }   // upside down, halfway through the somersault
   const f = x.style.drop + .02, g = min(beats * beat, .4 * x.rise); return [[-x.rise, -x.rise], [-f - g, -f - .07], [-f, -f], [0, 0]];
 }
@@ -41,9 +41,10 @@ function drawWalls(sc, x, t, P3, c, G, front) {                      // a frame 
 }
 /* Blunder: nothing stops. The song sinks under water, colour drains away from the square, and the king holds its breath until the answer lands. */
 /* full: only when a staged blow or the drop answers it; otherwise just the mark and the face, at normal speed */
-const DAZE = 2, blunderNow = (sc, t) => sc.L.find(x => x.cut && t >= x.h && t < x.cut) || null, dazed = (sc, t) => sc.L.some(x => x.cut && x.full && t >= x.h && t < x.cut);
+const DAZE = 2, blunderNow = (sc, t) => sc.L.find(x => x.cut && x.mute == null && t >= x.h && t < x.cut) || null, dazed = (sc, t) => sc.L.some(x => sunk(x) && t >= x.h && t < sunk(x));
 const drained = (x, nx, t) => nx?.kind ? 1 - clamp((t - nx.h + nx.rise) / .5) : 1;   // a thrown piece brings the colour back as it rises
-const muffle = (x, beat) => ({ hz: [[x.h, 2e4], [x.h + .4 * beat, 750], [x.h + DAZE * beat, 420], [x.cut - .012, 300], [x.cut, 2e4]], vol: [[x.h, 1], [x.h + .4 * beat, .95], [x.h + DAZE * beat, .72], [x.cut - .012, .6], [x.cut, 1]] });
+const sunk = x => x.mute ?? (x.cut && x.full ? x.cut : 0);           // until when the song stays under water
+const muffle = (x, beat, to = sunk(x)) => ({ hz: [[x.h, 2e4], [x.h + .4 * beat, 750], [x.h + DAZE * beat, 420], [to - .012, 300], [to, 2e4]], vol: [[x.h, 1], [x.h + .4 * beat, .95], [x.h + DAZE * beat, .72], [to - .012, .6], [to, 1]] });
 function follow(param, pts, t, when, log) {                          // write a curve into an audio parameter, also when playback starts in the middle of it
   const i = pts.findLastIndex(p => p[0] <= t); if (i === pts.length - 1) return; if (i >= 0) { const [a, v] = pts[i], [b, w] = pts[i + 1], u = (t - a) / max(1e-6, b - a); param.setValueAtTime(log ? v * (w / v) ** u : lerp(v, w, u), when(t)); } else param.setValueAtTime(pts[0][1], when(pts[0][0]));
   for (let j = i + 1; j < pts.length; j++) if (j) log ? param.exponentialRampToValueAtTime(pts[j][1], when(pts[j][0])) : param.linearRampToValueAtTime(pts[j][1], when(pts[j][0]));

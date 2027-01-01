@@ -6,7 +6,7 @@ const STYLE = {
   b: { rise: 2, height: .9, drop: .2, col: 'teal', hit: 'blue', shake: 1.6, shape: 'diag' },
   n: { rise: 3, height: 1.3, drop: .17, col: 'pink', hit: 'pink', shake: 2, shape: 'jump' }
 };
-const air = card => card === 'launch' || card === 'promo' || card === 'alien';             // both hang in the air and land on the beat
+const air = card => card === 'launch' || card === 'trap' || card === 'promo' || card === 'alien';             // all hang in the air and land on the beat
 const led = card => card === 'reveal' || card === 'mate' || card === 'smother' || card === 'grab';   // the light goes out first, then the blow
 const under = m => !!m.promo && m.promo !== 'q';
 const styleOf = m => STYLE[m.sacType] || STYLE.q, riseOf = (m, o) => o?.rise ?? (o?.card === 'alien' ? STYLE.a.rise : o?.card === 'promo' ? under(m) ? 4 : 3 : styleOf(m).rise);

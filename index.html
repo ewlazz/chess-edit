@@ -18,7 +18,7 @@ button,.file{min-height:40px;border:0;background:var(--panel);border-radius:var(
 button:hover,.file:hover{background:var(--hover)}button:disabled{opacity:.35;cursor:default}:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .num,output,#clock{font-variant-numeric:tabular-nums}.dim{color:var(--muted);font-size:14px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ic{width:40px;padding:0;display:grid;place-items:center;border-radius:50%}.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.launch,.promo,.alien{--k:var(--c-launch)}.fork,.pin,.grab,.blunder,.threat{--k:var(--c-point)}.flee,.ring,.double{--k:var(--c-king)}.mate,.reveal,.smother,.dance{--k:var(--c-end)}
+.launch,.promo,.alien{--k:var(--c-launch)}.fork,.pin,.grab,.blunder,.threat,.trap{--k:var(--c-point)}.flee,.ring,.double{--k:var(--c-king)}.mate,.reveal,.smother,.dance{--k:var(--c-end)}
 /* frame */
 #app{display:grid;height:100dvh;overflow:hidden}
 #top{grid-area:top;display:flex;align-items:center;gap:12px;padding:0 20px}#top h1{font-size:20px}#sum{flex:1}
@@ -46,14 +46,14 @@ input[type=color]{width:64px;height:40px;border:0;background:none;padding:4px 0;
 .step input{width:58px;padding:0;min-height:40px;text-align:center;font-size:16px;font-weight:600;background:none;border:0;border-radius:var(--radius-md);appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{appearance:none}.step input:hover{background:var(--panel)}
 #list .more{font-style:italic}#lineR[hidden]{display:none}#list{display:grid;grid-template-columns:36px 1fr 1fr;gap:2px;border-top:1px solid var(--line);padding-top:12px;align-items:center}#list span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}#list button{background:none;text-align:left;padding:0 10px;color:var(--muted);display:flex;align-items:center;gap:8px}#list button:hover{background:var(--hover)}#list .in{background:var(--panel);color:var(--text);font-weight:600}#list i{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--k,transparent)}#list [aria-current]{outline:2px solid var(--text);outline-offset:-2px}
 #wname{flex:1;max-width:260px;min-height:40px;padding:0 12px;border:0;border-radius:var(--radius-md);background:var(--panel);font-size:16px;font-weight:600;text-align:right}#works{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px}.sg.wk{grid-template-columns:36px 1fr;gap:12px;align-items:center;padding:8px}.wk img,.wk .ph{width:36px;height:64px;border-radius:4px;object-fit:cover;background:var(--hover)}.sg .wt{display:grid;gap:1px}.wt b{font-size:15px;color:var(--text)}
-#songs{display:grid;gap:4px;margin-top:12px}#songs:empty{display:none}.slot{display:flex;align-items:center;gap:4px}.sg{flex:1;display:grid;gap:1px;padding:8px 12px;text-align:left}.sg b{font-weight:600}.sg b,.sg span{overflow:hidden;text-overflow:ellipsis}.sg span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}.sg em{font-style:normal;font-weight:700;color:var(--text);margin-right:8px}.sg[aria-current]{outline:2px solid var(--text);outline-offset:-2px}.del.ic{background:none;color:var(--muted)}.del.ic:hover{background:var(--hover)}.more{background:none;color:var(--muted)}#bestN{overflow:hidden;text-overflow:ellipsis}
+#photos{display:grid;gap:4px;padding-bottom:8px}#photos .sg.wk{flex:1}#photos .slot .ic{background:none;color:var(--muted)}#photos .slot .ic:hover{background:var(--hover)}.pills i.sk{width:18px;height:18px;border-radius:4px;background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%)}#songs{display:grid;gap:4px;margin-top:12px}#songs:empty{display:none}.slot{display:flex;align-items:center;gap:4px}.sg{flex:1;display:grid;gap:1px;padding:8px 12px;text-align:left}.sg b{font-weight:600}.sg b,.sg span{overflow:hidden;text-overflow:ellipsis}.sg span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}.sg em{font-style:normal;font-weight:700;color:var(--text);margin-right:8px}.sg[aria-current]{outline:2px solid var(--text);outline-offset:-2px}.del.ic{background:none;color:var(--muted)}.del.ic:hover{background:var(--hover)}.more{background:none;color:var(--muted)}#bestN{overflow:hidden;text-overflow:ellipsis}
 #full{width:100%;height:80px;display:block;margin-top:12px;background:var(--panel);border-radius:var(--radius-md);cursor:crosshair;touch-action:none}#cands:empty{display:none}#cands button{font-variant-numeric:tabular-nums}
 .nudge{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-bottom:12px}.nudge button{padding:0;font-size:14px}#lib .r{padding-left:12px}
 .act{padding-top:16px;border-top:1px solid var(--line);display:grid;gap:8px}.act button{min-height:48px;font-weight:700}#go,#keep{background:var(--accent);color:var(--on-accent)}#go.sub{background:var(--panel);color:var(--text)}
 #prog,#got{padding:14px 0;border-top:1px solid var(--line);display:grid;gap:8px}#saveM{padding:0 0 12px}#rail{height:8px;background:var(--panel);border-radius:var(--radius-pill);overflow:hidden}#barI{height:100%;width:0;background:var(--text)}
 /* timeline */
 #time{grid-area:time;min-height:0}#tl{overflow-x:auto;overflow-y:hidden;position:relative;scrollbar-width:thin;scrollbar-color:var(--line) transparent}#in{position:relative;height:128px}#wave{position:absolute;left:0;top:0;height:56px;cursor:pointer;touch-action:pan-x}
-.mv{position:absolute;top:62px;height:40px;min-height:0;padding:0 0 0 7px;border-radius:var(--radius-md);font-size:13px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;background:var(--panel)}.mv:is(.launch,.alien,.grab,.blunder,.threat,.smother,.promo,.fork,.pin,.double,.flee,.ring,.mate,.reveal,.dance){background:color-mix(in srgb,var(--k) 34%,var(--canvas))}.mv.tight{padding:0;text-align:center;letter-spacing:-.04em}.mv[aria-current=true]{outline:2px solid var(--text);outline-offset:-2px}
+.mv{position:absolute;top:62px;height:40px;min-height:0;padding:0 0 0 7px;border-radius:var(--radius-md);font-size:13px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;background:var(--panel)}.mv:is(.launch,.alien,.trap,.grab,.blunder,.threat,.smother,.promo,.fork,.pin,.double,.flee,.ring,.mate,.reveal,.dance){background:color-mix(in srgb,var(--k) 34%,var(--canvas))}.mv.tight{padding:0;text-align:center;letter-spacing:-.04em}.mv[aria-current=true]{outline:2px solid var(--text);outline-offset:-2px}
 .hd{position:absolute;top:62px;height:40px;width:16px;cursor:ew-resize;touch-action:none;z-index:2}.hd::after{content:"";position:absolute;right:5px;top:11px;height:18px;width:3px;border-radius:2px;background:var(--text);opacity:0}.hd.on::after,.hd:hover::after{opacity:.8}
 .sd{position:absolute;top:106px;height:20px;font-size:13px;line-height:20px;white-space:nowrap;color:var(--muted);border-top:2px solid var(--muted);direction:rtl}.sd.op{direction:ltr;overflow:hidden;text-overflow:clip}
 #ph{position:absolute;top:0;height:102px;width:2px;background:var(--text);pointer-events:none;z-index:3}#dm{position:absolute;top:0;height:102px;width:2px;background:var(--accent);pointer-events:none}#dm span{position:absolute;left:6px;top:0;font-size:13px;font-weight:700;line-height:18px;color:var(--accent);background:var(--canvas);padding:0 4px 0 0;white-space:nowrap}
@@ -110,12 +110,14 @@ input[type=color]{width:64px;height:40px;border:0;background:none;padding:4px 0;
     <label class="r sl"><span>노래 크기</span><input type="range" id="musicVol" min="0" max="1" step=".05"><output class="v"></output></label>
     <label class="r sl"><span>효과음 크기</span><input type="range" id="sfxVol" min="0" max="1.5" step=".05"><output class="v"></output></label>
     <label class="r sl"><span>효과음 때 노래</span><input type="range" id="duck" min="0" max="1" step=".05"><output class="v"></output></label>
+    <label class="r"><span>기물 이름 소리</span><input type="checkbox" id="calls"></label>
     <div class="r"><span>내 효과음</span><label class="file"><input class="sr" type="file" id="sndF" accept="audio/*,.mp3,.wav,.m4a">추가</label></div>
     <div id="lib"></div>
   </div>
   <div class="body" id="t-act" role="tabpanel"></div>
   <div class="body" id="t-look" role="tabpanel">
-    <div class="mh"><h2>꾸미기</h2><button id="lookR">처음 색으로</button></div>
+    <div class="mh"><h2>꾸미기</h2></div>
+    <div class="pills" id="skins" aria-label="보드 색 조합"></div>
     <div class="r"><label for="light">밝은 칸</label><input type="color" id="light"></div>
     <div class="r"><label for="dark">어두운 칸</label><input type="color" id="dark"></div>
     <label class="r sl"><span>보드 밝기</span><input type="range" id="bright" min=".45" max="1" step=".05"><output class="v"></output></label>
@@ -125,6 +127,9 @@ input[type=color]{width:64px;height:40px;border:0;background:none;padding:4px 0;
     <label class="r"><span>쫓기는 킹 표정</span><input type="checkbox" id="faceFoe"></label>
     <label class="r"><span>이기는 킹 표정</span><input type="checkbox" id="faceHero"></label>
     <label class="r"><span>희생한 기물 점수</span><input type="checkbox" id="numbers"></label>
+    <div class="r"><span>사진 엔딩</span><label class="file" id="phAdd"><input class="sr" type="file" id="phF" accept="image/*" multiple>사진 넣기</label></div>
+    <p class="note" id="phM" role="status"></p>
+    <div id="photos" aria-label="엔딩 사진"></div>
   </div>
   <div class="body" id="t-save" role="tabpanel">
     <div class="mh"><h2>저장</h2></div>
@@ -3801,6 +3806,17 @@ function findPin(ch, sq) {
   });
   return best;
 }
+/* A piece that is attacked and has nowhere to go: every square it could move to is covered too. by: who takes it on each square */
+function findTrap(ch, sq) {
+  const me = ch.get(sq), us = me.color, foe = us === 'w' ? 'b' : 'w'; if (ch.isCheck() || me.type === 'k') return null; let best = null;
+  const taker = (c, s, v) => { const a = c.attackers(s, us).filter(q => c.get(q).type !== 'k' || !c.attackers(s, foe).length).sort((p, q) => (q === sq) - (p === sq) || VAL[c.get(p).type] - VAL[c.get(q).type]); return a.find(q => VAL[c.get(q).type] <= v || !c.attackers(s, foe).length) || null; };   // a trade counts, a bad one does not
+  for (const t of attacksFrom(ch, sq)) {
+    const v = VAL[t.type]; if (t.type === 'k' || v < 3 || v < (best?.v || 0) || taker(ch, t.sq, v) == null) continue; const all = ch.moves({ square: t.sq, verbose: true }), runs = []; let out = false;
+    for (const m of all) { if (/[+#]/.test(m.san) || (m.captured ? VAL[m.captured] : 0) > v) { out = true; break; } ch.move(m); const by = taker(ch, m.to, v); ch.undo(); if (!by) { out = true; break; } if (!m.captured) runs.push({ sq: m.to, by }); }
+    if (!out && runs.length) { const [x, y] = sqC(t.sq), d = q => { const c = sqC(q.sq); return hypot(c[0] - x, c[1] - y); }; best = { sq: t.sq, v, runs: runs.sort((p, q) => d(p) - d(q)) }; }
+  }
+  return best;
+}
 /* Squares round a checked king that it cannot use, clockwise, each with the piece that guards it */
 function closedSquares(fen, king, by) {
   const c = new Chess(fen), x = FILES.indexOf(king[0]), y = +king[1] - 1, me = by === 'w' ? 'b' : 'w', legal = new Set(c.moves({ square: king, verbose: true }).map(m => m.to)); c.remove(king);
@@ -3842,7 +3858,7 @@ function readPgn(text, line) {
       i, san: m.san, color: m.color, from: m.from, to: m.to, type: m.piece, captured: m.captured || null, promo: m.promotion || null,
       ep: m.flags.includes('e'), castle: m.flags.includes('k') ? 'k' : m.flags.includes('q') ? 'q' : null, before: m.before, after: m.after,
       check: chk, mate: a.isCheckmate(), king, src: chk ? a.attackers(king, m.color) : [], ...(a.isCheckmate() ? wallsOf(a, king, a.attackers(king, m.color)) : null), closed: chk ? closedSquares(m.after, king, m.color) : [], flight: nx && nx.piece === 'k' ? nx.to : null, exits: chk ? a.moves({ square: king }).length : 0, exitSq: chk ? a.moves({ square: king, verbose: true }).map(q => q.to) : [],
-      fork: findFork(a, m.to), pin: findPin(a, m.to), offer: (nx?.captured ? VAL[nx.captured] : 0) - gain - (nn?.captured ? VAL[nn.captured] : 0), sac: m.piece !== 'p' && lost - gain - back >= 2 ? lost - gain : 0, sacType: m.promotion || m.piece
+      fork: findFork(a, m.to), pin: findPin(a, m.to), trap: findTrap(a, m.to), swap: !!m.captured && VAL[m.captured] >= 3 && [h[i - 1], nx].some(q => q && q.captured && q.to === m.to && VAL[q.captured] === VAL[m.captured]), offer: (nx?.captured ? VAL[nx.captured] : 0) - gain - (nn?.captured ? VAL[nn.captured] : 0), sac: m.piece !== 'p' && lost - gain - back >= 2 ? lost - gain : 0, sacType: m.promotion || m.piece
     };
   });
   const end = src.match(/(1-0|0-1|1\/2-1\/2)\s*$/)?.[1] || heads.Result;
@@ -3873,7 +3889,8 @@ function suggestCards(g, a, b, marks, threats) {
   const chase = all.length >= 4 && hypot(k1[0] - k0[0], k1[1] - k0[1]) >= 4, ring = [...checks].reverse().find(p => p.exits === 1 && p.closed.length >= 4);
   if (chase) checks.forEach(p => { cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
   all.forEach(p => { if (p.src.length > 1 && cards[p.i] !== 'launch' && !chase) cards[p.i] = 'double'; });
-  s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
+  s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !p.swap && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
+  if (marks) s.filter(p => p.color === hero && p.trap && p.type !== 'k' && ['!', '!!'].includes(marks[p.i]) && (!cards[p.i] || cards[p.i] === 'fork' || cards[p.i] === 'pin')).forEach(p => { cards[p.i] = 'trap'; });   // only when the trap is the point of the move
   if (threats) s.filter(p => p.color === hero && threats[p.i] && (!cards[p.i] || cards[p.i] === 'fork' || cards[p.i] === 'pin')).slice(-3).forEach(p => { cards[p.i] = 'threat'; });
   const near = threats && s.filter(p => p.color !== hero && threats[p.i]?.length > 1 && threats[p.i].some(q => q.from === p.to) && !cards[p.i] && p.i < b).at(-1); if (near) cards[near.i] = 'threat';   // the last move of the other side that sets up a mate
   const slip = marks ? s.filter(p => p.color !== hero && marks[p.i] === '??' && p.i > a && p.i < b).at(-1)?.i : blunderOf(g); if (slip != null && slip > a && slip < b && (!cards[slip] || cards[slip] === 'fork' || cards[slip] === 'pin')) cards[slip] = 'blunder';
@@ -3902,6 +3919,7 @@ const CARD = {
   reveal: { n: '공개 메이트', d: '비켜서면 뒤에서 광선이 관통' }, mate: { n: '메이트', d: '숨 멈춤 뒤 마지막 한 방, 킹 기절' },
   smother: { n: '스머더드 메이트', d: '자기 기물이 벽처럼 조여 오고 나이트가 뛰어넘어 끝내기' },
   blunder: { n: '블런더', d: '노래가 먹먹해지고 색이 빠지며 킹이 숨을 멈추기' },
+  trap: { n: '갇힘', d: '공격받은 기물이 도망갈 칸마다 막히기' },
   promo: { n: '승격', d: '폰이 빛 속에서 변신. 퀸이 아니면 퀸인 척 속이기' },
   grab: { n: '사냥', d: '얼어붙은 큰 기물을 한 방에 잡기' },
   double: { n: '더블 체크', d: '한 기물이 쏘고, 뒤에 숨은 기물이 이어서 쏘기' },
@@ -3911,10 +3929,14 @@ const CARD = {
 const defaultBeats = (p, card, first, hero, prevCard, tries = 2, op = null, rise = 3) => {
   let b = p.color === hero ? 1.5 : 2.5;
   if (prevCard === 'fork' || prevCard === 'pin') b += 2; if (prevCard === 'threat') b += 1;
-  if (prevCard === 'flee') b = max(b, 1.5 + .5 * tries); if (prevCard === 'ring') b = max(b, 3); if (prevCard === 'double') b = max(b, 3.5); if (led(card)) b = max(b, card === 'smother' ? 5 : 3.5); if (prevCard === 'blunder') b = max(b, led(card) ? card === 'smother' ? 5 : 4 : 2);
+  if (prevCard === 'trap') b = max(b, tries); if (prevCard === 'flee') b = max(b, 1.5 + .5 * tries); if (prevCard === 'ring') b = max(b, 3); if (prevCard === 'double') b = max(b, 3.5); if (led(card)) b = max(b, card === 'smother' ? 5 : 3.5); if (prevCard === 'blunder') b = max(b, led(card) ? card === 'smother' ? 5 : 4 : 2);
   if (first) b = op.any ? openBeats(op, card, rise) : air(card) ? 8 : 4; else if (air(card)) b += rise + 1;
   return b;
 };
+/* Beats a resignation keeps before the moves run on: about 2.7 seconds at any tempo */
+const flagGap = beat => clamp(Math.round(2.75 / beat), 5, 7);
+/* A trapped piece tries up to three squares, one a beat, and then its own square is hit */
+const TRAP = { look: 2, most: 3 }, trapRuns = m => m.trap ? m.trap.runs.slice(0, TRAP.most) : [], trapGap = m => TRAP.look + trapRuns(m).length + 2;
 /* Two arrows at one square end side by side, each on its own side */
 function spreadTips(q) {
   q.forEach(v => { v.tip = v.b; }); if (q.length < 2 || q[0].b + '' !== q[1].b + '') return q; const [u, v] = q.map(o => { const x = o.b[0] - o.a[0], y = o.b[1] - o.a[1], n = hypot(x, y); return [x / n, y / n]; }), c = u[0] * v[1] - u[1] * v[0]; if (u[0] * v[0] + u[1] * v[1] < .3) return q;
@@ -3938,8 +3960,8 @@ function buildScene(g, S) {
   let T = 0, prevCard = null, prevTries = 2, before1 = null; const L = [];
   for (let i = a; i <= b; i++) {
     const m = g.plies[i], o = S.moves[i] || {}, card = o.card || 'move';
-    const gap = i === g.real && i > a && resigned(g) ? 7 : .5, beats = i === a ? hit0 / beat : max(air(card) ? riseOf(m, o) + 1.5 : .5, gap, o.beats ?? defaultBeats(m, card, false, hero, prevCard, prevTries, null, riseOf(m, o)));
-    T += beats * beat; before1 = prevCard; prevCard = card; prevTries = o.tries ?? 2;
+    const gap = i === g.real && i > a && resigned(g) ? flagGap(beat) : .5, beats = i === a ? hit0 / beat : max(air(card) ? riseOf(m, o) + 1.5 : .5, gap, o.beats ?? defaultBeats(m, card, false, hero, prevCard, prevTries, null, riseOf(m, o)));
+    T += beats * beat; before1 = prevCard; prevCard = card; prevTries = card === 'trap' ? trapGap(m) : o.tries ?? 2;
     const k = L.length, mating = card === 'reveal' || card === 'mate' || card === 'smother', closing = mating || (card === 'promo' && m.mate), at0 = L.at(-1)?.h ?? 0, capSq = m.captured ? (m.ep ? m.to[0] + m.from[1] : m.to) : null, cap = capSq ? at[capSq] : null;
     if (cap != null) { P[cap].cap = k; delete at[capSq]; }
     const pid = at[m.from]; delete at[m.from]; at[m.to] = pid;
@@ -3948,9 +3970,9 @@ function buildScene(g, S) {
     if (m.promo) P[pid].turn.push({ t: T, type: m.promo });
     if (m.castle) { const r = m.from[1], [f, t] = m.castle === 'k' ? ['h' + r, 'f' + r] : ['a' + r, 'd' + r], q = at[f]; delete at[f]; at[t] = q; P[q].moves.push({ k, a: sqC(f), b: sqC(t), h: T + beat / 4, d: dur }); }
     const pt = s => ({ sq: sqC(s), pid: at[s] });
-    const burn = q => ({ sq: sqC(q.sq), by: sqC(q.by) }), run = card === 'flee' ? tryOrder(m, o.tries ?? 2).map((q, j) => ({ ...burn(q), t: T + (1 + j * .5) * beat, run: 1 })) : [];
-    const fire = card === 'ring' ? m.closed.map((q, j) => ({ ...burn(q), t: T + (.75 + j * .155) * beat })) : closing ? m.closed.map((q, j) => ({ ...burn(q), t: T + (.8 + j * .15) * beat })) : run;
-    L.push({ fire, runs: run, tries: o.tries ?? 2, flight: m.flight && fire.length && !m.mate ? { sq: sqC(m.flight), t: fire.at(-1).t + .4 * beat } : null, lead: led(card) ? max(at0 + (card === 'grab' ? .5 : .4) * beat, T - clamp(beats - (card === 'grab' ? .5 : before1 === 'blunder' ? 2 : 1.75), 1.75, 3.5) * beat) : null, grab: card === 'grab' && cap != null, strike: m.check && card === 'move' ? m.src.map(sqC) : null, dbl: card === 'double' && m.src.length > 1 ? [...m.src].sort((p, q) => (q === m.to) - (p === m.to)).map(pt) : null, kind: card === 'alien' ? 'a' : card === 'promo' ? 'p' : air(card) ? (STYLE[m.sacType] ? m.sacType : 'q') : null, form: card === 'alien' ? 'q' : STYLE[m.sacType] ? m.sacType : 'q', trick: card === 'promo' && under(m), call: T - callTime(m.sacType), style: card === 'alien' ? STYLE.a : styleOf(m), fall: m.mate ? (closing ? [2.1 * beat, 3 * beat] : [1.5 * beat, 2.5 * beat]) : null, beams: card === 'reveal' ? revealed(m).map(sqC) : null, k, m, o, card, beats, h: T, d: dur, pid, cap, from: sqC(m.from), to: sqC(m.to), check: m.check ? sqC(m.king) : null, src: m.src.map(sqC), kingPid: K[m.color === 'w' ? 'b' : 'w'],
+    const burn = q => ({ sq: sqC(q.sq), by: sqC(q.by) }), run = card === 'flee' ? tryOrder(m, o.tries ?? 2).map((q, j) => ({ ...burn(q), t: T + (1 + j * .5) * beat, run: 1 })) : [], caught = card === 'trap' && m.trap ? { pid: at[m.trap.sq], sq: sqC(m.trap.sq), runs: trapRuns(m).map((q, j) => ({ ...burn(q), t: T + (TRAP.look + j) * beat })), end: T + (TRAP.look + trapRuns(m).length) * beat } : null;
+    const fire = card === 'ring' ? m.closed.map((q, j) => ({ ...burn(q), t: T + (.75 + j * .155) * beat })) : closing ? m.closed.map((q, j) => ({ ...burn(q), t: T + (.8 + j * .15) * beat })) : caught ? [...caught.runs, { sq: caught.sq, by: sqC(m.to), t: caught.end }] : run;
+    L.push({ fire, runs: run, trap: caught, tries: o.tries ?? 2, flight: m.flight && m.check && fire.length && !m.mate ? { sq: sqC(m.flight), t: fire.at(-1).t + .4 * beat } : null, lead: led(card) ? max(at0 + (card === 'grab' ? .5 : .4) * beat, T - clamp(beats - (card === 'grab' ? .5 : before1 === 'blunder' ? 2 : 1.75), 1.75, 3.5) * beat) : null, grab: card === 'grab' && cap != null, strike: m.check && card === 'move' ? m.src.map(sqC) : null, dbl: card === 'double' && m.src.length > 1 ? [...m.src].sort((p, q) => (q === m.to) - (p === m.to)).map(pt) : null, kind: card === 'alien' ? 'a' : card === 'promo' ? 'p' : air(card) ? (STYLE[m.sacType] ? m.sacType : 'q') : null, form: card === 'alien' ? 'q' : STYLE[m.sacType] ? m.sacType : 'q', trick: card === 'promo' && under(m), call: T - callTime(m.sacType), style: card === 'alien' ? STYLE.a : styleOf(m), fall: m.mate ? (closing ? [2.1 * beat, 3 * beat] : [1.5 * beat, 2.5 * beat]) : null, beams: card === 'reveal' ? revealed(m).map(sqC) : null, k, m, o, card, beats, h: T, d: dur, pid, cap, from: sqC(m.from), to: sqC(m.to), check: m.check ? sqC(m.king) : null, src: m.src.map(sqC), kingPid: K[m.color === 'w' ? 'b' : 'w'],
       threat: card === 'threat' && S.threats?.[i] ? spreadTips(S.threats[i].map((q, j) => ({ a: sqC(q.from), b: sqC(q.to), pid: at[q.to], t: T + (.12 + j * .5) * beat }))) : null,
       fork: card === 'fork' && m.fork ? m.fork.map(pt) : null, pin: card === 'pin' && m.pin ? { a: pt(m.pin.pinned), b: pt(m.pin.behind) } : null,
       rise: air(card) ? riseOf(m, o) * beat : 0, eve: (i === a && op.any ? CALM : 1.5) * beat, height: o.height ?? (card === 'promo' ? 1.45 : styleOf(m).height), col: card === 'alien' ? 'teal' : o.color || (card === 'promo' ? 'gold' : styleOf(m).col), hit: card === 'alien' ? 'teal' : styleOf(m).hit, badge: o.badge ?? (card === 'alien' ? 'alien' : S.grades ? S.marks === 'key' && !LOUD.includes(S.grades[i]) ? '' : S.grades[i] || '' : card === 'launch' || (card === 'promo' && under(m)) ? '!!' : card === 'blunder' ? '??' : ''), walls: card === 'smother' ? m.walls.map(pt) : null, steps: card === 'smother' ? wallSteps(T, beat) : null, leap: card === 'smother' ? min(LEAP, .9 * beat) : .24, worth: VAL[m.sacType] });
@@ -3958,11 +3980,13 @@ function buildScene(g, S) {
   L.forEach((x, i) => { const nx = L[i + 1]; if (x.card === 'blunder') x.cut = nx ? nx.h : x.h + 3 * beat; x.slow = slowKnots(x, x.o.slow ?? (S.slow ? .75 : 0), beat); });
   const slip = L.findIndex(x => x.card === 'blunder'), align = L.find(x => x.m.i === S.align) || L.find(x => air(x.card)) || (slip >= 0 && L[slip + 1]) || (L.at(-1).m.mate ? L.at(-1) : L.find(x => x.card !== 'move')) || L.at(-1);
   L.forEach((x, i) => { const nx = L[i + 1]; if (x.cut) x.full = !!nx && (!!nx.kind || nx.lead != null || nx === align) && nx.beats >= 1.5; });
+  L.forEach((x, i) => { const y = L[i + 3]; if (x.cut && L[i + 1]?.m.swap && L[i + 2]?.m.swap && y && (y.kind || y.lead != null || y === align)) { x.full = false; x.mute = y.h; } });   // an even trade in between is nothing to shiver about: only the song stays low until the real answer
+  L.forEach(x => { x.brill = x.o.brill != null ? !!x.o.brill : x === align && x.badge === '!!' && !!x.kind; });
   const z = L.at(-1), end1 = resigned(g) ? L.find(x => x.m.i === g.real - 1) : null, lost = !!end1 && (end1 === z || (!z.m.mate && z.m.color === g.won)); if (lost) { z.quit = kingSq(z.m.after, g.won === 'w' ? 'b' : 'w'); z.fall = [1.6 * beat, 2.6 * beat]; } if (end1) { end1.quit = kingSq(end1.m.after, g.won === 'w' ? 'b' : 'w'); if (end1 === z) end1.fall = [1.6 * beat, 2.6 * beat]; else end1.flag = 1.6 * beat; }   // the other side resigns: its king goes down, or only shows the flag when the moves run on
   const ufo = L.find(x => x.card === 'alien') || null; if (ufo && (z.m.mate || lost) && z.m.color === ufo.m.color) z.taken = {};
-  const fin0 = T + (L.at(-1).taken ? 6.6 : L.at(-1).m.mate || lost ? 5.5 : 4) * beat, bars = S.dance || 0, ready = T + (L.at(-1).fall ? L.at(-1).fall[1] + beat : 3 * beat), party = bars ? align.h + Math.ceil((ready - align.h) / (4 * beat) - .02) * 4 * beat : 0, stop = bars ? party + bars * 4 * beat : fin0, seam = S.seam ? planSeam({ beat, align }, bars ? stop : T + (L.at(-1).taken ? 5.2 : L.at(-1).m.mate || lost ? 4.25 : 3) * beat) : null, end = seam ? seam.end : stop;
+  const fin0 = T + (L.at(-1).taken ? 6.6 : L.at(-1).m.mate || lost ? 5.5 : 4) * beat, shown = photosOf(S), bars = shown.length ? 0 : S.dance || 0, ready = T + (L.at(-1).fall ? L.at(-1).fall[1] + beat : 3 * beat), party = bars ? align.h + Math.ceil((ready - align.h) / (4 * beat) - .02) * 4 * beat : 0, stop = bars ? party + bars * 4 * beat : fin0, seam = S.seam && !shown.length ? planSeam({ beat, align }, bars ? stop : T + (L.at(-1).taken ? 5.2 : L.at(-1).m.mate || lost ? 4.25 : 3) * beat) : null, end = seam ? seam.end : stop;
   if (L.at(-1).taken) L.at(-1).taken = takeSpan(T, beat, bars ? party : seam ? seam.a : end);
-  const sc = { alien: ufo, P, L, K, op, rush, rushEnd: rush.length ? rushEnd : 0, hero, foe, beat, end, seam, stop: seam ? seam.a : end, party, bars, fin: bars ? party : seam ? seam.a : fin0, align, S, songAt: S.drop - align.h };
+  const sc = { alien: ufo, P, L, K, op, rush, rushEnd: rush.length ? rushEnd : 0, hero, foe, beat, end, seam, stop: seam ? seam.a : end, party, bars, fin: bars ? party : seam ? seam.a : fin0, align, S, songAt: S.drop - align.h }; if (shown.length) { sc.outro = planOutro(sc, shown); sc.end = sc.stop = sc.outro.end; }
   planIdle(sc); sc.faces = { [foe]: victimFaces(sc), [hero]: heroFaces(sc) }; sc.keys = cameraKeys(sc); sc.waves = wavesOf(sc); sc.sounds = soundsOf(sc);
   if (party) planDance(sc);
   return sc;
@@ -3973,13 +3997,13 @@ function victimFaces(sc) {
   F.push({ t: -9, f: first && first.h > 2 * beat && !sc.rush.length ? 'sleep' : 'calm' });
   L.forEach(x => {
     const own = x.m.color === foe, ov = x.o.face && x.o.face !== 'auto' ? x.o.face : null;
-    if (x === first) { const w = air(x.card) ? max(.35, x.h - x.rise - (sc.op.any && !x.k ? x.eve : 3 * beat)) : max(.1, x.h - 1.5 * beat); F.push({ t: w, f: 'surprise', look: x.pid, hop: 1 }); if (air(x.card)) F.push({ t: x.h - x.rise, f: 'worry', look: x.pid }); }
+    if (x === first) { const w = x.trap ? max(.35, x.h - x.rise - .5 * beat) : air(x.card) ? max(.35, x.h - x.rise - (sc.op.any && !x.k ? x.eve : 3 * beat)) : max(.1, x.h - 1.5 * beat); F.push({ t: w, f: 'surprise', look: x.pid, hop: 1 }); if (air(x.card)) F.push({ t: x.h - x.rise, f: 'worry', look: x.pid }); }
     else if (air(x.card)) F.push({ t: x.h - x.rise, f: n > 2 ? 'cry' : 'worry', look: x.pid });
     let f;
     if (!own) {
       if (x.check) n++;
       f = x.m.mate ? 'fear' : x.check ? (n >= 6 ? 'blank' : 'fear') : air(x.card) || x.fork || x.pin || x.threat ? 'fear' : n >= 4 ? 'cry' : n ? 'worry' : first && x.h < first.h ? null : 'calm';
-    } else f = x.m.captured && VAL[x.m.captured] >= 5 ? 'smug' : n >= 5 ? 'cry' : n >= 2 ? 'pant' : n ? 'worry' : first && x.h < first.h ? null : 'calm';
+    } else f = x.m.swap && L.some(q => q.trap && q.k < x.k) ? 'worry' : x.m.captured && VAL[x.m.captured] >= 5 ? 'smug' : n >= 5 ? 'cry' : n >= 2 ? 'pant' : n ? 'worry' : first && x.h < first.h ? null : 'calm';
     if (!own && x.grab && !ov) { F.push({ t: x.lead, f: 'surprise', look: x.cap }, { t: x.h, f: 'cry', look: x.pid }); if (!x.m.mate) f = null; }
     if (!own && x.trick && !ov) { F.push({ t: x.call, f: 'surprise', look: x.pid }, { t: x.h, f: 'blank', look: x.pid }); if (!x.m.mate) f = null; }
     if (x.card === 'blunder' && !ov) f = 'smug';
@@ -4011,13 +4035,13 @@ function wavesOf(sc) {
   return W;
 }
 /* What answers the call as the alien badge comes up: the brilliant effect on the hit, the voice half a beat later */
-const answerFor = x => x.card === 'alien' ? ['sting'] : [];
-/* The piece is called by name when it is thrown and when it gives mate; the call ends as it lands */
-const CALLED = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }, callTime = k => SOUNDS[CALLED[k]]?.buf?.duration ?? 1.25, callFor = (card, m) => card === 'alien' && isAlien(m) ? 'gambit' : air(card) || card === 'mate' || card === 'smother' || card === 'grab' ? CALLED[m.sacType] || 'none' : 'none';
+const answerFor = x => x.card === 'alien' ? ['sting'] : x.brill ? ['sting', 'brilliant'] : [];
+/* With the calls switched on, the piece is called by name when it is thrown and when it gives mate; the call ends as it lands */
+const CALLED = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }, callTime = k => SOUNDS[CALLED[k]]?.buf?.duration ?? 1.25, callFor = (card, m) => card === 'alien' && isAlien(m) ? 'gambit' : !st.calls ? 'none' : air(card) || card === 'mate' || card === 'smother' || card === 'grab' ? CALLED[m.sacType] || 'none' : 'none';
 function soundsOf(sc) {
   const out = [], after = x => sc.alien && x.k > sc.alien.k && isAlien(sc.alien.m);   // the Alien Gambit has one voice; later scenes only get the !! sound
   sc.L.forEach(x => {
-    const id0 = x.o.sound ?? 'auto', ids = id0 === 'auto' ? after(x) ? [x.badge === '!!' && x.kind ? 'sting' : 'none'] : [callFor(x.card, x.m), ...answerFor(x)] : [id0];
+    const id0 = x.o.sound ?? 'auto', ids = id0 === 'auto' ? after(x) ? [x.badge === '!!' && x.kind ? 'sting' : 'none', ...(x.brill ? ['brilliant'] : [])] : [callFor(x.card, x.m), ...answerFor(x)] : [id0];
     ids.forEach(id => { const b = SOUNDS[id]?.buf; if (id === 'none' || !SOUNDS[id]) return;
       const d = b ? b.duration : 1.4, at = SOUNDS[id].hit ? x.h + (id0 === 'auto' && id === 'brilliant' ? sc.beat / 2 : 0) : air(x.card) || ((x.card === 'mate' || x.walls || x.grab) && BUILT_IN.includes(id)) ? x.h - d : x.h;
       out.push({ id, k: x.k, t: at + (x.o.soundShift || 0) / 1000, d }); });
@@ -4043,9 +4067,9 @@ function cameraKeys(sc) {
     if (run) { const near5 = L.slice(max(0, i - 1), i + 3).filter(q => q === x || swift(q)).map(q => q.to), f = frame(near5, 9); set.splice(0, 3, lerp(f[0], 4, .35), f[1], max(9, f[2])); }
     const hug = run ? .12 : x.beams || x.threat || afar ? 0 : x.check ? .28 : .55, tight = x.beams ? set : x.dbl ? frame([x.to, x.check], 4.9) : fit(lerp(set[0], v(x.to)[0], hug), lerp(set[1], v(x.to)[1] - .2, hug), max(4.4, set[2] * (run || afar ? .95 : x.check ? .9 : .8)));
     if (air(x.card)) {
-      const wait = x.kind === 'b' || x.kind === 'n', n = hypot(x.to[0] - x.from[0], x.to[1] - x.from[1]) || 1, room = [x.from[0] - (x.to[0] - x.from[0]) / n * .9, x.from[1] - (x.to[1] - x.from[1]) / n * .5], pre = x.kind === 'a' ? frame([x.from, x.to, ...(near ? [kg] : [])], 7.4) : frame([x.from, x.to, ...(wait ? [room] : []), ...(near && !wait ? [kg] : [])], x.kind === 'p' ? 5.2 : 5.8), r0 = x.h - x.rise; if (wait) { const rx = v(room)[0]; pre[0] += rx > 7.6 ? rx - 7.2 : rx < .4 ? rx - .8 : 0; }   // the run-up may leave the board
+      const wait = x.kind === 'b' || x.kind === 'n', n = hypot(x.to[0] - x.from[0], x.to[1] - x.from[1]) || 1, room = [x.from[0] - (x.to[0] - x.from[0]) / n * .9, x.from[1] - (x.to[1] - x.from[1]) / n * .5], pre = x.trap ? frame([x.from, x.to, x.trap.sq, room, [x.from[0] + (x.from[0] > x.trap.sq[0] ? .9 : -.9), x.from[1]]], 6.4) : x.kind === 'a' ? frame([x.from, x.to, ...(near ? [kg] : [])], 7.4) : frame([x.from, x.to, ...(wait ? [room] : []), ...(near && !wait ? [kg] : [])], x.kind === 'p' ? 5.2 : 5.8), r0 = x.h - x.rise; if (x.trap && L[i - 1] && r0 - 1.2 * beat - L[i - 1].h > 1.1 * beat) add(r0 - 1.05 * beat, frame([x.trap.sq, ...x.trap.runs.map(r => r.sq)], 5), 20, -2, 'io'); if (wait) { const rx = v(room)[0]; pre[0] += rx > 7.6 ? rx - 7.2 : rx < .4 ? rx - .8 : 0; }   // the run-up may leave the board
       if (i === 0 && !sc.op.any) add(max(.5, r0 - 4 * beat), fit(4.2, 4.2, 12.2), 12, -3, 'io');
-      add(sc.op.any && !i ? r0 - .1 * beat : max(.9, r0 - 1.2 * beat), pre, 18, 2, 'io'); add(r0, [pre[0], pre[1], pre[2] * .95], 20, -2, 'io');
+      add(x.trap ? r0 - .15 * beat : sc.op.any && !i ? r0 - .1 * beat : max(.9, r0 - 1.2 * beat), pre, 18, 2, 'io'); add(r0, [pre[0], pre[1], pre[2] * .95], 20, -2, 'io');
       if (wait) add(x.h - (x.kind === 'n' ? x.rise / 3 : .22), [pre[0], pre[1], pre[2] * .94], 21, -4, 'io'); else add(x.h - .2, fit(lerp(pre[0], v(x.to)[0], .5), v(x.to)[1] - .1, max(4.9, pre[2] * .82)), 23, -5, 'io');
     } else if (x.lead != null) {                                       // hold the breath on the king, then the blow
       if (x.grab) { add(max(ks.at(-1).t + .12, x.lead + .28), frame([x.to], 4.3), 22, 3, 'out'); if (x.h - .9 > x.lead + .4) add(x.h - .9, frame([x.to], 4), 23, 1, 'io'); }
@@ -4056,6 +4080,9 @@ function cameraKeys(sc) {
     if (x.card === 'flee' || x.card === 'ring') add(x.h + 1.0 * beat, frame([kg, ...x.fire.map(q => q.sq)], 5), 21, sgn * 1.5, 'io');
     if (x.cut && x.full) {                                             // one move of the camera: back to show the walls, or in on the king
       const n = L[i + 1], end = min(x.h + (n.kind ? 1.5 : DAZE) * beat, n.kind ? n.h - n.rise - 2 * beat : n.lead ?? n.h - n.d - .14); if (n.walls) add(x.h + 2.3 * beat, frame([kg], 7.2), 20, 0, 'io'); else add(max(x.h + 1.1 * beat, end), frame([kg, x.to], n.kind ? 4.9 : 4.4), 21, 0, 'io'); cur = set; return;
+    }
+    if (x.trap) {                                                      // the whole line to the trapped piece, then in on it as the squares go
+      const q = frame([x.to, x.trap.sq, ...x.trap.runs.map(r => r.sq)], 6.4), n = L[i + 1], near1 = frame([x.trap.sq, ...x.trap.runs.map(r => r.sq)], 4.8), far = fit(lerp(q[0], near1[0], .22), lerp(q[1], near1[1], .3), q[2] * .94), z1 = n ? max(x.trap.end + .6 * beat, n.h - n.d - .14 - (n.rise || 0)) : sc.fin + .05; add(x.h + 1.2 * beat, q, 20, -sgn, 'io'); add(x.trap.end - .12, [lerp(q[0], far[0], .5), lerp(q[1], far[1], .5), lerp(q[2], far[2], .5)], 21, sgn, 'io'); add(x.trap.end, far, 23, sgn * 3, 'in'); add(z1, [far[0], far[1], far[2] * .95], 22, -sgn, 'io'); cur = far; return;
     }
     if (x.flag) { const q = frame([x.quit, x.to], 5.2), n = L[i + 1]; add(x.h + x.flag + .2 * beat, [q[0], q[1], q[2] * 1.12], 20, -2, 'io'); add(max(x.h + x.flag + 1.2 * beat, n.h - n.d - .14), fit(q[0], q[1], q[2] * .84), 23, 3, 'io'); cur = q; return; }
     const nx = L[i + 1], hold = nx ? (nx.lead != null ? nx.lead : nx.h - nx.d - .14 - (nx.rise || 0)) : sc.fin - (sc.party ? 1.25 * beat : 0); if (hold > x.h + 1.1 * beat) { const s2 = x.card === 'flee' || x.card === 'ring' ? frame([kg, ...x.fire.map(q => q.sq)], 4.9) : x.idle ? x.idle.kind === 'think' ? frame([kg, ...x.idle.list], 4.4) : frame([kg, nx.from, nx.to], 5) : [set[0], set[1], set[2] * .97]; if (x.dbl) add(min(hold - .3, x.h + DOUBLE.end * beat), [set[0], set[1], set[2] * .97], 20, 1, 'io'); if (x.idle && x.idle.from + .7 * beat < hold - .3) add(x.idle.from + .7 * beat, s2, 21, sgn, 'io'); add(hold, x.idle ? fit(s2[0], s2[1], s2[2] * .93) : s2, 21, -sgn, 'io'); } cur = set;
@@ -4178,8 +4205,8 @@ function longStart(g, start) {
 function thinCards(g, a, b, hero, cards, marks) {
   const all = g.plies.slice(a, b + 1), s = all.filter(p => !p.more), n = s.length, keep = {}, z = s.at(-1); if (all.length < LONG) return cards; all.forEach(p => { if (p.more && cards[p.i]) keep[p.i] = cards[p.i]; });
   const soft = c => c === 'fork' || c === 'pin' || c === 'threat' || c === 'flee', bad = { '?!': -1, '?': -4, '??': -6 };
-  const worth = p => p.type === 'k' || p.color !== hero ? 0 : (marks?.[p.i] === '!!' ? 6 : marks?.[p.i] === '!' ? 1.5 : bad[marks?.[p.i]] || 0) + (p.sac >= 2 ? 2 + p.sac : gives(p) && p.offer >= 5 ? 4 : 0) + (p.captured === 'q' ? 4 : p.captured === 'r' && p.check ? 3.5 : p.captured && p.check ? 1 : 0) + (p.src.length > 1 ? 3 : 0) + (cards[p.i] === 'ring' ? 1.5 : 0) + (p.promo ? 4 : 0);
-  const scene = p => p.mate || p.promo || cards[p.i] === 'alien' ? cards[p.i] : p.sac >= 2 || marks?.[p.i] === '!!' ? 'launch' : p.captured === 'q' || (p.captured === 'r' && p.check) ? 'grab' : p.src.length > 1 ? 'double' : cards[p.i] === 'ring' ? 'ring' : 'launch', far = (p, d) => Object.keys(keep).every(i => abs(i - p.i) >= d);
+  const worth = p => p.type === 'k' || p.color !== hero ? 0 : (marks?.[p.i] === '!!' ? 6 : marks?.[p.i] === '!' ? 1.5 : bad[marks?.[p.i]] || 0) + (p.sac >= 2 ? 2 + p.sac : gives(p) && p.offer >= 5 ? 4 : 0) + (cards[p.i] === 'trap' ? 2.5 : 0) + (p.captured === 'q' && !p.swap ? 4 : p.captured === 'r' && p.check ? 3.5 : p.captured && p.check ? 1 : 0) + (p.src.length > 1 ? 3 : 0) + (cards[p.i] === 'ring' ? 1.5 : 0) + (p.promo ? 4 : 0);
+  const scene = p => p.mate || p.promo || cards[p.i] === 'alien' ? cards[p.i] : p.sac >= 2 || marks?.[p.i] === '!!' ? 'launch' : cards[p.i] === 'trap' ? 'trap' : (p.captured === 'q' && !p.swap) || (p.captured === 'r' && p.check) ? 'grab' : p.src.length > 1 ? 'double' : cards[p.i] === 'ring' ? 'ring' : 'launch', far = (p, d) => Object.keys(keep).every(i => abs(i - p.i) >= d);
   s.forEach(p => { if (p.mate || cards[p.i] === 'alien' || (p.promo && p.color === hero)) keep[p.i] = cards[p.i]; });
   if (z === all.at(-1) && z.color === hero && z.type !== 'k' && !z.mate && !keep[z.i] && (z.captured || z.check || z.sac >= 2 || marks?.[z.i] === '!!')) keep[z.i] = scene(z);   // a quiet last move is no scene
   if (!keep[a] && s[0].color === hero && (worth(s[0]) >= 3 || gives(s[0]))) keep[a] = scene(s[0]);
@@ -4188,7 +4215,7 @@ function thinCards(g, a, b, hero, cards, marks) {
     const at = [a, ...Object.keys(keep).map(Number).filter(i => i <= z.i), z.i].sort((x, y) => x - y), gaps = at.slice(1).map((v, i) => [at[i], v]).filter(([x, y]) => y - x >= 8).sort((x, y) => y[1] - y[0] - x[1] + x[0]); let p = null;
     for (const [x, y] of gaps) { p = s.filter(p => p.color === hero && p.i >= x + 3 && p.i <= y - 3 && soft(cards[p.i])).sort((p, q) => abs(p.i - (x + y) / 2) - abs(q.i - (x + y) / 2))[0]; if (p) break; } if (!p) break; keep[p.i] = cards[p.i];
   }
-  s.forEach(p => { if (cards[p.i] === 'blunder' && !keep[p.i] && keep[p.i + 1] && !soft(keep[p.i + 1])) keep[p.i] = 'blunder'; }); return keep;   // the song only goes under water when the answer is a scene
+  s.forEach(p => { const q = g.plies[p.i + 1]?.swap && g.plies[p.i + 2]?.swap ? p.i + 3 : p.i + 1; if (cards[p.i] === 'blunder' && !keep[p.i] && keep[q] && !soft(keep[q])) keep[p.i] = 'blunder'; }); return keep;   // the song only goes under water when the answer is a scene
 }
 /* How loud the song is at a second, 0 to 1, and how much louder it gets there than it was */
 const loudAt = (info, t0, t1) => { const v = info.level; if (!v) return 1; let s = 0, n = 0; for (let i = max(0, floor(t0 * 4 + .5)); i < t1 * 4 && i < v.length; i++) { s += v[i]; n++; } return n ? s / n : 0; };
@@ -4200,7 +4227,7 @@ function pace() {
   const loud = [], lift = [], ref = max(.05, loudAt(info, at(0), at(16 * Q))); for (let p = 0; p <= N; p++) { loud[p] = clamp(loudAt(info, at(p), at(p + 2 * Q)) / ref); lift[p] = 0; if (p && p % (4 * Q) === 0) lift[p] = info.level ? clamp((loudAt(info, at(p), at(p + 8 * Q)) - loudAt(info, at(p - 8 * Q), at(p - Q / 2))) / ref * 2.2) : info.drops.some(d => abs(d - at(p)) < B * .3) ? 1 : 0; }
   const soft = x => x.card === 'fork' || x.card === 'pin' || x.card === 'threat' || x.card === 'blunder', big = x => !soft(x) && x.card !== 'move' && x.card !== 'flee', z = g.at(-1), mk = x => sc.S.grades?.[x.m.i];
   const want = x => {                                                // [least, best, most] beats since the move before
-    const p = L[x.k - 1], pp = L[x.k - 2]; if (set(x) != null) return [set(x), set(x), set(x)]; let w = [1, 1, 2]; if (p.flag) return [7, 7, 10];
+    const p = L[x.k - 1], pp = L[x.k - 2]; if (set(x) != null) return [set(x), set(x), set(x)]; let w = [1, 1, 2]; if (p.flag) { const n = flagGap(B); return [n, n, n + 3]; } if (p.card === 'trap') { const n = trapGap(p.m); return [n, n, n + 2]; }
     if (p.card === 'alien' || p.card === 'grab') w = [2, 2, 3]; else if (p.card === 'flee') { const b = max(2, 1.5 + .5 * p.tries); w = [b, b, b + 1.5]; } else if (p.card === 'ring') w = [3, 3, 4]; else if (p.card === 'double') w = [2.5, 3, 4]; else if (p.card === 'pin' || p.card === 'fork') w = [2, 3, 3]; else if (p.card === 'threat') w = [2, 2, 3]; else if (big(p)) w = [1, 2, 3];
     else if (p.card === 'blunder') w = [1, 2, 2]; else if (p.check) w = mk(p) === '!' || mk(p) === '!!' ? [1, 2, 3] : [1, 1, 2]; else if (pp && big(pp)) w = [1, 1.5, 3]; else if (soft(x)) w = [1, 2, 3];
     if (air(x.card)) { const r = x.rise / B + 1.5; w = [r, max(r, w[1]), r + 3.5]; } else if (x.lead != null || x.card === 'mate') { const r = x.card === 'smother' ? 5 : p.card === 'blunder' ? 4 : 3.5; w = [max(r, w[0]), r + .5, r + 3]; } return w;
@@ -4291,7 +4318,7 @@ const STYLE = {
   b: { rise: 2, height: .9, drop: .2, col: 'teal', hit: 'blue', shake: 1.6, shape: 'diag' },
   n: { rise: 3, height: 1.3, drop: .17, col: 'pink', hit: 'pink', shake: 2, shape: 'jump' }
 };
-const air = card => card === 'launch' || card === 'promo' || card === 'alien';             // both hang in the air and land on the beat
+const air = card => card === 'launch' || card === 'trap' || card === 'promo' || card === 'alien';             // all hang in the air and land on the beat
 const led = card => card === 'reveal' || card === 'mate' || card === 'smother' || card === 'grab';   // the light goes out first, then the blow
 const under = m => !!m.promo && m.promo !== 'q';
 const styleOf = m => STYLE[m.sacType] || STYLE.q, riseOf = (m, o) => o?.rise ?? (o?.card === 'alien' ? STYLE.a.rise : o?.card === 'promo' ? under(m) ? 4 : 3 : styleOf(m).rise);
@@ -4344,7 +4371,7 @@ const LANE = { all: () => true, cross: (x, y) => min(abs(x), abs(y)) < .5, diag:
 function planIdle(sc) {
   const { L, beat } = sc;
   L.forEach((x, i) => {
-    const nx = L[i + 1]; x.idle = null; if (!nx || nx.kind || nx.lead != null || x.runs.length || x.card === 'ring' || x.card === 'blunder' || x.threat) return;
+    const nx = L[i + 1]; x.idle = null; if (!nx || nx.kind || nx.lead != null || x.runs.length || x.card === 'ring' || x.card === 'blunder' || x.threat || x.trap) return;
     const from = x.h + (x.dbl ? DOUBLE.end : 1.1) * beat, to = nx.h - nx.d - .12; if (to - from < .7 * beat) return;
     if (x.check && nx.pid === x.kingPid) { const go = nx.to + '', ex = x.m.exitSq.map(sqC).filter(q => q + '' !== go), n = max(1, Math.round((to - from) / beat)), list = []; for (let k = n - 1; k >= 0; k--) list.push(k === 0 || !ex.length ? nx.to : ex[(k - 1) % ex.length]); x.idle = { kind: 'think', pid: nx.pid, from, to, step: (to - from) / n, list }; }
     else x.idle = { kind: 'stir', pid: nx.pid, from, to };
@@ -4364,7 +4391,7 @@ function doubleLook(sc, now, t) { if (!now || !now.dbl) return null; const w = (
 /* ---------- 2e. Moments: slow motion before the drop, the closing walls, the blunder, and the way back to the first frame ---------- */
 /* Slow motion. The clock of the picture nearly stops while the piece hangs, then catches up exactly on the hit. The song keeps its own time. */
 function slowKnots(x, beats, beat) {                                 // [real, shown] seconds, counted from the hit
-  if (x.card !== 'launch' || !beats) return null;
+  if ((x.card !== 'launch' && x.card !== 'trap') || !beats) return null;
   if (x.kind === 'n') { const R = x.rise / 3, g = min(beats * beat, .5 * R); return [[-R, -R], [-.28 * R - g, -.5 * R - .035], [-.28 * R, -.5 * R + .035], [0, 0]]; }   // upside down, halfway through the somersault
   const f = x.style.drop + .02, g = min(beats * beat, .4 * x.rise); return [[-x.rise, -x.rise], [-f - g, -f - .07], [-f, -f], [0, 0]];
 }
@@ -4404,9 +4431,10 @@ function drawWalls(sc, x, t, P3, c, G, front) {                      // a frame 
 }
 /* Blunder: nothing stops. The song sinks under water, colour drains away from the square, and the king holds its breath until the answer lands. */
 /* full: only when a staged blow or the drop answers it; otherwise just the mark and the face, at normal speed */
-const DAZE = 2, blunderNow = (sc, t) => sc.L.find(x => x.cut && t >= x.h && t < x.cut) || null, dazed = (sc, t) => sc.L.some(x => x.cut && x.full && t >= x.h && t < x.cut);
+const DAZE = 2, blunderNow = (sc, t) => sc.L.find(x => x.cut && x.mute == null && t >= x.h && t < x.cut) || null, dazed = (sc, t) => sc.L.some(x => sunk(x) && t >= x.h && t < sunk(x));
 const drained = (x, nx, t) => nx?.kind ? 1 - clamp((t - nx.h + nx.rise) / .5) : 1;   // a thrown piece brings the colour back as it rises
-const muffle = (x, beat) => ({ hz: [[x.h, 2e4], [x.h + .4 * beat, 750], [x.h + DAZE * beat, 420], [x.cut - .012, 300], [x.cut, 2e4]], vol: [[x.h, 1], [x.h + .4 * beat, .95], [x.h + DAZE * beat, .72], [x.cut - .012, .6], [x.cut, 1]] });
+const sunk = x => x.mute ?? (x.cut && x.full ? x.cut : 0);           // until when the song stays under water
+const muffle = (x, beat, to = sunk(x)) => ({ hz: [[x.h, 2e4], [x.h + .4 * beat, 750], [x.h + DAZE * beat, 420], [to - .012, 300], [to, 2e4]], vol: [[x.h, 1], [x.h + .4 * beat, .95], [x.h + DAZE * beat, .72], [to - .012, .6], [to, 1]] });
 function follow(param, pts, t, when, log) {                          // write a curve into an audio parameter, also when playback starts in the middle of it
   const i = pts.findLastIndex(p => p[0] <= t); if (i === pts.length - 1) return; if (i >= 0) { const [a, v] = pts[i], [b, w] = pts[i + 1], u = (t - a) / max(1e-6, b - a); param.setValueAtTime(log ? v * (w / v) ** u : lerp(v, w, u), when(t)); } else param.setValueAtTime(pts[0][1], when(pts[0][0]));
   for (let j = i + 1; j < pts.length; j++) if (j) log ? param.exponentialRampToValueAtTime(pts[j][1], when(pts[j][0])) : param.linearRampToValueAtTime(pts[j][1], when(pts[j][0]));
@@ -4552,6 +4580,9 @@ function pieceBase(sc, p, t) {
     if (w >= 0) { if (v > .85) return null; if (v < 0) return { p, type, x: x + .05 * sin(t * 160), y, z: 0, rot: 6 * sin(t * 120), sq: 2.6, al: 1, act: 1, gs: 1.08, white: .8 }; const s = c.k % 2 ? -1 : 1; return { p, type, x: x + s * 1.1 * v, y: y - .5 * v * (sc.S.side === 'b' ? -1 : 1), z: min(2.6, 5.5 * v), rot: 520 * v * s, sq: 0, al: clamp((.85 - v) / .25), act: 1, gs: 1.05 + 4.2 * v ** 1.3, white: .5 * exp(-8 * v) }; }
     if (t > c.lead) { const u = clamp((t - c.lead) / .15), k = clamp((t - c.lead) / (c.h - c.lead)); x += (.014 + .03 * k) * u * sin(t * 104); y += .012 * u * sin(t * 91); sq += .28 * u * (1 + sin(t * 23) * .3); gs = 1 - .07 * u; white = .30 * u + .12 * k; const j = t - c.lead; if (j < .3) z += 1.5 * (j / .3) * (1 - j / .3); act = .5 * u; return { p, type, x, y, z, rot: 3 * sin(t * 61) * k, sq, al, act, gs, white }; }
   }
+  if (p.cap != null && L[p.cap].m.swap && !L[p.cap].grab && t >= L[p.cap].h) {   // traded off: it just goes
+    const c = L[p.cap], v = (t - c.h) / .34; if (v >= 1) return null; const n = hypot(c.to[0] - c.from[0], c.to[1] - c.from[1]) || 1; return { p, type, x: x + (c.to[0] - c.from[0]) / n * .75 * eout(v), y: y + (c.to[1] - c.from[1]) / n * .75 * eout(v), z: 0, rot: 0, sq: 0, al: 1 - v, act: 0, gs: 1 - .25 * v };
+  }
   if (p.cap != null && t >= L[p.cap].h) {
     const c = L[p.cap], w = t - c.h; if (w > 1.25) return null; const n = hypot(c.to[0] - c.from[0], c.to[1] - c.from[1]) || 1, side = c.k % 2 ? -1 : 1, dx = (c.to[0] - c.from[0]) / n, dy = (c.to[1] - c.from[1]) / n;
     return { p, type, x: x + (dx * 4.2 + dy * side * 1.3) * w, y: y + (dy * 4.2 - dx * side * 1.3) * w, z: 5 * w - 3.2 * w * w, rot: 540 * w * side, sq: 0, al: clamp((1.15 - w) / .3), act: 0 };
@@ -4565,6 +4596,11 @@ function pieceBase(sc, p, t) {
   for (const c of L) {
     const w = t - c.h, nx = L[c.k + 1], until = nx ? nx.h - nx.d : sc.end + 9; if (w < 0 || t > until) continue;
     if (p.id === c.kingPid && (c.check || air(c.card)) && !c.m.mate) { if (w < .32) { z += 1.9 * (w / .32) * (1 - w / .32) * (air(c.card) ? 1.6 : 1); rot -= air(c.card) ? 10 * sin(PI * w / .32) : 0; } else if (w < .9) sq += .7 * dcos(8, w - .32, 25); x += .016 * exp(-1.1 * w) * sin(t * 88); }
+    if (c.trap && p.id === c.trap.pid) {                                // it jumps, runs for every square and is thrown back
+      if (w < .34) z += 2 * (w / .34) * (1 - w / .34); x += .014 * clamp(w / .4) * sin(t * 86); act = max(act, .35 * clamp(w / .3)); const e = t - c.trap.end;
+      for (const r of c.trap.runs) { const v = t - r.t; let u; if (v > -.2 && v < 0) u = .86 * ss((v + .2) / .2); else if (v >= 0 && v < .26) u = v < .16 ? .86 * (1 - ss(v / .16)) : -.1 * sin(PI * (v - .16) / .1); else continue; x += (r.sq[0] - c.trap.sq[0]) * u; y += (r.sq[1] - c.trap.sq[1]) * u; z += v < 0 ? .9 * sin(PI * (v + .2) / .2) : .5 * sin(PI * v / .26); if (v >= 0) sq += .9 * exp(-10 * v) * cos(38 * v); }
+      if (e > 0) { x += .03 * sin(t * 97); y += .012 * sin(t * 83); sq += -.35 * (1 - exp(-8 * e)) + .8 * dcos(8, e, 26); }
+    }
     if (p.id === c.kingPid) for (const r of c.runs) {                  // runs at a closed square and is thrown back
       const v = t - r.t; let u; if (v > -.13 && v < 0) u = ((v + .13) / .13) ** 2; else if (v >= 0 && v < .24) u = v < .09 ? 1 - v / .09 : -.22 * sin(PI * (v - .09) / .15); else continue;
       x += (r.sq[0] - c.check[0]) * .5 * u; y += (r.sq[1] - c.check[1]) * .5 * u; rot += (r.sq[0] - c.check[0]) * 16 * u * (sc.S.side === 'b' ? -1 : 1); if (v >= 0) { x += .035 * exp(-9 * v) * sin(v * 150); sq += .8 * exp(-12 * v) * cos(40 * v); }
@@ -4629,11 +4665,11 @@ function drawFace(g, f, t, white) {
 }
 function dropShape(g, r, a) { g.beginPath(); g.moveTo(0, -r * 1.9); g.bezierCurveTo(r * .5, -r, r, -r * .5, r, r * .1); g.bezierCurveTo(r, r * 1.3, -r, r * 1.3, -r, r * .1); g.bezierCurveTo(-r, -r * .5, -r * .5, -r, 0, -r * 1.9); g.fillStyle = `rgba(115,204,255,${a})`; g.fill(); g.lineWidth = r * .22; g.strokeStyle = `rgba(30,64,97,${a * .9})`; g.stroke(); }
 
-function render(cv, sc, real) {
+function paint(cv, sc, real) {
   const t = warp(sc, real), hang = hanging(sc, real), home = sc.seam && t >= sc.seam.a;
   const c = cv.getContext('2d'), S = cv.width / W, set = sc.S, cam = camAt(sc, t, hang), P3 = cam.p, kk = punch(sc, t, 7), { L, beat } = sc;
   c.setTransform(S, 0, 0, S, 0, 0); G.setTransform(GW / W, 0, 0, GW / W, 0, 0); G.globalCompositeOperation = 'source-over'; G.globalAlpha = 1; G.fillStyle = '#000'; G.fillRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
-  const party = sc.party && t >= sc.party && !home, dancing = sc.party && t >= sc.party - 1.25 * beat && !(home && t > sc.seam.a + .6 * beat), dazeX = blunderNow(sc, t), gone = dazeX && dazeX.full ? dazeX : null; let cur = -1; if (!party && !home) L.forEach(x => { if (x.h <= t) cur = x.k; }); const now = L[cur], next = L[cur + 1], nl = L.find(x => air(x.card) && t > x.h - x.rise - x.eve - .02 && t < x.h), ld = L.find(x => x.lead != null && t > x.lead && t < x.h);
+  const party = sc.party && t >= sc.party && !home, dancing = sc.party && t >= sc.party - 1.25 * beat && !(home && t > sc.seam.a + .6 * beat), dazeX = blunderNow(sc, t), gone = dazeX && dazeX.full ? dazeX : null; let brill = -1, cur = -1; if (!party && !home) L.forEach(x => { if (x.h <= t) cur = x.k; }); const now = L[cur], next = L[cur + 1], nl = L.find(x => air(x.card) && t > x.h - x.rise - x.eve - .02 && t < x.h), ld = L.find(x => x.lead != null && t > x.lead && t < x.h);
   const hold = now ? clamp(((next ? next.h - next.d * .5 : sc.party ? sc.party - .3 : sc.seam ? sc.seam.a : sc.end + 9) - t) / .12) : 0;                       // effects of the last move fade as the next one starts
   // darkness: only the actors stay lit while a sacrifice hangs in the air
   let D = sc.op.any || sc.seam ? 0 : .38 * (1 - ss((t + .02) / .35)); if (nl) D = max(D, .70 * clamp((t - nl.h + nl.rise + nl.eve - (sc.op.any && !nl.k ? 0 : .3 * beat)) / (sc.op.any && !nl.k ? .06 : .22)) * clamp((nl.h - t) / .02)); if (ld) D = max(D, .74 * clamp((t - ld.lead) / .25) * clamp((ld.h - t) / .03)); if (D > .5) D += .13 * hang; if (gone) D = max(D, .62 * ss((t - gone.h - .1 * beat) / (1.1 * beat)) * (next && next.kind ? max(.55, drained(gone, next, t)) : 1)); if (!sc.seam && t > sc.end - .3) D = max(D, .5 * clamp((t - sc.end + .3) / .3));
@@ -4641,17 +4677,17 @@ function render(cv, sc, real) {
   const lc = nl ? COL[nl.col] : null; let acc = lc && t > nl.h - nl.rise - nl.eve * .8 ? lc : now && now.check ? COL.red : now && now.kind ? COL[now.hit] : now && (now.fork || now.pin || now.threat) ? COL.gold : party ? COL[HUES[floor((t - sc.party) / beat) % 3]] : [120, 150, 130], glowA = alienLight(sc, t);
   if (glowA) acc = mixc(acc, COL.teal, .75 * glowA);
   // backdrop
-  { const [X, Y] = P3(4, 4), q = c.createRadialGradient(X, Y, 0, X, Y, 1500), b0 = [7, 9, 10]; q.addColorStop(0, css(mixc(b0, mixc([77, 107, 102], acc, .45), (.42 + .22 * kk) * (1 - .62 * D)))); q.addColorStop(1, css(b0)); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = q; c.fillRect(0, 0, W, H); }
+  { const [X, Y] = P3(4, 4), q = c.createRadialGradient(X, Y, 0, X, Y, 1500), b0 = [7, 9, 10]; q.addColorStop(0, css(mixc(b0, mixc(mixc([84, 96, 100], hex(set.dark), .45), acc, .45), (.42 + .22 * kk) * (1 - .62 * D)))); q.addColorStop(1, css(b0)); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = q; c.fillRect(0, 0, W, H); }
   const poly = (g, pts, f) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = f; g.fill(); };
   const gp = pts => pts.map(p => P3(p[0], p[1])), both = (pts, col, a, ga = a) => { poly(c, pts, css(col, a)); if (ga > 0) poly(G, pts, css(col, ga)); };
   const quad = (x1, y1, x2, y2, w) => { const l = hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / l * w / 2, ny = (x2 - x1) / l * w / 2; return gp([[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]]); };
   const ring = (x, y, r, w, col, a) => { if (a <= .01) return; for (const g of [c, G]) { g.beginPath(); for (let i = 0; i <= 44; i++) { const q = P3(x + cos(i / 44 * 2 * PI) * r, y + sin(i / 44 * 2 * PI) * r); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.lineWidth = max(1, w * F / P3(x, y)[2]); g.strokeStyle = css(col, a); g.stroke(); } };
   // the pattern runs on past the board, fading into the dark, so the edge never opens onto nothing
-  for (let i = -5; i < 13; i++) for (let j = -5; j < 13; j++) { const o = max(-i, i - 7, -j, j - 7); if (o <= 0 || (i + j) & 1) continue; const a = .20 * (1 - (o - 1) / 5) ** 1.5; const q = gp([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]); if (max(q[0][0], q[1][0]) < 0 || min(q[0][0], q[1][0]) > W || max(q[0][1], q[1][1]) < 0 || min(q[2][1], q[3][1]) > H) continue; poly(c, q, css(mixc([120, 140, 124], acc, .35), a)); }
+  for (let i = -5; i < 13; i++) for (let j = -5; j < 13; j++) { const o = max(-i, i - 7, -j, j - 7); if (o <= 0 || (i + j) & 1) continue; const a = .20 * (1 - (o - 1) / 5) ** 1.5; const q = gp([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]); if (max(q[0][0], q[1][0]) < 0 || min(q[0][0], q[1][0]) > W || max(q[0][1], q[1][1]) < 0 || min(q[2][1], q[3][1]) > H) continue; poly(c, q, css(mixc(mixc([130, 138, 138], hex(set.dark), .4), acc, .35), a)); }
   // board slab
-  { const o = gp([[-.12, -.12], [8.12, -.12], [8.12, 8.12], [-.12, 8.12]]), dn = o.map(p => [p[0], p[1] + 34]); c.save(); c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 80 * S; poly(c, dn, '#0b0f0d'); c.restore(); poly(c, o, '#1a211a'); }
+  { const o = gp([[-.12, -.12], [8.12, -.12], [8.12, 8.12], [-.12, 8.12]]), dn = o.map(p => [p[0], p[1] + 34]); c.save(); c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 80 * S; poly(c, dn, '#0b0f0d'); c.restore(); poly(c, o, css(mixc([16, 18, 20], hex(set.dark), .1))); }
   // squares
-  const bright = set.bright, base = [mixc(hex(set.light), [184, 204, 178], .18), hex(set.dark)].map((q, i) => q.map(v => v * bright * (i ? .89 : 1))), tints = {};
+  const bright = set.bright, wood = hex(set.dark), base = [mixc(hex(set.light), wood, .05), wood].map((q, i) => q.map(v => v * bright * (i ? .89 : 1))), tints = {};
   const add = (q, col, a) => { if (a > 0) { const k = floor(q[0]) + ',' + floor(q[1]); (tints[k] = tints[k] || []).push([col, a]); } };
   if (now) { const w = t - now.h, la = air(now.card); add(now.from, COL.yel, .42); add(now.to, la ? COL[now.hit] : COL.yel, la ? .8 : .45); if (now.check) add(now.check, COL.red, .8 + .15 * sin(w * 16));
     if (now.fork) now.fork.forEach((q, i) => { const v = w - .1 - i * beat * .5; if (v > 0 && !(now.check && q.sq + '' === now.check + '')) add(q.sq, COL.red, (.52 + .30 * exp(-5 * v) + .22 * (floor(w / beat) % now.fork.length === i ? 1 : 0)) * hold); });
@@ -4706,6 +4742,7 @@ function render(cv, sc, real) {
   if (now) {
     const stop = min(now.h + 1.4 * beat, next ? next.h - next.d : 1e9);
     if (now.check && !now.fork && !now.strike && !now.dbl) now.src.forEach((s, i) => { if (!now.beams || !now.beams.some(b => b + '' === s + '')) arrow(s, now.check, now.h + .10 + i * .15, now.m.mate ? now.h + (now.lead != null ? .8 * beat : now.fall[1]) : now.fire.length ? min(stop, now.fire[0].t) : stop); });
+    if (now.trap) { arrow(now.to, now.trap.sq, now.h + .5 * beat, now.trap.runs[0].t - .08); arrow(now.to, now.trap.sq, now.trap.end + .35, next ? next.h - next.d * .6 : 1e9, COL.red, .1); }
     if (now.threat) now.threat.forEach(q => arrow(q.a, q.tip, q.t, next ? next.h - next.d * .6 : 1e9, COL.red, .1));
     if (now.fork) now.fork.forEach((q, i) => arrow(now.to, q.sq, now.h + .10 + i * beat * .5, next ? next.h - next.d * .6 : 1e9));
     if (now.pin) {                                                   // the ray goes through the pinned piece to what is behind it
@@ -4745,7 +4782,7 @@ function render(cv, sc, real) {
     c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
   if (D > .01) {
     c.fillStyle = `rgba(0,2,3,${D * .87})`; c.fillRect(0, 0, W, H);
-    if (nl) { const kg = pos[vk], q = pos[nl.pid]; c.globalCompositeOperation = 'lighter'; for (const [s, r, col] of [[kg, 1, [140, 191, 255]], [q, 1.35, lc]]) if (s) { const [X, Y, d] = P3(s.x, s.y), R = r * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, css(col, .42 * D)); gr.addColorStop(.45, css(col, .2 * D)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); } c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (s.p.id === vk || s.p.id === nl.pid) body(s); }); }
+    if (nl) { const kg = pos[vk], q = pos[nl.pid]; c.globalCompositeOperation = 'lighter'; for (const [s, r, col] of [[kg, 1, [140, 191, 255]], [q, 1.35, lc]]) if (s) { const [X, Y, d] = P3(s.x, s.y), R = r * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, css(col, .42 * D)); gr.addColorStop(.45, css(col, .2 * D)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); } c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (s.p.id === vk || s.p.id === nl.pid || (nl.trap && s.p.id === nl.trap.pid)) body(s); }); }
     if (dl) {                                                        // only the king and the two that attack it stay lit, joined by their rays
       const k = now.check; dl.rays.forEach((r, i) => { if (r.u < 0) return; const b = r.sq, n = hypot(k[0] - b[0], k[1] - b[1]) || 1, ux = (k[0] - b[0]) / n, uy = (k[1] - b[1]) / n, tip = lerp(.4, n - .38, clamp(r.u / .1)), a = clamp((DOUBLE.end - dl.w) / .3) * (.72 + .28 * exp(-5 * r.u)), hot = exp(-6 * r.u), A = [b[0] + ux * .35, b[1] + uy * .35], B = [b[0] + ux * tip, b[1] + uy * tip], f = (1 + .9 * hot) * (1 + .08 * sin(t * 80 + i)), col = i ? COL.red : COL.gold;
         c.globalCompositeOperation = 'lighter'; stroke(G, A, B, .38 * f, col, .85 * a); stroke(c, A, B, .29 * f, col, .5 * a); c.globalCompositeOperation = 'source-over'; stroke(c, A, B, .17 * f, i ? [255, 104, 72] : [255, 208, 110], .95 * a); stroke(c, A, B, .07 * f, [255, 250, 236], a); sparks([k[0] + i * .013, k[1]], r.u - .08, i ? 30 : 16, .6, i ? 2.6 : 1.4, .28); });
@@ -4757,21 +4794,23 @@ function render(cv, sc, real) {
   drawSaucer(sc, t, P3, c, G, () => order.forEach(s => { if (s.ship > .01 && s.al > .02) body(s); }));
   if (t < sc.rushEnd) { const r = sc.rush.find(r => t < r.h && t > r.h - r.d), s = r && pos[r.pid]; if (s) for (const [dt, al] of [[.016, .34], [.034, .18]]) { const g = pieceCore(sc, s.p, t - dt); if (g) { g.al = al; body(g); } } }
   // sweat
-  const prey = ld && ld.grab ? { [ld.cap]: { sw: 3 } } : {}; Object.entries({ ...faces, ...prey }).forEach(([id, f]) => { if (f.sw < .5) return; const s = pos[id], [X, Y, d] = P3(s.x, s.y - lift * dn, s.z), u = F / d, n = Math.round(f.sw) * 2; for (let i = 0; i < n; i++) { if (f.sw < 1.5 && !i) continue; const ph = (t / (f.sw < 2.5 ? .62 : .42) + i * .37) % 1, sd = i % 2 ? 1 : -1, x = sd * (.30 + .34 * ph + .05 * i) * u, y = -(.50 + .55 * ph - .95 * ph * ph) * u; c.save(); c.translate(X + x * cam.ca - y * cam.sa, Y + x * cam.sa + y * cam.ca); c.rotate(sd * (30 + 60 * ph) * PI / 180); dropShape(c, .045 * u, clamp(ph / .12) * clamp((1 - ph) / .3)); c.restore(); } });
+  const prey = ld && ld.grab ? { [ld.cap]: { sw: 3 } } : now && now.trap && hold > .5 ? { [now.trap.pid]: { sw: t > now.trap.end ? 3 : 2 } } : {}; Object.entries({ ...faces, ...prey }).forEach(([id, f]) => { if (f.sw < .5) return; const s = pos[id], [X, Y, d] = P3(s.x, s.y - lift * dn, s.z), u = F / d, n = Math.round(f.sw) * 2; for (let i = 0; i < n; i++) { if (f.sw < 1.5 && !i) continue; const ph = (t / (f.sw < 2.5 ? .62 : .42) + i * .37) % 1, sd = i % 2 ? 1 : -1, x = sd * (.30 + .34 * ph + .05 * i) * u, y = -(.50 + .55 * ph - .95 * ph * ph) * u; c.save(); c.translate(X + x * cam.ca - y * cam.sa, Y + x * cam.sa + y * cam.ca); c.rotate(sd * (30 + 60 * ph) * PI / 180); dropShape(c, .045 * u, clamp(ph / .12) * clamp((1 - ph) / .3)); c.restore(); } });
   // badge: always the same spot, the upper right corner of the square the piece came to, whatever the mark and however the piece moves
   const pin = (sq, code, pop, al = 1) => { const quiet = !LOUD.includes(code) && code !== 'flag', low = code[0] === '?', big = code === 'alien', [X0, Y0, d] = P3(sq[0], sq[1] - lift * dn), u = F / d, r = (big ? .33 : quiet || low ? .19 : .235) * u * pop, ox = .40 * u, oy = -.84 * u, X = X0 + ox * cam.ca - oy * cam.sa, Y = Y0 + ox * cam.sa + oy * cam.ca; drawMark(c, G, code, clamp(X, r * 1.2 + 14, W - r * 1.2 - 14), Y, r, al, quiet || low ? .12 : code === '!' ? .25 : .55); };
   if (sc.S.grades && t < sc.rushEnd + .3) sc.rush.forEach((q, j) => { const code = sc.S.grades[q.i], w = t - q.h, s = pos[q.pid]; if (!code || !s || w < 0 || w > .62 || t >= (s.p.gone?.t ?? 1e9) || (sc.S.marks === 'key' && !LOUD.includes(code)) || sc.rush.some((z, k) => k > j && z.pid === q.pid && t >= z.h - z.d)) return; pin(q.to, code, 1.6 * back(w / .1, 2), clamp((.62 - w) / .16)); });   // the run-up: marks pop one after another
   if (now && now.quit && !now.taken && !(now === L.at(-1) && L.some(x => x.flag))) { const f0 = now.h + (now.flag ?? now.fall[1]), f1 = now.flag ? next.h - next.d - .1 : sc.seam ? sc.seam.a : 1e9; if (t > f0 && t < f1 + .1) pin(now.quit, 'flag', back((t - f0) / .24, 2.6) * clamp((f1 + .1 - t) / .1)); }
+  L.forEach(x => { if (x.brill) brill = max(brill, t >= x.h ? (t - x.h) / .46 : -1); });
   if (now && now.badge && !(gone && ld) && pos[now.pid]) pin(now.to, now.badge, back((t - now.h - .03) / .24, now.badge[0] === '?' ? 1.6 : 2.6) * clamp(((next ? next.h : sc.seam ? sc.seam.a : 1e9) - t) / .1) * (gone ? clamp((1.9 - (t - gone.h) / beat) / .3) : 1));
   // loss number
-  if (set.numbers) L.forEach(x => { const pv = L[x.k - 1]; if (!x.grab && (!pv || !air(pv.card) || x.cap !== pv.pid)) return; const u = (t - x.h - (x.grab ? .12 : 0)) / (x.grab ? 1.4 : 1.05); if (u < 0 || u >= 1) return; const [X, Y, d] = P3(x.to[0], x.to[1] + .85 * dn), un = F / d, sz = (x.grab ? 1.15 : .62) * un * back(u / .16, 2.4), al = clamp((1 - u) / .3); c.font = `900 ${sz}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; const y = Y - .55 * un * eout(u), xx = clamp(X, sz * .8, W - sz * .8); c.lineWidth = sz * .16; c.strokeStyle = `rgba(26,0,0,${.9 * al})`; c.strokeText('-' + VAL[x.m.captured], xx, y); c.fillStyle = `rgba(255,69,56,${al})`; c.fillText('-' + VAL[x.m.captured], xx, y); });
+  if (set.numbers) L.forEach(x => { const pv = L[x.k - 1]; if (x.m.swap || (!x.grab && (!pv || !air(pv.card) || x.cap !== pv.pid))) return;   // an even trade costs nothing
+    const u = (t - x.h - (x.grab ? .12 : 0)) / (x.grab ? 1.4 : 1.05); if (u < 0 || u >= 1) return; const [X, Y, d] = P3(x.to[0], x.to[1] + .85 * dn), un = F / d, sz = (x.grab ? 1.15 : .62) * un * back(u / .16, 2.4), al = clamp((1 - u) / .3); c.font = `900 ${sz}px Inter,Arial,sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; const y = Y - .55 * un * eout(u), xx = clamp(X, sz * .8, W - sz * .8); c.lineWidth = sz * .16; c.strokeStyle = `rgba(26,0,0,${.9 * al})`; c.strokeText('-' + VAL[x.m.captured], xx, y); c.fillStyle = `rgba(255,69,56,${al})`; c.fillText('-' + VAL[x.m.captured], xx, y); });
   // sparks and dust
   L.forEach(x => { if (!air(x.card)) return; const w = t - x.h; if (w < 0 || w > 1.2) return; PART.forEach(([an, vr, vz, sz, lf]) => { if (w > lf) return; const r = vr * (1 - exp(-2.6 * w)) / 2.6, [X, Y, d] = P3(x.to[0] + cos(an) * r, x.to[1] + sin(an) * r, .1 + vz * w * .4), R = sz * F / d * (1 - w / lf); c.fillStyle = css(mixc(COL[x.hit], [255, 255, 255], .6)); c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); G.fillStyle = css(COL[x.hit], .8); G.beginPath(); G.arc(X, Y, R * 2.4, 0, 7); G.fill(); }); });
   c.fillStyle = 'rgba(255,242,217,.16)'; DUST.forEach(([a, b, z, s], i) => { const [X, Y, d] = P3(a + .5 * sin(t * .4 + i), b + .4 * sin(t * .33 + i * 2), (z + t * .12 * s) % 3); c.beginPath(); c.arc(X, Y, .013 * F / d * s, 0, 7); c.fill(); });
   if (party) partyOver(c, sc, t);
   // bloom: the glow layer is shrunk twice and laid back over the picture
   G2.globalCompositeOperation = G3.globalCompositeOperation = 'copy'; G2.imageSmoothingQuality = G3.imageSmoothingQuality = 'high'; G2.drawImage(glowC, 0, 0, 68, 120); G3.drawImage(g2, 0, 0, 34, 60); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .34; c.drawImage(glowC, 0, 0, W, H); c.globalAlpha = .42; c.drawImage(g2, 0, 0, W, H); c.globalAlpha = .55; c.drawImage(g3, 0, 0, W, H); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-  VIG = VIG || vignette(); c.drawImage(VIG, 0, 0, W, H);
+  VIG = VIG || vignette(); c.drawImage(VIG, 0, 0, W, H); if (brill >= 0) drawBrill(c, brill);
   if (party) { const a = .22 * exp(-16 * (t - sc.party)); if (a > .01) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); } }
   if (now && (air(now.card) || now.m.mate || now.grab)) { const a = .30 * exp(-18 * (t - now.h)); if (a > .01) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); } }
 }
@@ -4779,6 +4818,91 @@ function chains(g, u, hold) {                                        // two stra
   g.globalAlpha = hold; const link = (x, y, a, i) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); if (i % 2) g.ellipse(0, 0, 58, 34, 0, 0, 7); else g.ellipse(0, 0, 58, 13, 0, 0, 7); g.lineWidth = 38; g.strokeStyle = '#1d2226'; g.stroke(); g.lineWidth = 21; g.strokeStyle = '#d5dde0'; g.stroke(); g.restore(); };
   for (const s of [1, -1]) { const n = 8, m = u * n; for (let i = 0; i < m; i++) { const v = (i + .5) / n; link(120 + 660 * v, s > 0 ? 440 + 340 * v : 780 - 340 * v, s * .45, i); } }
   if (u >= 1) { g.fillStyle = '#1d2226'; g.strokeStyle = '#1d2226'; g.lineWidth = 34; g.beginPath(); g.arc(450, 590, 48, PI, 0); g.stroke(); g.lineWidth = 16; g.strokeStyle = '#c9d2d6'; g.stroke(); g.fillStyle = '#1d2226'; g.beginPath(); g.roundRect(364, 578, 172, 136, 26); g.fill(); g.fillStyle = '#ffc75c'; g.beginPath(); g.roundRect(378, 592, 144, 108, 18); g.fill(); g.fillStyle = '#1d2226'; g.beginPath(); g.arc(450, 636, 15, 0, 7); g.fill(); g.fillRect(443, 640, 14, 34); } g.globalAlpha = 1;
+}
+
+/* ---------- 2f. Photo ending: the winner comes up over the board, the pictures go there and back, and the last one sinks to the first frame ---------- */
+/* st.photos holds { id, s, x, y } per picture; the picture itself stays in this browser under photo:id, { id, n, ab, type, bg } */
+const PHOTO = new Map(), MOST = 5, REF = .545;                         // REF: every move of a picture keeps this length in seconds, at any tempo
+const fromBytes = (ab, type) => createImageBitmap(new Blob([ab], { type: type || 'image/png' }));
+const still = (src, w, h, fn) => { const c = mk(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; fn ? fn(g) : g.drawImage(src, 0, 0, w, h); return c; };
+async function packPhoto(file, most, type) { const im = await createImageBitmap(file), k = min(1, most / max(im.width, im.height)), c = still(im, Math.round(im.width * k), Math.round(im.height * k)), b = await new Promise(r => c.toBlob(r, type, .92)); return { ab: await b.arrayBuffer(), type: b.type }; }
+/* Where the head is: the top of the cut-out, and its width before the shoulders open */
+function findHead(im) {
+  const w = 160, h = max(8, Math.round(160 * im.height / im.width)), d = still(im, w, h).getContext('2d').getImageData(0, 0, w, h).data, A = (x, y) => d[(y * w + x) * 4 + 3]; let clear = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 20) clear++; if (clear < w * h * .06) return null;
+  let top = 0, x = -1; for (; top < h && x < 0; top++) { let a = -1, b = -1; for (let i = 0; i < w; i++) if (A(i, top) > 128) { if (a < 0) a = i; b = i; } if (b - a >= 4) x = (a + b) / 2; } if (x < 0) return null;
+  let wide = 0, mid = x; const rows = []; for (let y = top; y < h; y++) { let a = Math.round(mid), b = a; if (A(a, y) <= 128) break; while (a > 0 && A(a - 1, y) > 128) a--; while (b < w - 1 && A(b + 1, y) > 128) b++; rows.push([a, b]); const n = b - a; if (y - top < 6 || n < wide * 1.25) mid = (a + b) / 2; }
+  for (let i = 0; i < rows.length; i++) { const n = rows[i][1] - rows[i][0]; if (i > wide * .6 && i > 8 && (n < wide * .9 || n > wide * 1.18)) break; if (n > wide) { wide = n; x = (rows[i][0] + rows[i][1]) / 2; } if (i >= wide * 1.25) break; }
+  return { x: x / w, top: top / h, w: wide / w };
+}
+async function readPhoto(r) { const im = await fromBytes(r.ab, r.type), bg = r.bg ? await fromBytes(r.bg, 'image/jpeg') : null; PHOTO.set(r.id, { id: r.id, n: r.n, im, bg, head: findHead(im), thumb: still(im, 72, 128, g => { const k = max(72 / im.width, 128 / im.height); g.drawImage(im, (72 - im.width * k) / 2, 0, im.width * k, im.height * k); }).toDataURL('image/webp', .8), kept: {} }); }
+const photosOf = S => (S.photos || []).filter(p => PHOTO.has(p.id)).slice(0, MOST);
+let fetching = null;
+function needPhotos() {                                              // bring in what the edit on screen names and is not open yet
+  const miss = (st.photos || []).filter(p => !PHOTO.has(p.id)); if (!miss.length || fetching) return fetching;
+  return fetching = Promise.all(miss.map(async p => { const r = await store('readonly', s => s.get('photo:' + p.id)).catch(() => null); if (r) await readPhoto(r); })).catch(() => { }).finally(() => { fetching = null; if (miss.some(p => PHOTO.has(p.id)) && !job) { const was = playing; if (was) pause(); build(); draw(); if (was) play(); } });
+}
+async function tidyPhotos() { try { const keys = await store('readonly', s => s.getAllKeys(IDBKeyRange.bound('photo:', 'photo:\uffff'))), used = new Set([st, ...works.map(w => w.st)].flatMap(s => (s?.photos || []).map(p => 'photo:' + p.id))); for (const k of keys) if (!used.has(k)) await store('readwrite', s => s.delete(k)); } catch (e) { } }   // only when the page opens: undo may still want one
+
+/* there: 1, 2, 3 with 4 sliding in over it; back: 4 with 3 sliding in, 3, 2, 1 */
+function planOutro(sc, photos) {
+  const { beat, L } = sc, z = L.at(-1), n = photos.length, lead = max(4, Math.ceil((z.fall ? z.fall[1] / beat + 1.4 : 0) - .05)), b0 = z.h + lead * beat, step = beat >= .44 ? [1] : [1.5, 1.5, 1], shots = []; let t = b0;
+  const list = n === 1 ? [[0]] : [...Array.from({ length: n - 2 }, (_, i) => [i]), [n - 2, n - 1, 1], [n - 1, n - 2, -1], ...Array.from({ length: n - 1 }, (_, i) => [n - 2 - i])];
+  const IN = [[-680, 0, -.05], [0, 900, .04], [680, 0, .05], [0, 900, -.04]]; let k = 0;
+  list.forEach(([i, to, dir], j) => { const last = j === list.length - 1, len = (n === 1 ? 3 : step[j % step.length] + (last ? 1 : 0)) * beat, slid = j && list[j - 1][1] != null; shots.push({ i, to, dir, t, len, last, from: !j || slid ? null : last ? [900, 0, .05] : IN[k++ % 4], z: j % 2 ? [1, 1.06] : [1, 1.05], d: j % 2 ? [20, 0] : [-16, 0] }); t += len; });
+  shots[0].d = [0, -12]; if (n > 1) shots.at(-1).z = [1.05, 1]; return { photos, a: b0 - 1.05 * REF, b0, shots, sink: t, end: t + 1.6 * REF };
+}
+/* One picture, standing where it belongs on the screen: lit, as a white outline, and drained of colour, with the blurred place behind it */
+function standing(p, q) {
+  const f = PHOTO.get(p.id), key = [p.s, p.x, p.y, q].join(); if (f.kept.key === key) return f.kept; const im = f.im, hd = f.head, M0 = 220, w = (W + 2 * M0) * q, h = (H + 120) * q;
+  let s, x, y; if (hd) { s = max(430 / (hd.w * im.width), 1560 / ((1 - hd.top) * im.height)) * (p.s || 1); x = W / 2 - hd.x * im.width * s; y = 430 - hd.top * im.height * s; if (y + im.height * s < H + 70) y = H + 70 - im.height * s; } else { s = max(W * 1.08 / im.width, H * 1.08 / im.height) * (p.s || 1); x = (W - im.width * s) / 2; y = (H - im.height * s) / 2; }
+  x += p.x || 0; y += p.y || 0; const put = (g, src = im) => { g.setTransform(q, 0, 0, q, M0 * q, 0); g.drawImage(src, x, y, im.width * s, im.height * s); g.setTransform(1, 0, 0, 1, 0, 0); };
+  const plain = still(null, w, h, g => put(g)), dark = still(null, w, h, g => { g.filter = `blur(${26 * q}px)`; g.globalAlpha = .8; g.drawImage(plain, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.drawImage(plain, 0, 0); });
+  const rim = still(null, w, h, g => { g.filter = `blur(${13 * q}px)`; g.drawImage(plain, 0, 0); g.globalCompositeOperation = 'source-in'; g.filter = 'none'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }), grey = still(null, w, h, g => { g.filter = 'grayscale(1) brightness(.6) contrast(1.15)'; g.drawImage(dark, 0, 0); });
+  const back = (fl, soft) => still(null, 300, 533, g => { const src = f.bg || im, k = max(300 / src.width, 533 / src.height) * (f.bg ? 1 : 1.9), X = 150 - src.width * k * (f.bg ? .5 : hd ? hd.x : .5), Y = f.bg ? (533 - src.height * k) / 2 : -src.height * k * .2; if (!f.bg) { g.filter = 'blur(40px)'; g.fillStyle = '#20282c'; g.fillRect(0, 0, 300, 533); for (let i = 0; i < 4; i++) g.drawImage(src, X + (i - 1.5) * 90, Y, src.width * k, src.height * k); } g.filter = `blur(${soft}px) ${fl}`; if (f.bg) g.drawImage(src, X - 6, Y - 6, src.width * k + 12, src.height * k + 12); else { const c = still(g.canvas, 300, 533); g.drawImage(c, -12, -20, 324, 573); } });
+  return f.kept = { key, q, M0, dark, rim, grey, bg: back('brightness(.62) saturate(.85)', f.bg ? 2 : 14), bgG: back('brightness(.42) saturate(0)', f.bg ? 2 : 14) };
+}
+const GRAIN = { c: null }, grainOf = () => GRAIN.c || (GRAIN.c = still(null, 256, 256, g => { const d = g.createImageData(256, 256); let s = 7; for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; d.data[i] = d.data[i + 1] = d.data[i + 2] = s % 256; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }));
+const sheets = []; const sheet = (i, w, h) => { let c = sheets[i]; if (!c || c.width !== w) c = sheets[i] = mk(w, h); return c; };
+function drawOutro(cv, sc, t) {
+  const O = sc.outro, c = cv.getContext('2d'), S = cv.width / W, q = cv.width >= W ? 1.05 : .6, rich = cv.width >= W ? 1 : .3, cw = cv.width, ch = cv.height, cut = .7 / 60, L1 = sheet(0, cw, ch), L2 = sheet(1, cw, ch), g1 = L1.getContext('2d'), g2 = L2.getContext('2d');
+  [c, g1, g2].forEach(g => { g.setTransform(S, 0, 0, S, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none'; }); const look = i => standing(O.photos[i], q);
+  const white = (g, a) => { if (a > .01) { g.fillStyle = `rgba(255,255,255,${min(1, a)})`; g.fillRect(0, 0, W, H); } }, ex = exp;
+  const pose = (s, u) => { const w = u / REF, len = s.len / REF, F0 = s.from || [0, 0, 0], inn = ex(-7.5 * w), v = clamp(w / len), out = s.last ? 0 : clamp((w - len + .2) / .2) ** 3; return { x: F0[0] * inn + s.d[0] * (v - .5) * 2, y: F0[1] * inn + s.d[1] * (v - .5) * 2, r: F0[2] * inn, z: lerp(s.z[0], s.z[1], eout(v, 1.6)) * (1 + .07 * out) }; };
+  const person = (g, i, p, rim, grey = 0) => { const k = look(i), put = src => g.drawImage(src, -W / 2 - k.M0, -1950, W + 2 * k.M0, H + 120); g.save(); g.translate(W / 2 + p.x, 1950 + p.y); g.rotate(p.r); g.scale(p.z, p.z); if (rim > .01) { g.globalAlpha = min(1, rim); put(k.rim); g.globalAlpha = 1; } put(k.dark); if (grey > 0) { g.globalAlpha = grey; put(k.grey); } g.restore(); };
+  const plate = (g, i, p, d, grey) => { const k = look(i), z = 1.16 * (1 + (p.z - 1) * .45), w = W * z, h = H * z, x = clamp((W - w) / 2 - p.x * .22 - d * .5, W - w, 0), y = clamp((H - h) / 2 + p.y * .1, H - h, 0); g.imageSmoothingQuality = 'high'; g.drawImage(k.bg, x, y, w, h); if (grey > 0) { g.globalAlpha = grey; g.drawImage(k.bgG, x, y, w, h); g.globalAlpha = 1; } };
+  const SL = .42 * REF, scene = (g, s, u) => {                        // one moment of one shot
+    const p = pose(s, u), grey = s.to != null ? clamp((u - SL + .055) / .076) : 0, on = ((s.t - O.b0 + u) / sc.beat % 1) * sc.beat / REF; plate(g, s.i, p, s.d[0], grey);
+    const lx = lerp(-500, 1500, (u / s.len + O.shots.indexOf(s) * .3) % 1), lg = g.createLinearGradient(lx - 260, 0, lx + 260, 300); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,250,235,.16)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = lg; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    person(g, s.i, p, .55 * ex(-8 * on) * (1 - grey), grey);
+    if (s.to != null && u > SL) { const nx = O.shots[O.shots.indexOf(s) + 1], v = eout((u - SL) / (s.len - SL), 3.2), e = pose(nx, 0); e.x += s.dir * (1 - v) * 1350; e.r = s.dir * (1 - v) * .05; person(g, s.to, e, .8); }
+  };
+  const mixed = (n, fn) => { n = max(1, Math.round(n * rich)); for (let j = 0; j < n; j++) { g2.clearRect(0, 0, W, H); fn(g2, cut * .8 * j / n); g1.globalCompositeOperation = j ? 'source-over' : 'copy'; g1.globalAlpha = 1 / (j + 1); g1.drawImage(L2, 0, 0, W, H); } g1.globalAlpha = 1; g1.globalCompositeOperation = 'source-over'; };   // motion blur: the same moment a few times
+  const board = (src, z, dim) => { c.save(); c.translate(W / 2, H / 2); c.scale(z, z); c.drawImage(src, -W / 2, -H / 2, W, H); c.restore(); if (dim > 0) { c.fillStyle = `rgba(0,0,0,${dim})`; c.fillRect(0, 0, W, H); } };
+  if (t < O.b0) {                                                    // the winner rises over the last position
+    const game = sheet(2, cw, ch), u = clamp((t - O.a) / (.8 * REF)), p0 = pose(O.shots[0], 0), at = x => { const v = eout((x - O.a) / (.8 * REF), 3.4); return { x: 0, y: p0.y + (1 - v) * 1760, r: (1 - v) * -.05, z: p0.z * (1 + .05 * (1 - v)) }; }; paint(game, sc, t); board(game, 1 + .1 * eout(u), .5 * eout(u));
+    if (u > 0) { if (u < .4) { mixed(22, (g, d) => person(g, O.shots[0].i, at(t - d), .8)); c.drawImage(L1, 0, 0, W, H); } else person(c, O.shots[0].i, at(t), .8); } const fl = clamp((t - O.b0 + .065) / .065); white(c, .9 * fl * fl); return;
+  }
+  if (t >= O.sink) {                                                 // and sinks away over the first frame
+    if (sc.first?.width !== cw) { sc.first = mk(cw, ch); paint(sc.first, sc, 0); } const w = (t - O.sink) / REF, z = O.shots.at(-1), rest = pose(z, z.len), go = x => { const v = clamp((x - .3) / .85) ** 2.6; return { x: rest.x, y: rest.y + v * 1800, r: v * -.05, z: rest.z }; }, v = clamp((w - .3) / .85); board(sc.first, 1 + .1 * (1 - eout(w / 1.3)), .5 * (1 - eout(w / 1.2)));
+    if (v < 1) { if (v > .25) { mixed(20, (g, d) => person(g, z.i, go(w - d / REF), .8)); c.drawImage(L1, 0, 0, W, H); } else person(c, z.i, go(w), .8); } white(c, .8 * ex(-13 * w)); return;
+  }
+  const j = O.shots.findLastIndex(s => t >= s.t), s = O.shots[j], u = t - s.t, w = u / REF, len = s.len / REF, fast = w < .3 || (!s.last && w > len - .2) || (s.to != null && u > SL && u < SL + .3 * REF), n = fast ? (w < .16 || (s.to != null && u > SL && u < SL + .1) ? 20 : 9) : 1;
+  mixed(n, (g, d) => scene(g, s, max(0, u - d)));
+  const p = ex(-11 * w), k = .3 * ex(-8.5 * w) * (s.from ? .45 : 1) * cos(w * 13); c.save(); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.translate(W / 2 + 12 * sin(w * 60) * p, H / 2 + 20 * cos(w * 52) * p); c.rotate((j % 2 ? 1 : -1) * .02 * p); c.scale(1 + .05 * p, 1 + .05 * p); c.translate(-W / 2, -H / 2);
+  if (abs(k) < .002) c.drawImage(L1, 0, 0, W, H); else { const N = 90, sw = W / N; for (let i = 0; i < N; i++) { const v = (i + .5) / N * 2 - 1, h = H * (1 - k * (1 - v * v)); c.drawImage(L1, i * sw * S, 0, (sw + 1) * S, ch, i * sw, (H - h) / 2, sw + 1, h); } } c.restore();   // the picture bends on the hit
+  const vg = c.createRadialGradient(W / 2, H / 2, 620, W / 2, H / 2, 1260); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  const f = Math.round(t * 60); c.save(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = .09; c.translate(-(f * 97 % 256), -(f * 61 % 256)); c.fillStyle = c.createPattern(grainOf(), 'repeat'); c.fillRect(0, 0, W + 256, H + 256); c.restore();
+  white(c, (j ? s.from ? .28 : .6 : .95) * ex(-15 * w));
+}
+/* What every caller draws with: the board, and after the last move the photo ending */
+function render(cv, sc, t) { if (sc.outro && t >= sc.outro.a) drawOutro(cv, sc, t); else paint(cv, sc, t); }
+/* A real !!: one big mark over the board as the piece lands. b counts from the hit */
+function drawBrill(c, b) {
+  if (b < 0 || b > 2.4) return; const out = clamp((b - 1.4) / .4) ** 2.4, s = back(b / .42) * (1 - out) * (1 + .05 * exp(-7 * (b - 1)) * (b >= 1 ? 1 : 0)), R = 168, x = W / 2, y = 238; if (s <= .005) return;
+  c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 40, x, y, 760); g.addColorStop(0, `rgba(38,214,206,${.42 * (1 - out) * clamp(b / .1)})`); g.addColorStop(1, 'rgba(38,214,206,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 1300); c.restore();
+  for (let i = 0; i < 2; i++) { const v = clamp((b - i * .22) / .95); if (v > 0 && v < 1) { c.strokeStyle = `rgba(150,255,250,${.75 * (1 - v)})`; c.lineWidth = 26 * (1 - v) + 2; c.beginPath(); c.arc(x, y, R + 430 * eout(v), 0, 7); c.stroke(); } }
+  c.save(); c.translate(x, y + sin(b * 2) * 5); c.rotate(-.22 * exp(-6 * b) * cos(b * 16)); c.scale(s, s); c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 50; c.shadowOffsetY = 14; c.fillStyle = '#1fb5ad'; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill(); c.shadowColor = 'transparent'; c.lineWidth = 12; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#fff';
+  for (const d of [-45, 45]) { c.beginPath(); c.moveTo(d - 27, -92); c.quadraticCurveTo(d, -108, d + 27, -92); c.lineTo(d + 15, 34); c.quadraticCurveTo(d, 44, d - 15, 34); c.closePath(); c.fill(); c.beginPath(); c.arc(d, 77, 20, 0, 7); c.fill(); } c.restore();
 }
 
 /* ---------- 3b. The dance after the last move ---------- */
@@ -4876,15 +5000,16 @@ const SOFT = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048
 const CALL = .65;                                                      // how loud a call sits on top of the full song
 /* Song, effects and ducking, wired into a live or an offline context: second t of the edit sounds at t0 */
 function wire(ac, sc, t, t0) {
-  const under = sc.L.filter(x => x.cut && x.full);
+  const under = sc.L.filter(sunk);
   const S = sc.S, stop = [], press = () => { const c = ac.createDynamicsCompressor(); c.threshold.value = -3; c.ratio.value = 20; c.attack.value = .002; c.release.value = .08; return c; }, out = press(), call = press();   // the song and the calls are levelled apart, so a call never pushes the song down
   // undo the compressor's own boost, then round off whatever still sticks out
   const trim = ac.createGain(), clip = ac.createWaveShaper(); trim.gain.value = .9 / 4; clip.curve = SOFT; const loud = ac.createGain(); loud.gain.value = CALL; out.connect(trim); call.connect(loud); loud.connect(trim); trim.connect(clip); clip.connect(ac.destination);
-  const mg = ac.createGain(), fade = ac.createGain(), when = x => t0 + max(0, x - t), cut = ac.createGain(), lp = under.length ? ac.createBiquadFilter() : null; if (lp) { lp.type = 'lowpass'; lp.frequency.value = 2e4; lp.Q.value = .5; mg.connect(lp); lp.connect(cut); } else mg.connect(cut); cut.connect(fade); fade.connect(out); const vol = S.musicVol;
+  const mg = ac.createGain(), fade = ac.createGain(), when = x => t0 + max(0, x - t), cut = ac.createGain(), lp = under.length ? ac.createBiquadFilter() : null; if (lp) { lp.type = 'lowpass'; lp.frequency.value = 2e4; lp.Q.value = .5; mg.connect(lp); lp.connect(cut); } else mg.connect(cut); const last = sc.outro ? ac.createBiquadFilter() : null; if (last) { last.type = 'lowpass'; last.frequency.value = 2e4; last.Q.value = .5; cut.connect(last); last.connect(fade); } else cut.connect(fade); fade.connect(out); const vol = S.musicVol;
   const spans = sc.sounds.filter(s => SOUNDS[s.id].buf), inside = spans.some(s => t >= s.t && t < s.t + s.d); mg.gain.setValueAtTime(inside ? vol * S.duck : vol, t0);
   spans.forEach(s => { if (s.t + s.d <= t) return; if (s.t > t) { mg.gain.setValueAtTime(vol, when(s.t - .04)); mg.gain.linearRampToValueAtTime(vol * S.duck, when(s.t)); } mg.gain.setValueAtTime(vol * S.duck, when(s.t + s.d - .012)); mg.gain.linearRampToValueAtTime(vol, when(s.t + s.d)); });
   under.forEach(x => { const m = muffle(x, sc.beat); follow(lp.frequency, m.hz, t, when, true); follow(cut.gain, m.vol, t, when); });   // a blunder pushes the song under water, the answer lets it out
-  if (sc.seam) { fade.gain.setValueAtTime(1, t0); fade.gain.setValueAtTime(1, when(sc.end - .02)); fade.gain.linearRampToValueAtTime(0, when(sc.end)); } else {
+  if (sc.outro) { const a = sc.outro.sink, d = sc.end - a; follow(last.frequency, [[a, 18000], [a + .67 * d, 260], [sc.end, 240]], t, when, true); follow(fade.gain, [[a, 1], [a + .25 * d, .84], [a + .5 * d, .5], [a + .75 * d, .16], [sc.end, 0]], t, when); }   // the song goes down with the picture
+  else if (sc.seam) { fade.gain.setValueAtTime(1, t0); fade.gain.setValueAtTime(1, when(sc.end - .02)); fade.gain.linearRampToValueAtTime(0, when(sc.end)); } else {
   fade.gain.setValueAtTime(t > sc.end - 1.2 ? max(0, (sc.end - t) / 1.2) : 1, t0); if (t < sc.end - 1.2) fade.gain.setValueAtTime(1, when(sc.end - 1.2)); fade.gain.linearRampToValueAtTime(0, when(sc.end)); }
   const play = (buf, at, to, off0 = 0) => { const n = ac.createBufferSource(); n.buffer = buf; n.connect(to); const off = off0 + max(0, t - at); if (off < buf.duration) { n.start(when(at), off); stop.push(n); } };
   if (song) { const at = -sc.songAt; at >= 0 ? play(song.buf, at, mg) : play(song.buf, 0, mg, sc.songAt); }
@@ -5023,9 +5148,10 @@ const SAMPLES = ['1. d4 e6 2. Nf3 f5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6 Bxf6 6. e4 fx
 const STAGED = { 5: (g => { const at = [0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 24, 26, 30, 32, 33, 34, 35, 36, 38, 41, 43, 44, 45, 46, 48, 50, 56, 57, 58, 59.5, 64], own = { 0: { card: 'alien' }, 18: { card: 'launch', rise: 2.5, sound: 'none' }, 20: { card: 'grab', sound: 'none' }, 26: { card: 'pin' }, 34: { card: 'launch', sound: 'sting' }, 38: { card: 'launch', sound: 'none' } }; return Object.fromEntries(at.map((b, k) => [10 + k, { ...own[k], ...(k ? { beats: b - at[k - 1] } : {}) }])); })() };
 const staged = () => STAGED[SAMPLES.indexOf(st.pgn)];
 const catchUp = s => {                                               // older edits: the song no longer drops to a quarter under a call, and an edit no longer plays itself back to the start; only a level set by hand stays
-  if (s.v < 5) { if (s.duck === .25) s.duck = 1; s.v = 5; } if (s.v < 6) { s.seam = 0; s.v = 6; } return s; };
-const RUSH = 5, LOOK = { light: '#ebecd0', dark: '#739552', bright: .75 }, KEY = 'chess-edit-v1';
-const fresh = pgn => ({ v: 6, work: null, seam: 0, slow: 0, line: null, marks: 'none', dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: 1 });
+  if (s.v < 5) { if (s.duck === .25) s.duck = 1; s.v = 5; } if (s.v < 6) { s.seam = 0; s.v = 6; } if (s.v < 7) { if (s.light === SKINS[1][1] && s.dark === SKINS[1][2]) { s.light = LOOK.light; s.dark = LOOK.dark; s.bright = LOOK.bright; } s.v = 7; } return s; };
+const SKINS = [['블루', '#e8eef6', '#5b86b5'], ['초록', '#ebecd0', '#739552'], ['보라', '#ece8f8', '#8a77cc'], ['청록', '#e6edf2', '#4f93a8'], ['나무', '#f0e4d0', '#b98258']];
+const RUSH = 5, LOOK = { light: SKINS[0][1], dark: SKINS[0][2], bright: .85 }, KEY = 'chess-edit-v1';
+const fresh = pgn => ({ v: 7, photos: [], calls: false, work: null, seam: 0, slow: 0, line: null, marks: 'none', dance: 0, rush: 0, pgn, range: null, hero: 'auto', side: 'w', bpm: 110, drop: null, align: null, moves: {}, ...LOOK, faceFoe: true, faceHero: true, numbers: true, musicVol: .9, sfxVol: 1, duck: 1 });
 let st = fresh(SAMPLES[0]), game, sc, sel = 0, tab = 'act', T = 0, playing = false, looping = false, dirty = true, past = [], tag = '', tagT = 0, base = null, stopAt = 1e9, touched = false, pps = 50;
 const moveNo = p => (floor(p.i / 2) + 1) + (p.color === 'w' ? '. ' : '… ') + p.san, sec = t => floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'), M = i => (st.moves[i] = st.moves[i] || {});
 
@@ -5038,13 +5164,13 @@ function commit(k) {                                                 // remember
   const now = Date.now(); if (!(k && k === tag && now - tagT < 900)) { past.push(base); if (past.length > 60) past.shift(); } tag = k || ''; tagT = now;
 }
 function change(fn, k) { commit(k); fn(); done(); }
-function done() { made = null; if (st.marks !== 'none' && evals.pgn === st.pgn && !grading && missing().length) setTimeout(gradeGame); const wk = workNow(); if (wk && wk.fresh && st.work === wk.id) wk.fresh = false; const t = song.id && tracks.find(t => t.id === song.id); if (t && t.bpm !== st.bpm) { t.bpm = st.bpm; keepTrack(t).catch(() => { }); } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); if (!wk) { noteWork().fresh = true; } else noteWork(); draw(); if (was) play(); }
+function done() { made = null; needPhotos(); if (st.marks !== 'none' && evals.pgn === st.pgn && !grading && missing().length) setTimeout(gradeGame); const wk = workNow(); if (wk && wk.fresh && st.work === wk.id) wk.fresh = false; const t = song.id && tracks.find(t => t.id === song.id); if (t && t.bpm !== st.bpm) { t.bpm = st.bpm; keepTrack(t).catch(() => { }); } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } const was = playing; if (was) pause(); build(); if (!wk) { noteWork().fresh = true; } else noteWork(); draw(); if (was) play(); }
 async function undo() {
   if (!past.length) return; const to = past.at(-1), id = JSON.parse(to).songId || null, me = ++turn; let s = null; if (id && id !== song.id) { s = await fetchSong(id).catch(() => null); if (me !== turn || job || past.at(-1) !== to) return; } if (playing) pause(); $('songM').textContent = '';
   st = JSON.parse(past.pop()); if (s) song = s; else if (!id && song.id) song = plainBeat(st.bpm); else if (id && id !== song.id) plain(); tag = ''; game = readPgn(st.pgn, st.line); if (!song.name && song.info.bpm !== st.bpm) song = plainBeat(st.bpm); done(); gradeGame(); }
 function openPgn(text, keep) {
   const g = readPgn(text, keep ? st.line : null); if (keep) { game = g; return; } const s = fresh(text.trim()), again = st.pgn === s.pgn && st.work; if (!again) tidyWorks(); game = g;
-  st = { ...st, work: again || newId(), seam: 0, slow: 1, line: null, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; if (!SAMPLES.includes(st.pgn)) st.range[0] = longStart(g, st.range[0]); const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime(!staged());
+  st = { ...st, work: again || newId(), photos: again ? st.photos || [] : [], seam: 0, slow: 1, line: null, marks: st.marks === 'none' && st.moff ? 'none' : 'all', pgn: s.pgn, range: suggestRange(g), moves: {}, align: null, hero: 'auto' }; st.dance = 0; if (!SAMPLES.includes(st.pgn)) st.range[0] = longStart(g, st.range[0]); const lead = st.range[0]; st.rush = lead <= 20 ? lead : RUSH; if (staged()) st.moves = structuredClone(staged()); else assign(true); autoTime(!staged());
   sel = Object.keys(st.moves).map(Number).find(i => st.moves[i].card) ?? st.range[0]; T = 0;
 }
 const laterDrops = x => song.info.drops.map(d => d - sc.songAt).filter(d => d > sc.align.h + 8 * sc.beat && x.beats + (d - x.h) / sc.beat >= (x.lead != null ? 2 : x.rise ? x.rise / sc.beat + 1.5 : .5) && abs(d - x.h) <= 8.1 * sc.beat).sort((a, b) => abs(a - x.h) - abs(b - x.h));
@@ -5065,7 +5191,7 @@ function autoTime(anew) {
   L.forEach(x => { if (more[x.k]) { M(x.m.i).beats = x.beats + more[x.k]; M(x.m.i).auto = 1; } });
 }
 const retime = () => { if (Object.values(st.moves).some(m => m.auto)) autoTime(); };
-function assign(all) { const c = suggestCards(game, ...st.range, evals.pgn === st.pgn && !missing().length ? gradesOf(game, evals.E) : null, threatsNow()); if (all) Object.values(st.moves).forEach(m => delete m.card); for (let i = st.range[0]; i <= st.range[1]; i++) if (c[i] && (all || !st.moves[i]?.card)) M(i).card = c[i]; }
+function assign(all) { const c = suggestCards(game, ...st.range, evals.pgn === st.pgn && !missing().some(k => typeof k === 'number') ? gradesOf(game, evals.E) : null, threatsNow()); if (all) Object.values(st.moves).forEach(m => delete m.card); for (let i = st.range[0]; i <= st.range[1]; i++) if (c[i] && (all || !st.moves[i]?.card)) M(i).card = c[i]; }
 
 /* playback */
 function play(from) {
@@ -5102,7 +5228,7 @@ const pct = v => Math.round(v * 100) + '%', dropNow = () => st.drop ?? song.info
 function drawSong() {
   $('songN').textContent = song.name || '기본 비트'; $('songX').hidden = !song.name; $('dropT').textContent = sec(dropNow()); if (document.activeElement !== $('bpm')) $('bpm').value = st.bpm;
   ['musicVol', 'sfxVol', 'duck'].forEach(k => { $(k).value = st[k]; $(k).nextElementSibling.textContent = pct(st[k]); });
-  drawShelf();
+  $('calls').checked = !!st.calls; drawShelf();
   $('cands').replaceChildren(...song.info.drops.map((d, i) => { const b = el('button', { textContent: sec(d), ariaLabel: `드롭 후보 ${sec(d)}`, onclick: () => change(() => { st.drop = d; delete st.dropWas; retime(); }) }); b.setAttribute('aria-pressed', abs(d - dropNow()) < .02); return b; }));
   const mine = Object.entries(SOUNDS).filter(([k]) => !BUILT_IN.includes(k)); $('lib').replaceChildren(...mine.map(([k, s]) => line(s.n, el('button', { textContent: '지우기', ariaLabel: s.n + ' 지우기', onclick: () => { delete SOUNDS[k]; saveSounds(); change(() => Object.values(st.moves).forEach(m => { if (m.sound === k) delete m.sound; })); } }))));
   const cv = $('full'), w = cv.clientWidth, h = 80, dp = min(2, devicePixelRatio || 1); if (!w) return; cv.width = w * dp; cv.height = h * dp; const c = cv.getContext('2d'); c.scale(dp, dp); const D = song.buf.duration, a = sc.songAt, b = a + sc.end; c.fillStyle = '#25352c'; c.fillRect(a / D * w, 0, (b - a) / D * w, h);
@@ -5118,13 +5244,13 @@ function drawShelf() {                                               // the shel
     return el('div', { className: 'slot' }, b, x);
   }), ...(R.length > 4 ? [el('button', { className: 'more', textContent: allSongs ? '줄이기' : `모두 보기 (${R.length})`, onclick: () => { allSongs = !allSongs; drawShelf(); } })] : []));
 }
-const ICON = { x: 'M5 5l10 10M15 5L5 15',  prev: 'M12 4l-6 6 6 6', next: 'M8 4l6 6-6 6' }, icon = k => { const s = el('span'); s.innerHTML = `<svg viewBox="0 0 20 20"><path d="${ICON[k]}"/></svg>`; return s.firstChild; };
+const ICON = { x: 'M5 5l10 10M15 5L5 15', up: 'M4 12l6-6 6 6', prev: 'M12 4l-6 6 6 6', next: 'M8 4l6 6-6 6' }, icon = k => { const s = el('span'); s.innerHTML = `<svg viewBox="0 0 20 20"><path d="${ICON[k]}"/></svg>`; return s.firstChild; };
 const line = (label, ...k) => el('div', { className: 'r' }, el('span', { textContent: label }), ...k);
 function stepper(label, val, show, d, fn, lo, hi) { return line(label, el('div', { className: 'step' }, el('button', { textContent: '−', ariaLabel: label + ' 줄이기', disabled: val <= lo, onclick: () => fn(max(lo, val - d)) }), el('output', { textContent: show(val) }), el('button', { textContent: '+', ariaLabel: label + ' 늘리기', disabled: val >= hi, onclick: () => fn(min(hi, val + d)) }))); }
 function drawMoves() { $('moves').replaceChildren(...sc.L.map(x => { const b = el('button', { onclick: () => pick(x.m.i, true) }, el('i', { className: x.card }), el('b', { textContent: moveNo(x.m) }), el('span', { textContent: x.card === 'move' ? '' : CARD[x.card].n })); if (x.m.i === sel) b.setAttribute('aria-current', true); return b; })); }
 function drawAct() {
   if (sel < st.range[0] || sel > st.range[1]) sel = st.range[0]; const x = sc.L.find(x => x.m.i === sel), p = x.m, o = st.moves[sel] || {}, box = $('t-act'), i = sel, set = (k, v, t) => change(() => { if (v === undefined) delete M(i)[k]; else M(i)[k] = v; if (k === 'beats') delete M(i).auto; }, t && t + i);
-  const can = { move: 1, launch: p.type !== 'k', alien: p.type !== 'k' && p.color === sc.hero && !p.mate, promo: !!p.promo, threat: !!sc.S.threats?.[i], fork: !!p.fork, pin: !!p.pin, double: p.check && !p.mate && p.src.length > 1, smother: p.mate && !!p.walls?.length && p.type === 'n' && p.src.length === 1, blunder: !p.mate && p.color === sc.foe && i < st.range[1], grab: !p.mate && ['q', 'r'].includes(p.captured), flee: p.check && !p.mate && p.closed.length > 0, ring: p.check && !p.mate && p.closed.length > 2, mate: p.mate, reveal: p.mate && revealed(p).length > 0 }, press = (b, v) => (b.setAttribute('aria-pressed', v), b);
+  const can = { move: 1, launch: p.type !== 'k', alien: p.type !== 'k' && p.color === sc.hero && !p.mate, promo: !!p.promo, trap: !!p.trap && p.type !== 'k', threat: !!sc.S.threats?.[i], fork: !!p.fork, pin: !!p.pin, double: p.check && !p.mate && p.src.length > 1, smother: p.mate && !!p.walls?.length && p.type === 'n' && p.src.length === 1, blunder: !p.mate && p.color === sc.foe && i < st.range[1], grab: !p.mate && ['q', 'r'].includes(p.captured), flee: p.check && !p.mate && p.closed.length > 0, ring: p.check && !p.mate && p.closed.length > 2, mate: p.mate, reveal: p.mate && revealed(p).length > 0 }, press = (b, v) => (b.setAttribute('aria-pressed', v), b);
   const go = (k, t, d, off) => { const b = el('button', { className: 'ic', ariaLabel: t, title: t, disabled: off, onclick: () => pick(i + d, true) }); b.append(icon(k)); return b; };
   const mk2 = sc.S.grades?.[i], bst = mk2 && mk2 !== 'book' ? bestText(i) : '';
   const kids = [el('div', { className: 'mh' }, el('h2', { textContent: moveNo(p) }), go('prev', '이전 수', -1, i <= st.range[0]), go('next', '다음 수', 1, i >= st.range[1]))];
@@ -5134,19 +5260,41 @@ function drawAct() {
   if (first && i > 0) kids.push(stepper('빠르게 지나갈 수', op.n, v => v ? v + '수' : '없음', 1, v => { change(() => { st.rush = v; delete M(i).beats; delete M(i).auto; }, 'rush'); if (!playing) seek(0); }, 0, min(i, 30)));
   const bt = v => String(+v.toFixed(2)) + '박'; kids.push(stepper(first ? '첫 수까지' : '앞 수와의 간격', x.beats, bt, .5, v => set('beats', v, 'b'), low, 24));
   if (air(x.card)) kids.push(stepper('떠 있는 시간', riseOf(p, o), bt, .5, v => change(() => { const m = M(i); m.rise = v; m.beats = max(x.beats, v + 1.5); delete m.auto; }, 'r' + i), 1, 8), ...(x.card === 'alien' ? [] : [stepper('높이', x.height, v => v.toFixed(2), .25, v => set('height', v, 'h'), .75, 2.5),
-    ...(x.card === 'launch' ? [stepper('직전 슬로모션', o.slow ?? (st.slow ? .75 : 0), v => v ? bt(v) : '없음', .25, v => set('slow', v, 's'), 0, 1.25)] : []), line('빛', el('div', { className: 'sw' }, ...[['gold', '금색'], ['teal', '청록'], ['red', '빨강'], ['pink', '분홍']].map(([k, n]) => press(el('button', { ariaLabel: n, title: n, style: `--s:${css(COL[k])}`, onclick: () => set('color', k) }, el('i')), x.col === k))))]));
+    ...(x.card === 'launch' || x.card === 'trap' ? [stepper('직전 슬로모션', o.slow ?? (st.slow ? .75 : 0), v => v ? bt(v) : '없음', .25, v => set('slow', v, 's'), 0, 1.25)] : []), line('빛', el('div', { className: 'sw' }, ...[['gold', '금색'], ['teal', '청록'], ['red', '빨강'], ['pink', '분홍']].map(([k, n]) => press(el('button', { ariaLabel: n, title: n, style: `--s:${css(COL[k])}`, onclick: () => set('color', k) }, el('i')), x.col === k))))]));
   if (x.card === 'flee' && p.closed.length > 1) kids.push(stepper('도망 시도', min(x.tries, p.closed.length), v => v + '번', 1, v => set('tries', v, 't'), 1, min(3, p.closed.length)));
-  if (i === st.range[1]) kids.push(stepper('끝난 뒤 춤', st.dance || 0, v => v ? v + '마디' : '없음', 1, v => { change(() => { st.dance = v === 1 ? (st.dance > 1 ? 0 : 2) : v; }); if (st.dance && !playing) seek(sc.party + .2); }, 0, 6));
-  if (i === st.range[1]) { const c = el('input', { type: 'checkbox', id: 'seam', checked: !!st.seam, onchange: e => { change(() => { st.seam = +e.target.checked; }); if (st.seam && !playing) seek(sc.seam.a + .9 * sc.beat); } }); kids.push(el('label', { className: 'r' }, el('span', { textContent: '끝을 처음과 잇기' }), c)); }
+  if (x.brill || (x.kind && x.badge === '!!')) kids.push(el('label', { className: 'r' }, el('span', { textContent: '탁월 강조' }), el('input', { type: 'checkbox', id: 'brill', checked: x.brill, onchange: e => set('brill', e.target.checked) })));
+  if (i === st.range[1] && !sc.outro) kids.push(stepper('끝난 뒤 춤', st.dance || 0, v => v ? v + '마디' : '없음', 1, v => { change(() => { st.dance = v === 1 ? (st.dance > 1 ? 0 : 2) : v; }); if (st.dance && !playing) seek(sc.party + .2); }, 0, 6));
+  if (i === st.range[1] && !sc.outro) { const c = el('input', { type: 'checkbox', id: 'seam', checked: !!st.seam, onchange: e => { change(() => { st.seam = +e.target.checked; }); if (st.seam && !playing) seek(sc.seam.a + .9 * sc.beat); } }); kids.push(el('label', { className: 'r' }, el('span', { textContent: '끝을 처음과 잇기' }), c)); }
   const al = sc.align === x, nd = al ? null : laterDrops(x)[0], dr = el('div', { className: 'dr' }); if (al) dr.append(el('b', { textContent: '맞춤' })); else { dr.append(el('button', { textContent: '맞추기', ariaLabel: '이 수를 드롭에 맞추기', onclick: () => change(() => { st.align = i; }) })); if (nd != null && abs(nd - x.h) > .03) dr.append(el('button', { textContent: `다음 드롭 ${sec(nd + sc.songAt)}`, onclick: () => change(() => ontoDrop(x, nd)) })); } kids.push(line(al ? `드롭 ${sec(dropNow())}` : '드롭', dr));
   const autoS = ((o.sound ?? 'auto') === 'auto' ? sc.sounds.filter(s => s.k === x.k).map(s => s.id) : [callFor(x.card, p), ...answerFor(x)]).map(k => SOUNDS[k]?.n).filter(Boolean).join(' + ') || '없음', ss2 = el('select', { id: 'snd', ariaLabel: '효과음', onchange: e => set('sound', e.target.value === 'auto' ? undefined : e.target.value) }, el('option', { value: 'auto', textContent: `자동 (${autoS})` }), el('option', { value: 'none', textContent: '없음' }), ...Object.entries(SOUNDS).map(([k, s]) => el('option', { value: k, textContent: s.n }))); ss2.value = o.sound || 'auto'; kids.push(line('효과음', ss2));
   if (sc.sounds.some(s => s.k === x.k)) { const r = el('input', { type: 'range', id: 'shift', ariaLabel: '효과음 시점', min: -600, max: 600, step: 20, value: o.soundShift || 0 }), ou = el('output', { className: 'v', textContent: ((o.soundShift || 0) / 1000).toFixed(2) + '초' }); r.oninput = () => { ou.textContent = (r.value / 1000).toFixed(2) + '초'; }; r.onchange = () => set('soundShift', +r.value || undefined); kids.push(line('효과음 시점', r, ou)); }
   const bd = el('select', { id: 'bdg', ariaLabel: '기물 옆 표시', onchange: e => set('badge', e.target.value === 'auto' ? undefined : e.target.value) }, el('option', { value: 'auto', textContent: '자동' }), el('option', { value: '', textContent: '없음' }), ...Object.entries(MARK).map(([v, n]) => el('option', { value: v, textContent: /[!?]/.test(v) ? `${v} ${n}` : n }))); bd.value = o.badge ?? 'auto'; kids.push(line('기물 옆 표시', bd));
   const cur = o.face || 'auto', fk = [['auto', { n: '자동' }], ...Object.entries(FACES)]; kids.push(el('div', { className: 'fh', textContent: `${sc.foe === 'w' ? '백' : '흑'} 킹 표정` }), el('div', { id: 'faces' }, ...fk.map(([k, f]) => { const b = press(el('button', { onclick: () => { set('face', k === 'auto' ? undefined : k); if (!playing) seek(x.h + .3); } }), cur === k); b.append(faceChip(k === 'auto' ? faceName(sc.faces[sc.foe], x.h + .02) : k), f.n); return b; })));
-  const id = document.activeElement?.id, top = $('panel').scrollTop; box.replaceChildren(...kids); $('panel').scrollTop = top; if (id && ['snd', 'bdg', 'shift', 'seam'].includes(id)) $(id)?.focus();
+  const id = document.activeElement?.id, top = $('panel').scrollTop; box.replaceChildren(...kids); $('panel').scrollTop = top; if (id && ['snd', 'bdg', 'shift', 'seam', 'brill'].includes(id)) $(id)?.focus();
 }
 function faceChip(k) { const c = mk(112, 112), g = c.getContext('2d'); g.scale(.2, .2); g.translate(-170, -205); g.drawImage(IMG[sc.foe + 'k'], 0, 0, 900, 900); drawFace(g, { ...faceVec(k), px: 0, py: 0 }, 1.3, sc.foe === 'w'); return c; }
-function drawLook() { ['side', 'hero', 'light', 'dark', 'bright', 'marks'].forEach(k => { $(k).value = st[k]; }); $('bright').nextElementSibling.textContent = pct(st.bright); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).checked = st[k]; }); }
+let phSel = null, sureP = null;
+const savePhoto = r => store('readwrite', s => s.put(r, 'photo:' + r.id)), showPhoto = id => { if (sc.outro && !playing) { const j = sc.outro.photos.findIndex(p => p.id === id), s = sc.outro.shots.find(s => s.i === j); if (s) seek(s.t + (s.to != null ? .2 : .32)); } };
+function drawPhotos() {                                              // the ending: pictures in the order they come, and how the chosen one stands
+  const list = st.photos || [], set = (p, k, v) => change(() => { st.photos = st.photos.map(q => q.id === p.id ? { ...q, [k]: v } : q); }, 'ph' + k + p.id);
+  $('photos').replaceChildren(...list.flatMap((p, i) => {
+    const f = PHOTO.get(p.id), b = el('button', { className: 'sg wk', onclick: () => { phSel = phSel === p.id ? null : p.id; drawPhotos(); showPhoto(p.id); } }, f ? el('img', { src: f.thumb, alt: '' }) : el('span', { className: 'ph' }), el('span', { className: 'wt' }, el('b', { textContent: `사진 ${i + 1}` }), el('span', { textContent: !f ? '이 브라우저에 없음' : !f.head ? '화면 가득' : f.bg ? '인물, 배경 사진' : '인물' }))); if (phSel === p.id) b.setAttribute('aria-current', true);
+    const up = el('button', { className: 'ic', ariaLabel: `사진 ${i + 1} 앞으로`, title: '앞으로', disabled: !i, onclick: () => change(() => { const q = [...st.photos]; [q[i - 1], q[i]] = [q[i], q[i - 1]]; st.photos = q; }) }, icon('up'));
+    const x = el('button', { className: 'del ic', ariaLabel: `사진 ${i + 1} 빼기`, title: '빼기', onclick: () => change(() => { st.photos = st.photos.filter(q => q.id !== p.id); }) }, icon('x')), rows = [el('div', { className: 'slot' }, b, up, x)];
+    if (phSel === p.id && f) {
+      const sl = (n, k, lo, hi, step, show, d) => { const r = el('input', { type: 'range', id: 'ph-' + k, min: lo, max: hi, step, value: p[k] ?? d }), o = el('output', { className: 'v', textContent: show(p[k] ?? d) }); r.oninput = () => { o.textContent = show(+r.value); }; r.onchange = () => { set(p, k, +r.value); showPhoto(p.id); }; return el('label', { className: 'r sl' }, el('span', { textContent: n }), r, o); };
+      const F0 = el('input', { className: 'sr', type: 'file', accept: 'image/*', onchange: async e => { const file = e.target.files[0]; if (!file || job) return; try { const r = await store('readonly', s => s.get('photo:' + p.id)) || { id: p.id, n: f.n, ab: f.raw, type: f.type }, q = await packPhoto(file, 1280, 'image/jpeg'); r.bg = q.ab; await savePhoto(r).catch(() => { }); await readPhoto(r); change(() => { }); showPhoto(p.id); } catch (err) { $('phM').textContent = '이 사진은 열 수 없습니다. JPG나 PNG로 바꿔서 넣어 주세요.'; } } });
+      rows.push(sl('크기', 's', .6, 1.8, .02, pct, 1), sl('좌우', 'x', -400, 400, 10, String, 0), sl('위아래', 'y', -400, 400, 10, String, 0), ...(f.head ? [el('div', { className: 'r' }, el('span', { textContent: '배경 사진' }), el('label', { className: 'file' }, F0, f.bg ? '바꾸기' : '넣기'))] : []));
+    } return rows;
+  })); $('phAdd').hidden = list.length >= MOST;
+}
+$('phF').onchange = async e => {
+  const files = [...e.target.files], bad = []; e.target.value = ''; if (!files.length || job) return; if (playing) pause(); navigator.storage?.persist?.().catch(() => { }); const room = MOST - (st.photos || []).length, got = []; let gone = false; $('phM').textContent = '사진을 여는 중…';
+  for (const f of files.slice(0, room)) try { const q = await packPhoto(f, 2200, 'image/webp'), r = { id: 'p' + Date.now().toString(36) + floor(Math.random() * 1296).toString(36), n: f.name, ab: q.ab, type: q.type, bg: null }; await readPhoto(r); await savePhoto(r).catch(() => { gone = true; }); got.push(r.id); } catch (err) { bad.push(f.name); }
+  if (got.length) { change(() => { st.photos = [...(st.photos || []), ...got.map(id => ({ id, s: 1, x: 0, y: 0 }))]; }); showPhoto(got[0]); }
+  $('phM').textContent = [files.length > room ? `사진은 ${MOST}장까지 넣을 수 있습니다.` : '', got.some(id => !PHOTO.get(id).head) ? '배경이 있는 사진은 화면 가득 나옵니다. 배경을 지운 PNG를 넣으면 인물만 떠오릅니다.' : '', gone ? '이 브라우저에 저장하지 못해 새로고침하면 사라집니다.' : '', bad.length ? `열 수 없는 파일: ${bad.join(', ')}. JPG나 PNG로 바꿔서 넣어 주세요.` : ''].filter(Boolean).join(' ');
+};
+function drawLook() { drawPhotos(); $('skins').replaceChildren(...SKINS.map(([n, a, b]) => { const q = el('button', { onclick: () => change(() => { st.light = a; st.dark = b; st.bright = LOOK.bright; }) }, el('i', { className: 'sk', style: `--a:${a};--b:${b}` }), n); q.setAttribute('aria-pressed', st.light === a && st.dark === b); return q; })); ['side', 'hero', 'light', 'dark', 'bright', 'marks'].forEach(k => { $(k).value = st[k]; }); $('bright').nextElementSibling.textContent = pct(st.bright); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).checked = st[k]; }); }
 function drawTime() {
   const w0 = $('tl').clientWidth || 600; pps = clamp((w0 - 4) / sc.end, 42, 130); const w = Math.ceil(sc.end * pps); $('in').style.width = w + 'px';
   const cv = $('wave'), dp = min(2, devicePixelRatio || 1), h = 56; cv.width = min(8000, w * dp); cv.height = h * dp; cv.style.width = w + 'px'; const c = cv.getContext('2d'); c.scale(cv.width / w, dp);
@@ -5157,8 +5305,9 @@ function drawTime() {
     const a = k ? sc.L[k - 1].h : 0, X = a * pps + 1, wd = (x.h - a) * pps - 2, b = el('button', { className: 'mv ' + (x.card === 'move' ? '' : x.card) + (wd < 46 ? ' tight' : ''), textContent: wd > 30 ? x.m.san : '', title: moveNo(x.m), ariaLabel: moveNo(x.m), onclick: () => pick(x.m.i, true) }); Object.assign(b.style, { left: X + 'px', width: wd + 'px' }); if (x.m.i === sel) b.setAttribute('aria-current', true); kids.push(b);
     const hd = el('div', { className: 'hd' + (x.m.i === sel ? ' on' : '') }); hd.style.left = x.h * pps - 15 + 'px'; hd.onpointerdown = e => dragBeat(e, x, hd); kids.push(hd);
   });
-  sc.sounds.forEach(s => { const d = el('div', { className: 'sd', textContent: SOUNDS[s.id].n }); Object.assign(d.style, { left: s.t * pps + 'px', width: s.d * pps + 'px' }); kids.push(d); }); const mark = (t0, t1, n) => { const d = el('div', { className: 'sd op', textContent: n }); Object.assign(d.style, { left: t0 * pps + 'px', width: (t1 - t0) * pps - 3 + 'px' }); kids.push(d); }; sc.L.forEach(x => { if (x.cut && x.full) mark(x.h, x.cut, '먹먹한 노래'); }); if (sc.rush.length) mark(0, sc.rushEnd, sc.rush.length + '수');
+  sc.sounds.forEach(s => { const d = el('div', { className: 'sd', textContent: SOUNDS[s.id].n }); Object.assign(d.style, { left: s.t * pps + 'px', width: s.d * pps + 'px' }); kids.push(d); }); const mark = (t0, t1, n) => { const d = el('div', { className: 'sd op', textContent: n }); Object.assign(d.style, { left: t0 * pps + 'px', width: (t1 - t0) * pps - 3 + 'px' }); kids.push(d); }; sc.L.forEach(x => { if (sunk(x)) mark(x.h, sunk(x), '먹먹한 노래'); }); if (sc.rush.length) mark(0, sc.rushEnd, sc.rush.length + '수');
   if (sc.seam) { const b = el('button', { className: 'mv', textContent: '처음으로', onclick: () => { pick(st.range[1], true); seek(sc.seam.a + .9 * sc.beat); } }); Object.assign(b.style, { left: sc.seam.a * pps + 1 + 'px', width: (sc.end - sc.seam.a) * pps - 2 + 'px' }); kids.push(b); }
+  if (sc.outro) { const b = el('button', { className: 'mv dance', textContent: `사진 ${sc.outro.photos.length}장`, onclick: () => { tab = 'look'; draw(); $('panel').scrollTop = 0; seek(sc.outro.b0 + .2); } }); Object.assign(b.style, { left: sc.outro.a * pps + 1 + 'px', width: (sc.end - sc.outro.a) * pps - 2 + 'px' }); kids.push(b); }
   if (sc.party) { const a = sc.L.at(-1).h, b = el('button', { className: 'mv dance', textContent: `춤 ${sc.bars}마디`, onclick: () => { pick(st.range[1], true); seek(sc.party + .2); } }); Object.assign(b.style, { left: sc.party * pps + 1 + 'px', width: (sc.stop - sc.party) * pps - 2 + 'px' }); kids.push(b); }
   $('mvs').replaceChildren(...kids);
 }
@@ -5174,7 +5323,7 @@ function drawSave() {
   if (made) $('gotT').textContent = `완성 ${(made.blob.size / 1048576).toFixed(1)}MB${made.silent ? ' · 이 브라우저는 소리를 담지 못합니다. 크롬에서 다시 만들어 주세요.' : made.odd === 'video' ? ' · H.264로 만들지 못했습니다. 업로드가 안 되면 PC 크롬에서 다시 만들어 주세요.' : made.odd === 'audio' ? ' · 소리가 Opus 형식입니다. 앱에서 소리가 안 나면 윈도우나 맥의 크롬에서 다시 만들어 주세요.' : ''}`;
 }
 async function makeFilm() {
-  if (job) { job.stop = true; return; } if (grading) { $('saveM').textContent = '수 평가가 끝나면 시작합니다.'; await grading; if (job) return; } if (playing) pause(); const me = job = { stop: false }; made = null; $('saveM').textContent = ''; drawSave();
+  if (job) { job.stop = true; return; } if (fetching) await fetching; if (job) return; if (grading) { $('saveM').textContent = '수 평가가 끝나면 시작합니다.'; await grading; if (job) return; } if (playing) pause(); const me = job = { stop: false }; made = null; $('saveM').textContent = ''; drawSave();
   const film = buildScene(game, JSON.parse(JSON.stringify({ ...st, drop: dropNow(), kicks: song.info.kicks, grades: gradesNow(), threats: threatsNow() }))), view = $('view'), app = document.querySelectorAll('#panel .body:not(#t-save), #tabs, #time, #moves, #undo'); app.forEach(e => { e.inert = true; });
   try { made = await exportFilm(film, { height: +$('height').value, fps: +$('fps').value }, (p, s, cv) => { $('barI').style.width = p * 100 + '%'; $('progT').textContent = `${floor(p * 100)}% · ${s}`; if (cv) { if (view.width !== 540) { view.width = 540; view.height = 960; } view.getContext('2d').setTransform(1, 0, 0, 1, 0, 0); view.getContext('2d').drawImage(cv, 0, 0, 540, 960); } }, me); }
   catch (e) { $('saveM').textContent = e.message === 'stopped' ? '멈췄습니다.' : e.message === 'no-encoder' ? '이 브라우저는 영상을 만들지 못합니다. PC 크롬이나 엣지에서 열어 주세요.' : '영상을 만들지 못했습니다. 1080 × 1920, 30fps로 다시 만들어 주세요. (' + (e.message || e) + ')'; }
@@ -5203,7 +5352,7 @@ $('bpm').onchange = e => setBpm(+e.target.value); $('bpmD').onclick = () => setB
 document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => change(() => { const n = +b.dataset.n; delete st.dropWas; st.drop = clamp(dropNow() + (abs(n) === 1 ? n * 60 / st.bpm : n), 0, song.buf.duration); }, 'drop')); $('hear').onclick = () => { if (playing) pause(); play(max(0, sc.align.h - 2)); stopAt = sc.align.h + 2; };
 $('full').onpointerdown = e => { const f = ev => { const r = $('full').getBoundingClientRect(); change(() => { delete st.dropWas; st.drop = clamp((ev.clientX - r.left) / r.width) * song.buf.duration; }, 'drop'); }, up = () => { removeEventListener('pointermove', f); removeEventListener('pointerup', up); }; f(e); addEventListener('pointermove', f); addEventListener('pointerup', up); };
 $('wave').onpointerdown = e => { const f = ev => seek((ev.clientX - $('wave').getBoundingClientRect().left) / pps); f(e); if (e.pointerType !== 'mouse') return; const up = () => { removeEventListener('pointermove', f); removeEventListener('pointerup', up); }; addEventListener('pointermove', f); addEventListener('pointerup', up); };
-['musicVol', 'sfxVol', 'duck', 'bright'].forEach(k => { $(k).oninput = e => { $(k).nextElementSibling.textContent = pct(+e.target.value); }; $(k).onchange = e => change(() => { st[k] = +e.target.value; }, k); }); ['side', 'hero', 'light', 'dark'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.value; }, k); }); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.checked; }); }); $('marks').onchange = e => { change(() => { st.marks = e.target.value; st.moff = e.target.value === 'none' ? 1 : 0; }); gradeGame(); }; $('lookR').onclick = () => change(() => Object.assign(st, LOOK));
+['musicVol', 'sfxVol', 'duck', 'bright'].forEach(k => { $(k).oninput = e => { $(k).nextElementSibling.textContent = pct(+e.target.value); }; $(k).onchange = e => change(() => { st[k] = +e.target.value; }, k); }); ['side', 'hero', 'light', 'dark'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.value; }, k); }); ['faceFoe', 'faceHero', 'numbers'].forEach(k => { $(k).onchange = e => change(() => { st[k] = e.target.checked; }); }); $('calls').onchange = e => change(() => { st.calls = e.target.checked; }); $('marks').onchange = e => { change(() => { st.marks = e.target.value; st.moff = e.target.value === 'none' ? 1 : 0; }); gradeGame(); };
 $('songF').onchange = async e => {
   const files = [...e.target.files], got = [], bad = []; e.target.value = ''; if (!files.length || job) return; if (playing) pause(); navigator.storage?.persist?.().catch(() => { });
   for (const [i, f] of files.entries()) { $('songM').textContent = files.length > 1 ? `노래를 분석하는 중… ${i + 1}/${files.length}` : '노래를 분석하는 중…'; await new Promise(r => setTimeout(r, 30)); try { got.push(await shelve(f.name.replace(/\.[^.]+$/, ''), await f.arrayBuffer())); } catch (err) { bad.push(f.name); } }
@@ -5232,12 +5381,12 @@ async function start(d) {
     const old = await openShelf(); if (old && !st.songId) st.songId = old.id; const id = st.songId, me = turn, q = id && await fetchSong(id).catch(() => null);
     if (id && me === turn) { if (!q) plain(); else { const t = tracks.find(t => t.id === id); song = q; if (old && s?.drop == null) { st.bpm = t.bpm; st.drop = t.info.drops[0] ?? 0; delete st.dropWas; autoTime(); } t.bpm = st.bpm; } base = JSON.stringify(st); try { localStorage.setItem(KEY, base); } catch (e) { } }
   } catch (e) { }
-  if (!playing) { build(); noteWork(); draw(); }
+  await needPhotos(); tidyPhotos(); if (!playing) { build(); noteWork(); draw(); }
   gradeGame();
   const ro = new ResizeObserver(() => { drawTime(); if (tab === 'song') drawSong(); }); ro.observe($('tl'));
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ st, sel, tab, T })); hot?.ready ? hot.ready(start) : start(hot?.data);
-window.__t = { get made() { return made; }, exportFilm, mixdown, get sc() { return sc; }, get st() { return st; }, get song() { return song; }, get tracks() { return tracks; }, get works() { return works; }, get evals() { return evals; }, threatsNow, get grading() { return grading; }, gradeGame, gradesNow, evalText, bestText, warp, rank, seek, render, build, analyse };
+window.__t = { get made() { return made; }, exportFilm, mixdown, get sc() { return sc; }, get st() { return st; }, get song() { return song; }, get tracks() { return tracks; }, get works() { return works; }, get evals() { return evals; }, threatsNow, get grading() { return grading; }, gradeGame, gradesNow, evalText, bestText, warp, rank, seek, render, build, draw, analyse, PHOTO };
 
 }
 </script>

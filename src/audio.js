@@ -42,15 +42,16 @@ const SOFT = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048
 const CALL = .65;                                                      // how loud a call sits on top of the full song
 /* Song, effects and ducking, wired into a live or an offline context: second t of the edit sounds at t0 */
 function wire(ac, sc, t, t0) {
-  const under = sc.L.filter(x => x.cut && x.full);
+  const under = sc.L.filter(sunk);
   const S = sc.S, stop = [], press = () => { const c = ac.createDynamicsCompressor(); c.threshold.value = -3; c.ratio.value = 20; c.attack.value = .002; c.release.value = .08; return c; }, out = press(), call = press();   // the song and the calls are levelled apart, so a call never pushes the song down
   // undo the compressor's own boost, then round off whatever still sticks out
   const trim = ac.createGain(), clip = ac.createWaveShaper(); trim.gain.value = .9 / 4; clip.curve = SOFT; const loud = ac.createGain(); loud.gain.value = CALL; out.connect(trim); call.connect(loud); loud.connect(trim); trim.connect(clip); clip.connect(ac.destination);
-  const mg = ac.createGain(), fade = ac.createGain(), when = x => t0 + max(0, x - t), cut = ac.createGain(), lp = under.length ? ac.createBiquadFilter() : null; if (lp) { lp.type = 'lowpass'; lp.frequency.value = 2e4; lp.Q.value = .5; mg.connect(lp); lp.connect(cut); } else mg.connect(cut); cut.connect(fade); fade.connect(out); const vol = S.musicVol;
+  const mg = ac.createGain(), fade = ac.createGain(), when = x => t0 + max(0, x - t), cut = ac.createGain(), lp = under.length ? ac.createBiquadFilter() : null; if (lp) { lp.type = 'lowpass'; lp.frequency.value = 2e4; lp.Q.value = .5; mg.connect(lp); lp.connect(cut); } else mg.connect(cut); const last = sc.outro ? ac.createBiquadFilter() : null; if (last) { last.type = 'lowpass'; last.frequency.value = 2e4; last.Q.value = .5; cut.connect(last); last.connect(fade); } else cut.connect(fade); fade.connect(out); const vol = S.musicVol;
   const spans = sc.sounds.filter(s => SOUNDS[s.id].buf), inside = spans.some(s => t >= s.t && t < s.t + s.d); mg.gain.setValueAtTime(inside ? vol * S.duck : vol, t0);
   spans.forEach(s => { if (s.t + s.d <= t) return; if (s.t > t) { mg.gain.setValueAtTime(vol, when(s.t - .04)); mg.gain.linearRampToValueAtTime(vol * S.duck, when(s.t)); } mg.gain.setValueAtTime(vol * S.duck, when(s.t + s.d - .012)); mg.gain.linearRampToValueAtTime(vol, when(s.t + s.d)); });
   under.forEach(x => { const m = muffle(x, sc.beat); follow(lp.frequency, m.hz, t, when, true); follow(cut.gain, m.vol, t, when); });   // a blunder pushes the song under water, the answer lets it out
-  if (sc.seam) { fade.gain.setValueAtTime(1, t0); fade.gain.setValueAtTime(1, when(sc.end - .02)); fade.gain.linearRampToValueAtTime(0, when(sc.end)); } else {
+  if (sc.outro) { const a = sc.outro.sink, d = sc.end - a; follow(last.frequency, [[a, 18000], [a + .67 * d, 260], [sc.end, 240]], t, when, true); follow(fade.gain, [[a, 1], [a + .25 * d, .84], [a + .5 * d, .5], [a + .75 * d, .16], [sc.end, 0]], t, when); }   // the song goes down with the picture
+  else if (sc.seam) { fade.gain.setValueAtTime(1, t0); fade.gain.setValueAtTime(1, when(sc.end - .02)); fade.gain.linearRampToValueAtTime(0, when(sc.end)); } else {
   fade.gain.setValueAtTime(t > sc.end - 1.2 ? max(0, (sc.end - t) / 1.2) : 1, t0); if (t < sc.end - 1.2) fade.gain.setValueAtTime(1, when(sc.end - 1.2)); fade.gain.linearRampToValueAtTime(0, when(sc.end)); }
   const play = (buf, at, to, off0 = 0) => { const n = ac.createBufferSource(); n.buffer = buf; n.connect(to); const off = off0 + max(0, t - at); if (off < buf.duration) { n.start(when(at), off); stop.push(n); } };
   if (song) { const at = -sc.songAt; at >= 0 ? play(song.buf, at, mg) : play(song.buf, 0, mg, sc.songAt); }

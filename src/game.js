@@ -37,6 +37,17 @@ function findPin(ch, sq) {
   });
   return best;
 }
+/* A piece that is attacked and has nowhere to go: every square it could move to is covered too. by: who takes it on each square */
+function findTrap(ch, sq) {
+  const me = ch.get(sq), us = me.color, foe = us === 'w' ? 'b' : 'w'; if (ch.isCheck() || me.type === 'k') return null; let best = null;
+  const taker = (c, s, v) => { const a = c.attackers(s, us).filter(q => c.get(q).type !== 'k' || !c.attackers(s, foe).length).sort((p, q) => (q === sq) - (p === sq) || VAL[c.get(p).type] - VAL[c.get(q).type]); return a.find(q => VAL[c.get(q).type] <= v || !c.attackers(s, foe).length) || null; };   // a trade counts, a bad one does not
+  for (const t of attacksFrom(ch, sq)) {
+    const v = VAL[t.type]; if (t.type === 'k' || v < 3 || v < (best?.v || 0) || taker(ch, t.sq, v) == null) continue; const all = ch.moves({ square: t.sq, verbose: true }), runs = []; let out = false;
+    for (const m of all) { if (/[+#]/.test(m.san) || (m.captured ? VAL[m.captured] : 0) > v) { out = true; break; } ch.move(m); const by = taker(ch, m.to, v); ch.undo(); if (!by) { out = true; break; } if (!m.captured) runs.push({ sq: m.to, by }); }
+    if (!out && runs.length) { const [x, y] = sqC(t.sq), d = q => { const c = sqC(q.sq); return hypot(c[0] - x, c[1] - y); }; best = { sq: t.sq, v, runs: runs.sort((p, q) => d(p) - d(q)) }; }
+  }
+  return best;
+}
 /* Squares round a checked king that it cannot use, clockwise, each with the piece that guards it */
 function closedSquares(fen, king, by) {
   const c = new Chess(fen), x = FILES.indexOf(king[0]), y = +king[1] - 1, me = by === 'w' ? 'b' : 'w', legal = new Set(c.moves({ square: king, verbose: true }).map(m => m.to)); c.remove(king);
@@ -78,7 +89,7 @@ function readPgn(text, line) {
       i, san: m.san, color: m.color, from: m.from, to: m.to, type: m.piece, captured: m.captured || null, promo: m.promotion || null,
       ep: m.flags.includes('e'), castle: m.flags.includes('k') ? 'k' : m.flags.includes('q') ? 'q' : null, before: m.before, after: m.after,
       check: chk, mate: a.isCheckmate(), king, src: chk ? a.attackers(king, m.color) : [], ...(a.isCheckmate() ? wallsOf(a, king, a.attackers(king, m.color)) : null), closed: chk ? closedSquares(m.after, king, m.color) : [], flight: nx && nx.piece === 'k' ? nx.to : null, exits: chk ? a.moves({ square: king }).length : 0, exitSq: chk ? a.moves({ square: king, verbose: true }).map(q => q.to) : [],
-      fork: findFork(a, m.to), pin: findPin(a, m.to), offer: (nx?.captured ? VAL[nx.captured] : 0) - gain - (nn?.captured ? VAL[nn.captured] : 0), sac: m.piece !== 'p' && lost - gain - back >= 2 ? lost - gain : 0, sacType: m.promotion || m.piece
+      fork: findFork(a, m.to), pin: findPin(a, m.to), trap: findTrap(a, m.to), swap: !!m.captured && VAL[m.captured] >= 3 && [h[i - 1], nx].some(q => q && q.captured && q.to === m.to && VAL[q.captured] === VAL[m.captured]), offer: (nx?.captured ? VAL[nx.captured] : 0) - gain - (nn?.captured ? VAL[nn.captured] : 0), sac: m.piece !== 'p' && lost - gain - back >= 2 ? lost - gain : 0, sacType: m.promotion || m.piece
     };
   });
   const end = src.match(/(1-0|0-1|1\/2-1\/2)\s*$/)?.[1] || heads.Result;
@@ -109,7 +120,8 @@ function suggestCards(g, a, b, marks, threats) {
   const chase = all.length >= 4 && hypot(k1[0] - k0[0], k1[1] - k0[1]) >= 4, ring = [...checks].reverse().find(p => p.exits === 1 && p.closed.length >= 4);
   if (chase) checks.forEach(p => { cards[p.i] = 'flee'; }); if (ring) cards[ring.i] = 'ring';
   all.forEach(p => { if (p.src.length > 1 && cards[p.i] !== 'launch' && !chase) cards[p.i] = 'double'; });
-  s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
+  s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !p.swap && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
+  if (marks) s.filter(p => p.color === hero && p.trap && p.type !== 'k' && ['!', '!!'].includes(marks[p.i]) && (!cards[p.i] || cards[p.i] === 'fork' || cards[p.i] === 'pin')).forEach(p => { cards[p.i] = 'trap'; });   // only when the trap is the point of the move
   if (threats) s.filter(p => p.color === hero && threats[p.i] && (!cards[p.i] || cards[p.i] === 'fork' || cards[p.i] === 'pin')).slice(-3).forEach(p => { cards[p.i] = 'threat'; });
   const near = threats && s.filter(p => p.color !== hero && threats[p.i]?.length > 1 && threats[p.i].some(q => q.from === p.to) && !cards[p.i] && p.i < b).at(-1); if (near) cards[near.i] = 'threat';   // the last move of the other side that sets up a mate
   const slip = marks ? s.filter(p => p.color !== hero && marks[p.i] === '??' && p.i > a && p.i < b).at(-1)?.i : blunderOf(g); if (slip != null && slip > a && slip < b && (!cards[slip] || cards[slip] === 'fork' || cards[slip] === 'pin')) cards[slip] = 'blunder';
