@@ -20,5 +20,3 @@ async function lineOf(g, pgn) {                                       // kept wi
 function putLine(l) {
   if (l && l.length) { st.line = l; game = readPgn(st.pgn, l); st.range[1] = game.plies.length - 1; } else { st.line = null; game = readPgn(st.pgn); st.range[1] = min(st.range[1], game.real - 1); for (const i of Object.keys(st.moves)) if (+i >= game.real) delete st.moves[i]; if (sel >= game.real) sel = game.real - 1; }
 }
-/* What would have been looks a little colder than what was */
-const dreamAt = (sc, t) => sc.turn == null ? 0 : clamp((t - sc.turn) / .3) * (sc.seam ? 1 - clamp((t - sc.seam.a) / (.5 * (sc.end - sc.seam.a))) : 1);

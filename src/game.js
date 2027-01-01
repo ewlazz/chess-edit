@@ -111,6 +111,7 @@ function suggestCards(g, a, b, marks, threats) {
   all.forEach(p => { if (p.src.length > 1 && cards[p.i] !== 'launch' && !chase) cards[p.i] = 'double'; });
   s.forEach(p => { if (p.mate) cards[p.i] = p.smother ? 'smother' : revealed(p).length ? 'reveal' : 'mate'; if (p.promo) cards[p.i] = 'promo'; const q = g.plies[p.i - 1]; if (p.captured === 'q' && p.color === hero && !cards[p.i] && !(q?.captured === 'q' && q.to === p.to)) cards[p.i] = 'grab'; });
   if (threats) s.filter(p => p.color === hero && threats[p.i] && (!cards[p.i] || cards[p.i] === 'fork' || cards[p.i] === 'pin')).slice(-3).forEach(p => { cards[p.i] = 'threat'; });
+  const near = threats && s.filter(p => p.color !== hero && threats[p.i]?.length > 1 && threats[p.i].some(q => q.from === p.to) && !cards[p.i] && p.i < b).at(-1); if (near) cards[near.i] = 'threat';   // the last move of the other side that sets up a mate
   const slip = marks ? s.filter(p => p.color !== hero && marks[p.i] === '??' && p.i > a && p.i < b).at(-1)?.i : blunderOf(g); if (slip != null && slip > a && slip < b && (!cards[slip] || cards[slip] === 'fork' || cards[slip] === 'pin')) cards[slip] = 'blunder';
   s.forEach(p => { if (p.more && !p.mate && !p.promo) delete cards[p.i]; }); const z = s.at(-1); if (z.more && !z.mate && z.captured && z.captured !== 'p' && z.type !== 'k' && !z.promo) cards[z.i] = VAL[z.captured] >= 5 ? 'grab' : 'launch';   // the moves after a resignation run quickly to their one point
   return thinCards(g, a, b, hero, cards, marks);

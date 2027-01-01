@@ -29,7 +29,13 @@ function threatOf(g, i, E) {
   const from = t[1].slice(0, 2), to = t[1].slice(2, 4), out = [{ from, to }], help = c.attackers(to, p.color).filter(s => s !== from && c.get(s).type !== 'k').sort((a, b) => (b === p.to) - (a === p.to) || VAL[c.get(b).type] - VAL[c.get(a).type])[0];
   if (help) out.push({ from: help, to }); else if (big(t[2], t[4]) && t[4].slice(2, 4) !== to) out.push({ from: t[4].slice(0, 2), to: t[4].slice(2, 4) }); return out;
 }
-const threatsOf = (g, E) => { const r = {}; g.plies.forEach((p, i) => { const k = !p.more && E['t' + i] && threatOf(g, i, E); if (k) r[i] = k; }); return r; }, threatsNow = () => evals.pgn === st.pgn ? threatsOf(game, evals.E) : null;
+/* The other side is one move from mate: no engine is needed to see it. The second arrow is the piece that holds the mating square, also from behind in a battery */
+function mateThreat(p) {
+  if (p.check || p.mate || p.more) return null; let c; try { c = new Chess(passed(p.after)); } catch (e) { return null; } if (c.turn() !== p.color || c.isCheck()) return null; const out = [];
+  for (const m of c.moves({ verbose: true })) { if (!m.san.endsWith('#')) continue; const d = new Chess(c.fen()); d.remove(m.from); const help = d.attackers(m.to, p.color).filter(s => d.get(s).type !== 'k').sort((a, b) => VAL[d.get(b).type] - VAL[d.get(a).type])[0]; out.push([{ from: m.from, to: m.to }, ...(help ? [{ from: help, to: m.to }] : [])]); }
+  return out.sort((a, b) => b.length - a.length)[0] || null;
+}
+const threatsOf = (g, E) => { const r = {}, hero = st.hero === 'auto' ? heroOf(g, ...st.range) : st.hero; g.plies.forEach((p, i) => { const k = p.more ? null : p.color === hero ? E['t' + i] && threatOf(g, i, E) : i >= st.range[0] && i <= st.range[1] && mateThreat(p); if (k) r[i] = k; }); return r; }, threatsNow = () => evals.pgn === st.pgn ? threatsOf(game, evals.E) : null;
 /* The engine runs in its own thread and is loaded the first time it is needed */
 let engine = null; const DEEP = 1500000;
 function openEngine() {

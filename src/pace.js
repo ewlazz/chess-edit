@@ -33,7 +33,7 @@ function pace() {
   const loud = [], lift = [], ref = max(.05, loudAt(info, at(0), at(16 * Q))); for (let p = 0; p <= N; p++) { loud[p] = clamp(loudAt(info, at(p), at(p + 2 * Q)) / ref); lift[p] = 0; if (p && p % (4 * Q) === 0) lift[p] = info.level ? clamp((loudAt(info, at(p), at(p + 8 * Q)) - loudAt(info, at(p - 8 * Q), at(p - Q / 2))) / ref * 2.2) : info.drops.some(d => abs(d - at(p)) < B * .3) ? 1 : 0; }
   const soft = x => x.card === 'fork' || x.card === 'pin' || x.card === 'threat' || x.card === 'blunder', big = x => !soft(x) && x.card !== 'move' && x.card !== 'flee', z = g.at(-1), mk = x => sc.S.grades?.[x.m.i];
   const want = x => {                                                // [least, best, most] beats since the move before
-    const p = L[x.k - 1], pp = L[x.k - 2]; if (set(x) != null) return [set(x), set(x), set(x)]; let w = [1, 1, 2]; if (p.up) return [7, 7, 10];
+    const p = L[x.k - 1], pp = L[x.k - 2]; if (set(x) != null) return [set(x), set(x), set(x)]; let w = [1, 1, 2]; if (p.flag) return [7, 7, 10];
     if (p.card === 'alien' || p.card === 'grab') w = [2, 2, 3]; else if (p.card === 'flee') { const b = max(2, 1.5 + .5 * p.tries); w = [b, b, b + 1.5]; } else if (p.card === 'ring') w = [3, 3, 4]; else if (p.card === 'double') w = [2.5, 3, 4]; else if (p.card === 'pin' || p.card === 'fork') w = [2, 3, 3]; else if (p.card === 'threat') w = [2, 2, 3]; else if (big(p)) w = [1, 2, 3];
     else if (p.card === 'blunder') w = [1, 2, 2]; else if (p.check) w = mk(p) === '!' || mk(p) === '!!' ? [1, 2, 3] : [1, 1, 2]; else if (pp && big(pp)) w = [1, 1.5, 3]; else if (soft(x)) w = [1, 2, 3];
     if (air(x.card)) { const r = x.rise / B + 1.5; w = [r, max(r, w[1]), r + 3.5]; } else if (x.lead != null || x.card === 'mate') { const r = x.card === 'smother' ? 5 : p.card === 'blunder' ? 4 : 3.5; w = [max(r, w[0]), r + .5, r + 3]; } return w;
@@ -43,7 +43,7 @@ function pace() {
     const [lo, best, hi] = want(x), nx = new Float64Array(N + 1).fill(1e9), back = new Int16Array(N + 1), fix = set(x) != null, step = fix ? 1 : Q / 2, a = Math.round(lo * Q), b = Math.round(hi * Q), B1 = big(x), S1 = soft(x);
     for (let p = a; p <= N; p++) {
       const q = loud[p], bar = p % (4 * Q); let land = p % Q ? 1.2 : 0; if (B1) land += bar === 0 ? p % (8 * Q) ? .5 : 0 : bar === 2 * Q ? 2 : p % Q ? 7 : 3.5; else if (S1) land += 1.5 * q + (bar % (2 * Q) ? .5 : 0);
-      if (B1 && x !== z) land += 3.5 * (1 - q) - 3 * lift[p]; else if (x.check && x !== z) land -= 1.5 * lift[p]; if (x.up) land += bar ? 2.5 : 0; if (x === z && bar) land += 5;
+      if (B1 && x !== z) land += 3.5 * (1 - q) - 3 * lift[p]; else if (x.check && x !== z) land -= 1.5 * lift[p]; if (x.flag) land += bar ? 2.5 : 0; if (x === z && bar) land += 5;
       const ease = best + (B1 || S1 ? 0 : .7 * clamp((.85 - q) / .5));
       for (let d = a; d <= b && d <= p; d += step) { if (row[p - d] >= 1e9) continue; const e = d / Q - ease, c = row[p - d] + land + (fix ? 0 : (e < 0 ? 2.5 : 1.1) * e * e); if (c < nx[p]) { nx[p] = c; back[p] = d; } }
     } from.push(back); row = nx;
