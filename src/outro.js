@@ -21,8 +21,16 @@ function needPhotos() {                                              // bring in
 }
 async function tidyPhotos() { try { const keys = await store('readonly', s => s.getAllKeys(IDBKeyRange.bound('photo:', 'photo:\uffff'))), used = new Set([st, ...works.map(w => w.st)].flatMap(s => (s?.photos || []).map(p => 'photo:' + p.id))); for (const k of keys) if (!used.has(k)) await store('readwrite', s => s.delete(k)); } catch (e) { } }   // only when the page opens: undo may still want one
 
+/* A short film gets a short ending: once through the first pictures, and out in about four seconds */
+const BRIEF = { film: 25, most: 4.5 }, briefOutro = sc => sc.S.outro ? sc.S.outro === 'short' : sc.L.at(-1).h < BRIEF.film;
+function planBrief(sc, photos) {
+  const { beat, L } = sc, z = L.at(-1), IN = [[-680, 0, -.05], [0, 900, .04]]; if (z.fall && !z.taken && z.fall[1] < 2.7 * beat) z.fall = [1.1 * beat, 2 * beat];
+  const lead = max(3, Math.ceil((z.fall ? z.fall[1] / beat : 0) + .95)), b0 = z.h + lead * beat, n = clamp(floor((BRIEF.most - 1.6 * REF) / beat - lead + .01), min(2, photos.length), min(3, photos.length)), len = (n === 1 ? 2 : 1) * beat;
+  const shots = Array.from({ length: n }, (_, j) => ({ i: j, t: b0 + j * len, len, last: j === n - 1, from: !j ? null : j === n - 1 ? [900, 0, .05] : IN[j - 1], z: j && j === n - 1 ? [1.05, 1] : [1, 1.05], d: !j ? [0, -12] : j % 2 ? [20, 0] : [-16, 0] })), sink = b0 + n * len; return { photos, brief: n, a: b0 - 1.05 * REF, b0, shots, sink, end: sink + 1.6 * REF };
+}
 /* there: 1, 2, 3 with 4 sliding in over it; back: 4 with 3 sliding in, 3, 2, 1 */
 function planOutro(sc, photos) {
+  if (briefOutro(sc)) return planBrief(sc, photos);
   const { beat, L } = sc, z = L.at(-1), n = photos.length, lead = max(4, Math.ceil((z.fall ? z.fall[1] / beat + 1.4 : 0) - .05)), b0 = z.h + lead * beat, step = beat >= .44 ? [1] : [1.5, 1.5, 1], shots = []; let t = b0;
   const list = n === 1 ? [[0]] : [...Array.from({ length: n - 2 }, (_, i) => [i]), [n - 2, n - 1, 1], [n - 1, n - 2, -1], ...Array.from({ length: n - 1 }, (_, i) => [n - 2 - i])];
   const IN = [[-680, 0, -.05], [0, 900, .04], [680, 0, .05], [0, 900, -.04]]; let k = 0;

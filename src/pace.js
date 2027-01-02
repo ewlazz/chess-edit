@@ -36,7 +36,7 @@ function pace() {
     const p = L[x.k - 1], pp = L[x.k - 2]; if (set(x) != null) return [set(x), set(x), set(x)]; let w = [1, 1, 2]; if (p.flag) { const n = flagGap(B); return [n, n, n + 3]; } if (p.card === 'trap') { const n = trapGap(p.m); return [n, n, n + 2]; }
     if (p.card === 'alien' || p.card === 'grab') w = [2, 2, 3]; else if (p.card === 'flee') { const b = max(2, 1.5 + .5 * p.tries); w = [b, b, b + 1.5]; } else if (p.card === 'ring') w = [3, 3, 4]; else if (p.card === 'double') w = [2.5, 3, 4]; else if (p.card === 'pin' || p.card === 'fork') w = [2, 3, 3]; else if (p.card === 'threat') w = [2, 2, 3]; else if (big(p)) w = [1, 2, 3];
     else if (p.card === 'blunder') w = [1, 2, 2]; else if (p.check) w = mk(p) === '!' || mk(p) === '!!' ? [1, 2, 3] : [1, 1, 2]; else if (pp && big(pp)) w = [1, 1.5, 3]; else if (soft(x)) w = [1, 2, 3];
-    if (air(x.card)) { const r = x.rise / B + 1.5; w = [r, max(r, w[1]), r + 3.5]; if (p.threat && p.m.color === sc.foe) w = [r + 3, r + 5, r + 6]; } else if (x.lead != null || x.card === 'mate') { const r = x.card === 'smother' ? 5 : p.card === 'blunder' ? 4 : 3.5; w = [max(r, w[0]), r + .5, r + 3]; } return w;
+    if (air(x.card)) { const r = x.rise / B + 1.5; w = [r, max(r, w[1]), r + 3.5]; if (p.threat && p.m.color === sc.foe) w = [r + 2, r + 2, r + 3]; } else if (x.lead != null || x.card === 'mate') { const r = x.card === 'smother' ? 5 : p.card === 'blunder' ? 4 : 3.5; w = [max(r, w[0]), r + .5, r + 3]; } return w;
   };
   let row = new Float64Array(N + 1).fill(1e9); row[0] = 0; const from = [];
   for (const x of g) {
