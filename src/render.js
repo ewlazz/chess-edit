@@ -99,6 +99,7 @@ function pieceBase(sc, p, t) {
     }
     if (c.dbl) { const j = c.dbl.findIndex(q => q.pid === p.id), v = w - DOUBLE.second * beat; if (j === 1 && v > -.35 * beat && v < .3) { const u = (v + .35 * beat) / (.35 * beat); if (u < 1) z += .9 * u * (1 - u) * 4 * .4; else sq += .9 * dcos(8, v, 26); } if (j >= 0 && w < DOUBLE.end * beat) act = max(act, j ? clamp((v + .3) / .2) : .8); if (p.id === c.kingPid && v >= 0) { if (v < .32) { z += 2.4 * (v / .32) * (1 - v / .32); rot += 9 * sin(PI * v / .32); } else if (v < .9) sq += .8 * dcos(8, v - .32, 25); } }
     if (c.fork) { const j = c.fork.findIndex(q => q.pid === p.id); if (j >= 0) { const v = w - .10 - j * beat * .5; if (v > 0) { if (v < .3) z += 1.7 * (v / .3) * (1 - v / .3); x += .022 * sin(t * 84 + j) * exp(-.5 * v); } } if (p.id === c.pid) { act = max(act, .55 + .3 * sin(w / beat * PI) ** 2); } }
+    if (c.brink && p.id === c.brink.king && t > c.brink.a) { const v = clamp((t - c.brink.a) / beat); x += .018 * v * sin(t * 92); sq -= .25 * v; }
     if (c.threat) c.threat.forEach((q, j) => { const v = t - q.t - .14; if (q.pid === p.id && v > 0) { if (v < .3) z += (j ? 1.1 : 1.7) * (v / .3) * (1 - v / .3); if (!j) x += .024 * sin(t * 88) * exp(-.4 * v); } if (q.a[0] === m0(p)[0] && q.a[1] === m0(p)[1]) act = max(act, .6 * clamp(v / .1)); });
     if (c.pin) {
       if (p.id === c.pin.a.pid && w > beat * .75) {                    // it tries to leave on every beat and the chain pulls it back
@@ -161,6 +162,7 @@ function paint(cv, sc, real) {
   const hold = now ? clamp(((next ? next.h - next.d * .5 : sc.party ? sc.party - .3 : sc.seam ? sc.seam.a : sc.end + 9) - t) / .12) : 0;                       // effects of the last move fade as the next one starts
   // darkness: only the actors stay lit while a sacrifice hangs in the air
   let D = sc.op.any || sc.seam ? 0 : .38 * (1 - ss((t + .02) / .35)); if (nl) D = max(D, .70 * clamp((t - nl.h + nl.rise + nl.eve - (sc.op.any && !nl.k ? 0 : .3 * beat)) / (sc.op.any && !nl.k ? .06 : .22)) * clamp((nl.h - t) / .02)); if (ld) D = max(D, .74 * clamp((t - ld.lead) / .25) * clamp((ld.h - t) / .03)); if (D > .5) D += .13 * hang; if (gone) D = max(D, .62 * ss((t - gone.h - .1 * beat) / (1.1 * beat)) * (next && next.kind ? max(.55, drained(gone, next, t)) : 1)); if (!sc.seam && t > sc.end - .3) D = max(D, .5 * clamp((t - sc.end + .3) / .3));
+  const bk = now && now.brink && t > now.brink.a - .3 * beat ? now.brink : null, bu = bk ? ss((t - bk.a + .3 * beat) / (.9 * beat)) * clamp((bk.end - t) / .05) : 0, bb = bk ? exp(-5 * (((t - now.h) / beat) % 1) * beat) * bu * (t < bk.b ? 1 : 0) : 0; if (bk) D = max(D, .66 * bu);
   const dl = doubleLook(sc, now, t); if (dl) D = max(D, dl.dark);
   const lc = nl ? COL[nl.col] : null; let acc = lc && t > nl.h - nl.rise - nl.eve * .8 ? lc : now && now.check ? COL.red : now && now.kind ? COL[now.hit] : now && (now.fork || now.pin || now.threat) ? COL.gold : party ? COL[HUES[floor((t - sc.party) / beat) % 3]] : [120, 150, 130], glowA = alienLight(sc, t);
   if (glowA) acc = mixc(acc, COL.teal, .75 * glowA);
@@ -273,6 +275,10 @@ function paint(cv, sc, real) {
   if (D > .01) {
     c.fillStyle = `rgba(0,2,3,${D * .87})`; c.fillRect(0, 0, W, H);
     if (nl) { const kg = pos[vk], q = pos[nl.pid]; c.globalCompositeOperation = 'lighter'; for (const [s, r, col] of [[kg, 1, [140, 191, 255]], [q, 1.35, lc], ...(nl.bait ? [[pos[nl.bait.pid], 1.2, COL.red]] : [])]) if (s) { const [X, Y, d] = P3(s.x, s.y), R = r * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, css(col, .42 * D)); gr.addColorStop(.45, css(col, .2 * D)); gr.addColorStop(1, css(col, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); } c.globalCompositeOperation = 'source-over'; order.forEach(s => { if (s.p.id === vk || s.p.id === nl.pid || (nl.trap && s.p.id === nl.trap.pid) || (nl.bait && s.p.id === nl.bait.pid)) body(s); }); }
+    if (bk) {                                                        // the king, the pieces that aim at it and the square stay lit
+      const ids = [bk.king, ...now.threat.map(q => (sc.P.find(p => pos[p.id] && hypot(pos[p.id].x - q.a[0], pos[p.id].y - q.a[1]) < .5 && p.color === sc.foe) || {}).id)].filter(i => i != null), T0 = now.threat[0]; c.globalCompositeOperation = 'lighter'; { const [X, Y, d] = P3(T0.b[0], T0.b[1]), R = 1.5 * F / d, gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, css(COL.red, (.45 + .4 * bb) * bu)); gr.addColorStop(1, css(COL.red, 0)); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); } c.globalCompositeOperation = 'source-over';
+      if (t < bk.b) now.threat.forEach(q => arrow(q.a, q.tip, q.t, 1e9, mixc(COL.red, [255, 200, 180], .5 * bb), .1 + .03 * bb)); order.forEach(s => { if (ids.includes(s.p.id)) body(s); });
+    }
     if (dl) {                                                        // only the king and the two that attack it stay lit, joined by their rays
       const k = now.check; dl.rays.forEach((r, i) => { if (r.u < 0) return; const b = r.sq, n = hypot(k[0] - b[0], k[1] - b[1]) || 1, ux = (k[0] - b[0]) / n, uy = (k[1] - b[1]) / n, tip = lerp(.4, n - .38, clamp(r.u / .1)), a = clamp((DOUBLE.end - dl.w) / .3) * (.72 + .28 * exp(-5 * r.u)), hot = exp(-6 * r.u), A = [b[0] + ux * .35, b[1] + uy * .35], B = [b[0] + ux * tip, b[1] + uy * tip], f = (1 + .9 * hot) * (1 + .08 * sin(t * 80 + i)), col = i ? COL.red : COL.gold;
         c.globalCompositeOperation = 'lighter'; stroke(G, A, B, .38 * f, col, .85 * a); stroke(c, A, B, .29 * f, col, .5 * a); c.globalCompositeOperation = 'source-over'; stroke(c, A, B, .17 * f, i ? [255, 104, 72] : [255, 208, 110], .95 * a); stroke(c, A, B, .07 * f, [255, 250, 236], a); sparks([k[0] + i * .013, k[1]], r.u - .08, i ? 30 : 16, .6, i ? 2.6 : 1.4, .28); });
@@ -300,7 +306,7 @@ function paint(cv, sc, real) {
   if (party) partyOver(c, sc, t);
   // bloom: the glow layer is shrunk twice and laid back over the picture
   G2.globalCompositeOperation = G3.globalCompositeOperation = 'copy'; G2.imageSmoothingQuality = G3.imageSmoothingQuality = 'high'; G2.drawImage(glowC, 0, 0, 68, 120); G3.drawImage(g2, 0, 0, 34, 60); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .34; c.drawImage(glowC, 0, 0, W, H); c.globalAlpha = .42; c.drawImage(g2, 0, 0, W, H); c.globalAlpha = .55; c.drawImage(g3, 0, 0, W, H); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-  VIG = VIG || vignette(); c.drawImage(VIG, 0, 0, W, H); if (brill >= 0) drawBrill(c, brill);
+  VIG = VIG || vignette(); c.drawImage(VIG, 0, 0, W, H); if (bb > .01) { const g = c.createRadialGradient(W / 2, H / 2, 520, W / 2, H / 2, 1180); g.addColorStop(0, 'rgba(255,40,24,0)'); g.addColorStop(1, `rgba(255,40,24,${.42 * bb})`); c.fillStyle = g; c.fillRect(0, 0, W, H); } if (brill >= 0) drawBrill(c, brill);
   if (party) { const a = .22 * exp(-16 * (t - sc.party)); if (a > .01) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); } }
   if (now && (air(now.card) || now.m.mate || now.grab)) { const a = .30 * exp(-18 * (t - now.h)); if (a > .01) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); } }
 }

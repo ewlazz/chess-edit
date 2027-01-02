@@ -33,8 +33,8 @@ const defaultBeats = (p, card, first, hero, prevCard, tries = 2, op = null, rise
   if (first) b = op.any ? openBeats(op, card, rise) : air(card) ? 8 : 4; else if (air(card)) b += rise + 1;
   return b;
 };
-/* Beats a resignation keeps before the moves run on: about 2.7 seconds at any tempo */
-const flagGap = beat => clamp(Math.round(2.75 / beat), 5, 7);
+/* Beats a resignation keeps before the moves run on: the flag comes up, and on it goes */
+const flagGap = beat => clamp(Math.round(1.6 / beat), 3, 4);
 /* A trapped piece tries up to three squares, one a beat, and then its own square is hit */
 const TRAP = { look: 2, most: 3 }, trapRuns = m => m.trap ? m.trap.runs.slice(0, TRAP.most) : [], trapGap = m => TRAP.look + trapRuns(m).length + 2;
 /* Two arrows at one square end side by side, each on its own side */
@@ -82,8 +82,9 @@ function buildScene(g, S) {
   const slip = L.findIndex(x => x.card === 'blunder'), align = L.find(x => x.m.i === S.align) || L.find(x => air(x.card)) || (slip >= 0 && L[slip + 1]) || (L.at(-1).m.mate ? L.at(-1) : L.find(x => x.card !== 'move')) || L.at(-1);
   L.forEach((x, i) => { const nx = L[i + 1]; if (x.cut) x.full = !!nx && (!!nx.kind || nx.lead != null || nx === align) && nx.beats >= 1.5; });
   L.forEach((x, i) => { const y = L[i + 3]; if (x.cut && L[i + 1]?.m.swap && L[i + 2]?.m.swap && y && (y.kind || y.lead != null || y === align)) { x.full = false; x.mute = y.h; } });   // an even trade in between is nothing to shiver about: only the song stays low until the real answer
+  L.forEach((x, i) => { const y = L[i + 1]; if (!x.threat || x.m.color !== foe || !y || !(y.kind || y === align)) return; const to = y.h - (y.rise || 0) - (y.kind ? y.eve : .5 * beat); if (to - x.h >= 2 * beat) { x.brink = { a: x.h + beat, b: to, end: y.h, king: K[hero] }; x.mute = y.h; } });   // one move from being mated: everything stops until the answer comes
   L.forEach(x => { x.brill = x.o.brill != null ? !!x.o.brill : x === align && x.badge === '!!' && !!x.kind; });
-  const z = L.at(-1), end1 = resigned(g) ? L.find(x => x.m.i === g.real - 1) : null, lost = !!end1 && (end1 === z || (!z.m.mate && z.m.color === g.won)); if (lost) { z.quit = kingSq(z.m.after, g.won === 'w' ? 'b' : 'w'); z.fall = [1.6 * beat, 2.6 * beat]; } if (end1) { end1.quit = kingSq(end1.m.after, g.won === 'w' ? 'b' : 'w'); if (end1 === z) end1.fall = [1.6 * beat, 2.6 * beat]; else end1.flag = 1.6 * beat; }   // the other side resigns: its king goes down, or only shows the flag when the moves run on
+  const z = L.at(-1), end1 = resigned(g) ? L.find(x => x.m.i === g.real - 1) : null, lost = !!end1 && (end1 === z || (!z.m.mate && z.m.color === g.won)); if (lost) { z.quit = kingSq(z.m.after, g.won === 'w' ? 'b' : 'w'); z.fall = [1.6 * beat, 2.6 * beat]; } if (end1) { end1.quit = kingSq(end1.m.after, g.won === 'w' ? 'b' : 'w'); if (end1 === z) end1.fall = [1.6 * beat, 2.6 * beat]; else end1.flag = beat; }   // the other side resigns: its king goes down, or only shows the flag when the moves run on
   const ufo = L.find(x => x.card === 'alien') || null; if (ufo && (z.m.mate || lost) && z.m.color === ufo.m.color) z.taken = {};
   const fin0 = T + (L.at(-1).taken ? 6.6 : L.at(-1).m.mate || lost ? 5.5 : 4) * beat, shown = photosOf(S), bars = shown.length ? 0 : S.dance || 0, ready = T + (L.at(-1).fall ? L.at(-1).fall[1] + beat : 3 * beat), party = bars ? align.h + Math.ceil((ready - align.h) / (4 * beat) - .02) * 4 * beat : 0, stop = bars ? party + bars * 4 * beat : fin0, seam = S.seam && !shown.length ? planSeam({ beat, align }, bars ? stop : T + (L.at(-1).taken ? 5.2 : L.at(-1).m.mate || lost ? 4.25 : 3) * beat) : null, end = seam ? seam.end : stop;
   if (L.at(-1).taken) L.at(-1).taken = takeSpan(T, beat, bars ? party : seam ? seam.a : end);
@@ -98,27 +99,27 @@ function victimFaces(sc) {
   F.push({ t: -9, f: first && first.h > 2 * beat && !sc.rush.length ? 'sleep' : 'calm' });
   L.forEach(x => {
     const own = x.m.color === foe, ov = x.o.face && x.o.face !== 'auto' ? x.o.face : null;
-    if (x === first) { const w = x.trap ? max(.35, x.h - x.rise - .5 * beat) : air(x.card) ? max(.35, x.h - x.rise - (sc.op.any && !x.k ? x.eve : 3 * beat)) : max(.1, x.h - 1.5 * beat); F.push({ t: w, f: 'surprise', look: x.pid, hop: 1 }); if (air(x.card)) F.push({ t: x.h - x.rise, f: 'worry', look: x.pid }); }
-    else if (air(x.card)) F.push({ t: x.h - x.rise, f: n > 2 ? 'cry' : 'worry', look: x.pid });
+    if (x === first && L[x.k - 1]?.brink) F.push({ t: x.h - .2, f: 'surprise', look: x.pid, hop: 1 }); else if (x === first) { const w = x.trap ? max(.35, x.h - x.rise - .5 * beat) : air(x.card) ? max(.35, x.h - x.rise - (sc.op.any && !x.k ? x.eve : 3 * beat)) : max(.1, x.h - 1.5 * beat); F.push({ t: w, f: 'surprise', look: x.pid, hop: 1 }); if (air(x.card)) F.push({ t: x.h - x.rise, f: 'worry', look: x.pid }); }
+    else if (air(x.card) && !L[x.k - 1]?.brink) F.push({ t: x.h - x.rise, f: n > 2 ? 'cry' : 'worry', look: x.pid });
     let f;
     if (!own) {
       if (x.check) n++;
-      f = x.m.mate ? 'fear' : x.check ? (n >= 6 ? 'blank' : 'fear') : air(x.card) || x.fork || x.pin || x.threat ? 'fear' : n >= 4 ? 'cry' : n ? 'worry' : first && x.h < first.h ? null : 'calm';
-    } else f = x.m.swap && L.some(q => q.trap && q.k < x.k) ? 'worry' : x.m.captured && VAL[x.m.captured] >= 5 ? 'smug' : n >= 5 ? 'cry' : n >= 2 ? 'pant' : n ? 'worry' : first && x.h < first.h ? null : 'calm';
+      f = x.m.mate ? 'fear' : x.check ? (n >= 6 ? 'blank' : 'fear') : air(x.card) || x.fork || x.pin || x.threat ? 'fear' : n >= 4 ? 'pant' : n ? 'worry' : first && x.h < first.h ? null : 'calm';
+    } else f = x.m.swap && L.some(q => q.trap && q.k < x.k) ? 'worry' : x.m.captured && VAL[x.m.captured] >= 5 ? 'smug' : n >= 5 ? 'blank' : n >= 2 ? 'pant' : n ? 'worry' : first && x.h < first.h ? null : 'calm';
     if (!own && x.grab && !ov) { F.push({ t: x.lead, f: 'surprise', look: x.cap }, { t: x.h, f: 'cry', look: x.pid }); if (!x.m.mate) f = null; }
     if (!own && x.trick && !ov) { F.push({ t: x.call, f: 'surprise', look: x.pid }, { t: x.h, f: 'blank', look: x.pid }); if (!x.m.mate) f = null; }
-    if (x.card === 'blunder' && !ov) f = 'smug';
+    if ((x.card === 'blunder' || x.brink) && !ov) f = 'smug';
     if (x.walls && !own && !ov) F.push({ t: x.lead, f: 'worry', look: null }, { t: x.steps[1], f: 'fear', look: x.pid });
     if (ov) f = ov; if (f) F.push({ t: x.h + (own ? -.06 : 0), f, look: own ? null : x.pid });
     if (own && x.m.captured && L[x.k - 1]?.card === 'alien' && !ov) { const nx = L[x.k + 1]; F.push({ t: x.h + .01, f: 'smug', look: null }); if (nx) F.push({ t: nx.h + .1, f: 'calm', look: nx.pid }); }   // it thinks it won a knight
-    if (x.flag && !own) F.push({ t: x.h + x.flag, f: 'cry', look: null }, { t: x.h + x.flag + 1.6 * beat, f: 'cry', look: x.pid }, { t: L[x.k + 1].h - 1.5 * beat, f: 'worry', look: L[x.k + 1].pid }); else if ((x.m.mate || x.quit) && !own && !ov) x.taken ? F.push({ t: x.taken.a - .9 * beat, f: 'surprise', look: null }, { t: x.taken.a + .1, f: 'fear', look: x.pid }, { t: x.taken.a + .9 * beat, f: 'cry' }) : F.push({ t: x.h + x.fall[1], f: 'ko' });
+    if (x.flag && !own) F.push({ t: x.h + x.flag, f: 'blank', look: null }); else if ((x.m.mate || x.quit) && !own && !ov) x.taken ? F.push({ t: x.taken.a - .9 * beat, f: 'surprise', look: null }, { t: x.taken.a + .1, f: 'fear', look: x.pid }, { t: x.taken.a + .9 * beat, f: 'cry' }) : F.push({ t: x.h + x.fall[1], f: 'ko' });
   });
   if (sc.seam) F.push({ t: sc.seam.a + .12, f: F[0].f, look: sc.rush[0]?.pid ?? null }); return F.sort((p, q) => p.t - q.t);
 }
 function heroFaces(sc) {
   const { L, beat, hero } = sc, F = [{ t: -9, f: sc.rush.length ? 'calm' : 'sleep' }], fx = L.find(x => x.m.color === hero && (x.card !== 'move' || x.check));
   F.push({ t: fx ? fx.h + 2 * beat : beat, f: 'cool', look: sc.K[sc.foe] });
-  L.forEach(x => { if (x.m.color !== hero && (x.check || x.card !== 'move')) F.push({ t: x.h, f: 'worry', look: x.pid }); else if (F.at(-1).f === 'worry') F.push({ t: x.h, f: 'cool', look: sc.K[sc.foe] }); });
+  L.forEach(x => { if (x.m.color !== hero && (x.check || x.card !== 'move')) F.push({ t: x.h, f: x.brink ? 'fear' : 'worry', look: x.pid }); else if (['worry', 'fear'].includes(F.at(-1).f)) F.push({ t: x.h, f: 'cool', look: sc.K[sc.foe] }); });
   if (sc.party) F.push({ t: sc.party - sc.beat, f: 'cool' }); if (sc.seam) F.push({ t: sc.seam.a + .12, f: F[0].f, look: sc.rush[0]?.pid ?? null }); return F.sort((p, q) => p.t - q.t);
 }
 function wavesOf(sc) {
@@ -168,10 +169,10 @@ function cameraKeys(sc) {
     if (run) { const near5 = L.slice(max(0, i - 1), i + 3).filter(q => q === x || swift(q)).map(q => q.to), f = frame(near5, 9); set.splice(0, 3, lerp(f[0], 4, .35), f[1], max(9, f[2])); }
     const hug = run ? .12 : x.beams || x.threat || afar ? 0 : x.check ? .28 : .55, tight = x.beams ? set : x.dbl ? frame([x.to, x.check], 4.9) : fit(lerp(set[0], v(x.to)[0], hug), lerp(set[1], v(x.to)[1] - .2, hug), max(4.4, set[2] * (run || afar ? .95 : x.check ? .9 : .8)));
     if (air(x.card)) {
-      const wait = x.kind === 'b' || x.kind === 'n', n = hypot(x.to[0] - x.from[0], x.to[1] - x.from[1]) || 1, room = [x.from[0] - (x.to[0] - x.from[0]) / n * .9, x.from[1] - (x.to[1] - x.from[1]) / n * .5], pre = x.bait ? frame([x.from, x.to, x.bait.sq, [x.bait.sq[0], x.bait.sq[1] - .9 * (fl ? -1 : 1)]], 7.4) : x.trap ? frame([x.from, x.to, x.trap.sq, room, [x.from[0] + (x.from[0] > x.trap.sq[0] ? .9 : -.9), x.from[1]]], 6.4) : x.kind === 'a' ? frame([x.from, x.to, ...(near ? [kg] : [])], 7.4) : frame([x.from, x.to, ...(wait ? [room] : []), ...(near && !wait ? [kg] : [])], x.kind === 'p' ? 5.2 : 5.8), r0 = x.h - x.rise; if (x.trap && L[i - 1] && r0 - 1.2 * beat - L[i - 1].h > 1.1 * beat) add(r0 - 1.05 * beat, frame([x.trap.sq, ...x.trap.runs.map(r => r.sq)], 5), 20, -2, 'io'); if (wait) { const rx = v(room)[0]; pre[0] += rx > 7.6 ? rx - 7.2 : rx < .4 ? rx - .8 : 0; }   // the run-up may leave the board
+      const wait = x.kind === 'b' || x.kind === 'n', n = hypot(x.to[0] - x.from[0], x.to[1] - x.from[1]) || 1, room = [x.from[0] - (x.to[0] - x.from[0]) / n * .9, x.from[1] - (x.to[1] - x.from[1]) / n * .5], pre = L[i - 1]?.brink && x.check ? frame([x.from, x.to, x.check], 7.4) : x.bait ? frame([x.from, x.to, x.bait.sq, [x.bait.sq[0], x.bait.sq[1] - .9 * (fl ? -1 : 1)]], 7.4) : x.trap ? frame([x.from, x.to, x.trap.sq, room, [x.from[0] + (x.from[0] > x.trap.sq[0] ? .9 : -.9), x.from[1]]], 6.4) : x.kind === 'a' ? frame([x.from, x.to, ...(near ? [kg] : [])], 7.4) : frame([x.from, x.to, ...(wait ? [room] : []), ...(near && !wait ? [kg] : [])], x.kind === 'p' ? 5.2 : 5.8), r0 = x.h - x.rise; if (x.trap && L[i - 1] && r0 - 1.2 * beat - L[i - 1].h > 1.1 * beat) add(r0 - 1.05 * beat, frame([x.trap.sq, ...x.trap.runs.map(r => r.sq)], 5), 20, -2, 'io'); if (wait) { const rx = v(room)[0]; pre[0] += rx > 7.6 ? rx - 7.2 : rx < .4 ? rx - .8 : 0; }   // the run-up may leave the board
       if (i === 0 && !sc.op.any) add(max(.5, r0 - 4 * beat), fit(4.2, 4.2, 12.2), 12, -3, 'io');
       add(x.trap ? r0 - .15 * beat : sc.op.any && !i ? r0 - .1 * beat : max(.9, r0 - 1.2 * beat), pre, 18, 2, 'io'); add(r0, [pre[0], pre[1], pre[2] * .95], 20, -2, 'io');
-      if (wait) add(x.h - (x.kind === 'n' ? x.rise / 3 : .22), [pre[0], pre[1], pre[2] * .94], 21, -4, 'io'); else add(x.h - .2, fit(lerp(pre[0], v(x.to)[0], .5), v(x.to)[1] - .1, max(4.9, pre[2] * .82)), 23, -5, 'io');
+      if (wait) add(x.h - (x.kind === 'n' ? x.rise / 3 : .22), [pre[0], pre[1], pre[2] * .94], 21, -4, 'io'); else if (L[i - 1]?.brink && x.check) add(x.h - .2, [pre[0], pre[1], pre[2] * .9], 23, -5, 'io'); else add(x.h - .2, fit(lerp(pre[0], v(x.to)[0], .5), v(x.to)[1] - .1, max(4.9, pre[2] * .82)), 23, -5, 'io');
     } else if (x.lead != null) {                                       // hold the breath on the king, then the blow
       if (x.grab) { add(max(ks.at(-1).t + .12, x.lead + .28), frame([x.to], 4.3), 22, 3, 'out'); if (x.h - .9 > x.lead + .4) add(x.h - .9, frame([x.to], 4), 23, 1, 'io'); }
       if (x.walls) { if (!L[i - 1]?.full) add(max(ks.at(-1).t + .2, x.lead + .5 * beat), frame([kg], 7.4), 21, 0, 'io'); add(max(ks.at(-1).t + .2, x.h - 1.15 * beat), frame([kg], 5.6), 23, -1.5, 'io'); }
@@ -185,7 +186,10 @@ function cameraKeys(sc) {
     if (x.trap) {                                                      // the whole line to the trapped piece, then in on it as the squares go
       const q = frame([x.to, x.trap.sq, ...x.trap.runs.map(r => r.sq)], 6.4), n = L[i + 1], near1 = frame([x.trap.sq, ...x.trap.runs.map(r => r.sq)], 4.8), far = fit(lerp(q[0], near1[0], .22), lerp(q[1], near1[1], .3), q[2] * .94), z1 = n ? max(x.trap.end + .6 * beat, n.h - n.d - .14 - (n.rise || 0)) : sc.fin + .05; add(x.h + 1.2 * beat, q, 20, -sgn, 'io'); add(x.trap.end - .12, [lerp(q[0], far[0], .5), lerp(q[1], far[1], .5), lerp(q[2], far[2], .5)], 21, sgn, 'io'); add(x.trap.end, far, 23, sgn * 3, 'in'); add(z1, [far[0], far[1], far[2] * .95], 22, -sgn, 'io'); cur = far; return;
     }
-    if (x.flag) { const q = frame([x.quit, x.to], 5.2), n = L[i + 1]; add(x.h + x.flag + .2 * beat, [q[0], q[1], q[2] * 1.12], 20, -2, 'io'); add(max(x.h + x.flag + 1.2 * beat, n.h - n.d - .14), fit(q[0], q[1], q[2] * .84), 23, 3, 'io'); cur = q; return; }
+    if (x.brink) {                                                     // one long push in on the king that is about to be mated
+      const k = kingAt(x.h, sc.hero), q = frame([k, ...x.threat.map(q => q.a), x.threat[0].b], 6.4), f = frame([k, x.threat[0].a, x.threat[0].b], 4.6); add(x.h + 1.3 * beat, q, 20, -1, 'io'); add(max(x.h + 1.8 * beat, x.brink.b - .1 * beat), [f[0], f[1], f[2] * .94], 22, 3, 'io'); cur = f; return;
+    }
+    if (x.flag) { const q = frame([x.quit, x.to], 5.2), n = L[i + 1]; add(x.h + x.flag + .2 * beat, [q[0], q[1], q[2] * 1.06], 20, -2, 'io'); add(max(x.h + x.flag + .6 * beat, n.h - n.d - .14), fit(q[0], q[1], q[2] * .84), 23, 3, 'io'); cur = q; return; }
     const nx = L[i + 1], hold = nx ? (nx.lead != null ? nx.lead : nx.h - nx.d - .14 - (nx.rise || 0) - (nx.bait ? 1.2 * beat : 0)) : sc.fin - (sc.party ? 1.25 * beat : 0); if (hold > x.h + 1.1 * beat) { const s2 = x.card === 'flee' || x.card === 'ring' ? frame([kg, ...x.fire.map(q => q.sq)], 4.9) : x.idle ? x.idle.kind === 'think' ? frame([kg, ...x.idle.list], 4.4) : frame([kg, nx.from, nx.to], 5) : [set[0], set[1], set[2] * .97]; if (x.dbl) add(min(hold - .3, x.h + DOUBLE.end * beat), [set[0], set[1], set[2] * .97], 20, 1, 'io'); if (x.idle && x.idle.from + .7 * beat < hold - .3) add(x.idle.from + .7 * beat, s2, 21, sgn, 'io'); add(hold, x.idle ? fit(s2[0], s2[1], s2[2] * .93) : s2, 21, -sgn, 'io'); } cur = set;
   });
   const last = L.at(-1);

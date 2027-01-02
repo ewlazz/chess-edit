@@ -42,7 +42,7 @@ const SOFT = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048
 const CALL = .65;                                                      // how loud a call sits on top of the full song
 /* Song, effects and ducking, wired into a live or an offline context: second t of the edit sounds at t0 */
 function wire(ac, sc, t, t0) {
-  const under = sc.L.filter(sunk);
+  const calm = x => x.brink && loudAt(song.info, sc.songAt + x.h, sc.songAt + x.brink.end) < .5 * loudAt(song.info, sc.songAt + x.brink.end, sc.songAt + x.brink.end + 3), under = sc.L.filter(x => sunk(x) && !calm(x));   // a part that is quiet already stays as it is
   const S = sc.S, stop = [], press = () => { const c = ac.createDynamicsCompressor(); c.threshold.value = -3; c.ratio.value = 20; c.attack.value = .002; c.release.value = .08; return c; }, out = press(), call = press();   // the song and the calls are levelled apart, so a call never pushes the song down
   // undo the compressor's own boost, then round off whatever still sticks out
   const trim = ac.createGain(), clip = ac.createWaveShaper(); trim.gain.value = .9 / 4; clip.curve = SOFT; const loud = ac.createGain(); loud.gain.value = CALL; out.connect(trim); call.connect(loud); loud.connect(trim); trim.connect(clip); clip.connect(ac.destination);
